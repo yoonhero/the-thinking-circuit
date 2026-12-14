@@ -1,5 +1,7 @@
 # The Thinking Circuit
 
+[B 후속 시안 · 가로 조판과 XOR 전환](type/README.md)
+
 2026-12-14 · [기존 E안](../studies/E-the-thinking-circuit.svg) · [금속 명판](plates.png) · [게임 표지](covers.png) · [축소와 흑백](sizes.png)
 
 **[설계자 해석]** 처음에는 기계의 표시로 보이고, XOR을 푼 다음에는 그 규칙이 읽히는 로고를 목표로 삼았다. 가로와 세로를 각 입력으로 놓고 왼쪽 위부터 0, 1 순으로 읽으면 오른쪽 위와 왼쪽 아래만 켜진다. [앞선 조사](../studies/README.md#thinking-machines의-단서)의 초기 전자기기와 Connection Machine을 출발점으로 삼았다.
