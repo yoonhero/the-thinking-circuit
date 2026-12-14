@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1232" height="706" viewBox="0 0 1232 706">
-  <title>Neuristor — A neural circuit puzzle. The maximum of 3 and 1.</title>
+  <title>The Thinking Circuit — A neural circuit puzzle. The maximum of 3 and 1.</title>
   <defs>
     <pattern id="paper" width="24" height="24" patternUnits="userSpaceOnUse">
       <circle cx="12" cy="12" r="1.2" fill="#ccd0c4"/>
@@ -10,7 +10,7 @@
   <rect width="1232" height="706" fill="#f7f7ef"/>
   <rect y="350" width="1232" height="356" fill="#fbfbf7"/>
   <rect y="350" width="1232" height="356" fill="url(#paper)"/>
-  <image xlink:href="wordmark.svg" x="66" y="82" width="1100" height="200"/>
+  <image xlink:href="wordmark.svg" x="76" y="37" width="1080" height="276"/>
   <g fill="none" stroke="#141519" stroke-width="6" stroke-linejoin="round">
     <path d="M128 456H200 M128 610H162V520H200 M162 610H732L788 520 M448 488H494 M742 488H749L781 456H788 M1036 488H1108"/>
   </g>

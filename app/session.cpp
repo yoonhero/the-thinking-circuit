@@ -80,6 +80,11 @@ const Workspace* Session::completed(const std::string& id) const {
     if (auto* work = workspace(id, (last_slot(id) + i) % kSlots); work && work->passed()) return work;
   return nullptr;
 }
+bool Session::tutorial_complete() const {
+  for (const auto& p : campaign())
+    if (p.in_tutorial() && !completed(p.id)) return false;
+  return true;
+}
 int Session::empty_slot(const std::string& id) const {
   for (int i = 0; i < kSlots; ++i)
     if (!workspace(id, i)) return i;

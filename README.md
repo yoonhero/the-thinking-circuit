@@ -25,7 +25,11 @@ cmake --build app/build --parallel 10
 app/build/workbench
 ```
 
-현재 빌드의 창 제목은 이전 이름인 **Neuristor**입니다.
+## 튜토리얼 데모
+
+처음부터 플레이하려면 위 구성 단계 후 `cmake --build app/build --target demo --parallel 10`을 실행하고 `app/build/The Thinking Circuit Demo.app`을 여세요. 앱과 같은 폴더에 ZIP도 생성됩니다. 데모는 일반 작업대와 별도로 진행 상황을 저장합니다.
+
+첫 신호부터 XOR까지 다섯 문제를 통과하면 **튜토리얼 완료**가 표시됩니다. 문제 목록에서 **뉴런 하나**와 **세 수 정렬**도 연습할 수 있습니다. 효과음은 설정의 소리 메뉴에서 켤 수 있습니다.
 
 ## 더 읽기
 

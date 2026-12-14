@@ -264,12 +264,14 @@ void Editor::draw_tutorial(Draw& d, const Trace& tr, Box keyboard_hint) {
     if (!formula.empty()) d.centered(formula, {left + math * scale / 2, y}, Font::Mono, kInk, scale);
     d.centered(text, {left + (offset + width / 2) * scale, y}, font, ink, scale);
   };
+  const bool finished = id == "3-1" && s.passed() && s.tutorial_complete();
+  const auto heading = finished ? "튜토리얼 완료" : goal(id);
   if (!s.guide) {
-    line(goal(id), 44, kInk, Font::Goal);
+    line(heading, 44, kInk, Font::Goal);
     return;
   }
   const bool proof = showing_hint && id == "3-1" && s.passed();
-  line(proof ? "f(x,y) = ax + by + c 이면 f(0,0) + f(1,1) = f(0,1) + f(1,0)" : goal(id), 28, kInk, Font::Goal);
+  line(proof ? "f(x,y) = ax + by + c 이면 f(0,0) + f(1,1) = f(0,1) + f(1,0)" : heading, 28, kInk, Font::Goal);
   std::string calculation;
   auto help = prompt(*this, tr, d, calculation);
   line(help, 60, s.passed() || showing_hint ? accent : Color{.33, .35, .33}, Font::Body, calculation);

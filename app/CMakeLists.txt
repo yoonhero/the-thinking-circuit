@@ -40,7 +40,13 @@ target_sources(workbench_native PRIVATE tutorial.cpp debugger.cpp tray.cpp captu
 target_compile_options(workbench_native PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc> -Wall -Wextra)
 target_link_libraries(workbench_native PUBLIC workbench_model SDL3::SDL3-static
   "-framework CoreFoundation" "-framework AppKit" "-framework QuartzCore" "-framework UniformTypeIdentifiers")
-add_executable(workbench workbench.cpp input.cpp replay.mm draw_metal.mm timing.cpp)
+add_library(workbench_runtime STATIC input.cpp replay.mm draw_metal.mm timing.cpp)
+target_link_libraries(workbench_runtime PUBLIC workbench_native SDL3_ttf::SDL3_ttf-static
+  "-framework Metal" "-framework MetalPerformanceShaders")
+target_compile_options(workbench_runtime PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc> -Wall -Wextra)
+add_executable(workbench workbench.cpp)
+target_link_libraries(workbench PRIVATE workbench_runtime)
+target_compile_options(workbench PRIVATE -Wall -Wextra)
 set(gate_art icon.png add.svg sub.svg addc.svg mulc.svg pin-in.svg pin-out.svg chip.svg)
 foreach(asset IN LISTS gate_art)
   configure_file(art/${asset} ${CMAKE_CURRENT_BINARY_DIR}/art/${asset} COPYONLY)
@@ -50,9 +56,21 @@ configure_file(art/relu.svg.in ${CMAKE_CURRENT_BINARY_DIR}/art/relu.svg @ONLY)
 set(active 1)
 configure_file(art/relu.svg.in ${CMAKE_CURRENT_BINARY_DIR}/art/relu-on.svg @ONLY)
 
-
-target_link_libraries(workbench PRIVATE workbench_native SDL3_ttf::SDL3_ttf-static "-framework Metal" "-framework MetalPerformanceShaders")
-target_compile_options(workbench PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc> -Wall -Wextra)
+# SDL_GetBasePath() points to Contents/Resources in an application bundle.
+set(demo_art ${gate_art} relu.svg relu-on.svg)
+list(TRANSFORM demo_art PREPEND "${CMAKE_CURRENT_BINARY_DIR}/art/")
+set_source_files_properties(${demo_art} PROPERTIES MACOSX_PACKAGE_LOCATION Resources/art)
+add_executable(demo_bundle MACOSX_BUNDLE EXCLUDE_FROM_ALL workbench.cpp ${demo_art})
+target_compile_definitions(demo_bundle PRIVATE TTC_DEMO)
+target_compile_options(demo_bundle PRIVATE -Wall -Wextra)
+target_link_libraries(demo_bundle PRIVATE workbench_runtime)
+set_target_properties(demo_bundle PROPERTIES
+  OUTPUT_NAME "The Thinking Circuit Demo"
+  MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/DemoInfo.plist.in")
+add_custom_target(demo
+  COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/scripts/package_demo.sh"
+    "$<TARGET_BUNDLE_DIR:demo_bundle>" "${sdl3_SOURCE_DIR}" "${sdl3_ttf_SOURCE_DIR}"
+  DEPENDS demo_bundle VERBATIM)
 
 # 게이트 기하 테스트 (Metal 없이 돈다: gates.cpp는 그리기 인터페이스만 쓴다)
 enable_testing()

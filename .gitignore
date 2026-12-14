@@ -2,6 +2,7 @@
 .kiro/
 .playwright-cli/
 /output/playwright/
+/output/demo/
 __pycache__/
 *.pyc
 .env

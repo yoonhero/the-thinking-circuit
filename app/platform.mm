@@ -423,7 +423,7 @@ using namespace nnc;
         auto label = [self label:text frame:NSMakeRect(x, y, w - x - 25, 20) size:12 bold:YES];
         label.textColor = rgb(0x64695e);
       };
-      caption(@"추천 순서", 26, 72);
+      caption(session.tutorial_complete() ? @"튜토리얼 완료" : @"튜토리얼", 26, 72);
       caption(@"선택 연습", 26, 341);
       int index = 0;
       for (const auto& p : campaign()) {
@@ -724,7 +724,7 @@ class MacPlatform final : public Platform {
     NSWindow* presenter = c.window;
     const BOOL restoreKey = NSApp.isActive && presenter.isKeyWindow;
     NSSavePanel* save = [NSSavePanel savePanel];
-    save.nameFieldStringValue = @"neuristor.png";
+    save.nameFieldStringValue = @"the-thinking-circuit.png";
     save.allowedContentTypes = @[ UTTypePNG ];
     [save beginSheetModalForWindow:presenter
                  completionHandler:^(NSModalResponse result) {

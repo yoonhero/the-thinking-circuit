@@ -221,7 +221,7 @@ void Editor::inspect() {
   s.inspect();
   sync_case_focus();
   reset_selection();
-  if (keyboard_focus && s.passed() && !s.puzzle.next.empty()) {
+  if (keyboard_focus && s.passed() && s.puzzle.in_tutorial()) {
     focus = s.puzzle.id == "2-2" && !saved_sorter(true) ? "check" : "next-puzzle";
     mouse_after_focus = false;
   }

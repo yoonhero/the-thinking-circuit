@@ -325,7 +325,7 @@ void Editor::setup_controls(Uint64 now_ns) {
       definition_edit     ? "정의 저장 · Space"
       : !s.folded.empty() ? "펼치기"
                           : check_caption(s, current_verdict, passed));
-  if (!definition_edit && passed && (!s.puzzle.next.empty() || s.puzzle.id == "3-1") &&
+  if (!definition_edit && passed && s.puzzle.in_tutorial() &&
       (s.puzzle.id != "2-2" || saved_sorter(true))) {
     Box step{w - 173.f, h - 122.f, 145, 34};
     const auto& next = s.puzzle.next;

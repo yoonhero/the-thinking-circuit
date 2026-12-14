@@ -72,7 +72,7 @@ int main(int, char** argv) {
     auto dir = std::filesystem::canonical(argv[0]).parent_path() / "art";
     NSImage* icon = [[NSImage alloc] initWithContentsOfFile:@((dir / "icon.png").c_str())];
     if (!icon.valid || icon.size.width != 1024 || icon.size.height != 1024)
-      throw std::runtime_error("Missing or invalid Neuristor application icon");
+      throw std::runtime_error("Missing or invalid The Thinking Circuit application icon");
     check_constant_outline(dir / "addc.svg", nnc::Kind::AddConst);
     check_constant_outline(dir / "mulc.svg", nnc::Kind::MulConst);
     Raster off(dir / "relu.svg"), on(dir / "relu-on.svg");

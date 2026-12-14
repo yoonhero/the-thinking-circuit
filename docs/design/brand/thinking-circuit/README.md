@@ -1,5 +1,9 @@
 # The Thinking Circuit
 
+**[문서·소스]** 2026-12-14 · [07 Trace](type/07.svg)를 선택했다. [표지](cover.png)에는 워드마크를, [아이콘](../../../../app/art/icon.svg)에는 네 점을 쓴다. [데모](../../../development.md#튜토리얼-데모)는 작업대의 첫 신호부터 시작한다. macOS에서 librsvg를 설치하고 저장소 루트에서 `sh app/scripts/render_brand.sh`를 실행하면 표지와 아이콘 PNG를 다시 만들 수 있다.
+
+## 초기 시안
+
 [B 후속 시안 · 가로 조판과 XOR 전환](type/README.md)
 
 2026-12-14 · [기존 E안](../studies/E-the-thinking-circuit.svg) · [금속 명판](plates.png) · [게임 표지](covers.png) · [축소와 흑백](sizes.png)

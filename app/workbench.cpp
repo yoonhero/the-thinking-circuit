@@ -119,7 +119,15 @@ int main(int argc, char** argv) try {
       return 1;
     }
   }
-  constexpr auto name = "Neuristor";
+#ifdef TTC_DEMO
+  constexpr auto name = "The Thinking Circuit Demo";
+  constexpr auto org = "The Thinking Circuit";
+  constexpr auto profile = "Demo";
+#else
+  constexpr auto name = "The Thinking Circuit";
+  constexpr auto org = "NN Complete";
+  constexpr auto profile = "Workbench";
+#endif
   SDL_SetAppMetadata(name, nullptr, nullptr);
   if (!SDL_Init(SDL_INIT_VIDEO) || !TTF_Init())
     return 1;
@@ -146,8 +154,7 @@ int main(int argc, char** argv) try {
   if (!dir.empty())
     a.directory = dir;
   else if (preset.empty() && csv.empty()) {
-    // Keep the local workspace identity independent of the display name.
-    char* pref = SDL_GetPrefPath("NN Complete", "Workbench");
+    char* pref = SDL_GetPrefPath(org, profile);
     if (pref) {
       a.directory = pref;
       SDL_free(pref);
@@ -162,7 +169,7 @@ int main(int argc, char** argv) try {
   if (!err.empty())
     a.say("저장 파일을 읽을 수 없어요 · " + err);
   a.capture_file =
-      std::filesystem::temp_directory_path() / ("neuristor-" + std::to_string(getpid()) + ".png");
+      std::filesystem::temp_directory_path() / ("thinking-circuit-" + std::to_string(getpid()) + ".png");
   a.thumbnail_file = a.capture_file.string() + ".last.png";
   if (sample >= 0)
     a.sample(sample);

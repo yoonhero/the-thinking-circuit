@@ -30,6 +30,7 @@ struct Puzzle {
   int max_edges = 0;
   double tolerance = 0.001;  // 절대 오차
   bool matches(double actual, double target) const;
+  bool in_tutorial() const { return !next.empty() || id == "3-1"; }
   bool introductory() const { return id == "1-1" || id == "1-2" || id == "2-1"; }
 };
 

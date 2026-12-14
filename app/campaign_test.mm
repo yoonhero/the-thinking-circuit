@@ -119,6 +119,7 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   e.w = keyboard ? 1440 : 1100;
   e.h = keyboard ? 900 : 720;
   e.s.start(campaign().front(), e.w, e.h - 88);
+  require(e.s.puzzle.id == "1-1" && e.s.guide && !e.s.tutorial_complete(), "first launch");
   e.s.settings.reduced = !keyboard;
   std::unique_ptr<Draw> draw(Draw::offscreen(e.w, e.h, 2));
   auto pointer = [&](SDL_EventType type, Pt pos) {
@@ -467,8 +468,11 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     wire(chip, sub, 1);
     wire(sub, io("out"));
   }
+  require(!e.s.tutorial_complete(), "unfinished XOR counted as a pass");
   check(4);
   require(e.s.passed() && e.s.verdict->edges == 10, "xor cost");
+  require(e.s.tutorial_complete() && has("next-puzzle"), "tutorial did not finish at XOR");
+  require(!keyboard || e.focus == "next-puzzle", "keyboard did not reach the puzzle list");
   frame("16-xor");
   if (!keyboard) {
     press("guide-hint");
@@ -526,8 +530,9 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   std::string error;
   require(read_session(dir, reopened, false, error) && reopened.puzzle.id == "3-1" && reopened.passed(),
           "reload");
-  for (auto& p : campaign())
-    if (!p.next.empty()) require(reopened.completed(p.id), "lost passed board");
+  require(reopened.tutorial_complete(), "lost tutorial progress on reload");
+  reopened.books.erase("1-2");
+  require(!reopened.tutorial_complete(), "skipping a puzzle completed the tutorial");
 }
 }  // namespace
 int main(int argc, char** argv) {
