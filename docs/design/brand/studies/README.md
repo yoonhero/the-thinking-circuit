@@ -1,5 +1,7 @@
 # 생각하는 기계의 이름
 
+[후속 탐색 · The Thinking Circuit의 XOR 로고](../thinking-circuit/README.md)
+
 2026-12-14 · [명판](plates.png) · [흰 종이와 축소 반전](paper.png) · [같은 회로를 실은 표지](covers.png) · [Neuristor로 시작한 글자 실험](neuristor-exploration.png)
 
 **[설계자 해석]** 이름을 읽었을 때 떠오르는 물건과 플레이어가 손으로 하는 일을 짝지었다. 먼저 종이 위에 놓고, 같은 그림을 작은 흑백 인쇄와 금속 명판에서도 비교했다. 아래 명판은 이번 게임을 위한 가상 제품 시안이다. 게임에 설치된 화면과 이름은 그대로 두었다.
