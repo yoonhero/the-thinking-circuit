@@ -1,5 +1,7 @@
 # Neuristor · 뉴리스터
 
+[후속 탐색 · 전자기기 브랜드와 다섯 가지 이름](studies/README.md)
+
 ![한 쌍의 숫자에서 큰 쪽을 고르는 회로](cover.png)
 
 **[설계자 해석]** 한 줄 소개는 “직접 만든 회로가 다음 문제의 조각이 됩니다.”로 쓴다. 영어는 “Build a circuit. Use it as a part in the next puzzle.”로 쓴다. 첫 배선부터 정렬기 재사용과 XOR까지, 처음 만든 물건이 나중에 어떤 역할을 하는지 보여준다.
