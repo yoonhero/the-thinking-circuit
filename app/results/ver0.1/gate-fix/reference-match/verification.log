@@ -1,0 +1,39 @@
+M3 Pro / macOS 27.2
+
+Native window capture / SHA-256 fb493517ff82907db4c677f7243901aefe425f93e97c63570852c4662520aba6
+
+Test project /Users/ysh/Documents/ChatGPT/nn-complete/app/build
+    Start 1: gates_test
+1/5 Test #1: gates_test .......................   Passed    0.28 sec
+    Start 2: editor_test
+2/5 Test #2: editor_test ......................   Passed    0.36 sec
+    Start 3: gate_art_test
+3/5 Test #3: gate_art_test ....................   Passed    0.59 sec
+    Start 4: graph_test
+4/5 Test #4: graph_test .......................   Passed    0.01 sec
+    Start 5: judge_test
+5/5 Test #5: judge_test .......................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =   1.24 sec
+
+[check] passed=4/6 first_cx=5 edges=10 parts=5
+[case] 5 selected_edge=10 value=0
+[case] 4 selected_edge=10 value=4
+[case] 5 selected_edge=10 value=0
+[check] passed=6/6 first_cx=0 edges=9 parts=4
+
+fresh neuron camera [0.0, 0.0, 1.35]
+tray, held drags, placements, four ports connected, neuron checked
+
+[check] passed=4/4 first_cx=0 edges=4 parts=3
+
+start 055 camera [453.25, 210.99999999999997, 0.55] window 152 122 1440 932 {3: (657.08, 504.9475), 4: (805.25, 508.4125)}
+mulc Enter, outside click, full precision reopen, incomplete Esc, undo OK
+addc Enter, outside click, full precision reopen, incomplete Esc, undo OK
+all captures OK 055
+start 180 camera [-153.0, -264.0, 1.8] window 152 122 1440 932 {3: (514.08, 498.01), 4: (999.0, 509.35)}
+mulc Enter, outside click, full precision reopen, incomplete Esc, undo OK
+addc Enter, outside click, full precision reopen, incomplete Esc, undo OK
+all captures OK 180

@@ -1,0 +1,59 @@
+2026-11-26 NN Complete offscreen UX audit
+Host: Apple M3 Pro / macOS 27.2
+Workbench SHA-256: 40bf7a27c66f157bfa6335dc8d2dfb90e44a2079ff09230582a83ad763832bcd
+SDL_VIDEO_DRIVER=no-video-allowed
+
+Public CLI: --preset empty --check, --preset wrong --script fix
+[check] passed=0/6 first_cx=0 edges=0 parts=0
+[offscreen] 1440x900 pt @2x · SDL video off · AppKit windows 0 · process inactive
+[check] passed=4/6 first_cx=5 edges=10 parts=5
+[case] 5 selected_edge=10 value=0
+[case] 4 selected_edge=10 value=4
+[case] 5 selected_edge=10 value=0
+[check] passed=6/6 first_cx=0 edges=9 parts=4
+[offscreen] 1440x900 pt @2x · SDL video off · AppKit windows 0 · process inactive
+BMP empty SHA-256: a5c4f971c79ae6b228358b726e9af074ed1c146b1b93143cd796d17e62819d1e
+BMP checked-empty SHA-256: a5c4f971c79ae6b228358b726e9af074ed1c146b1b93143cd796d17e62819d1e
+
+Production Editor/input/Metal: partial fold, undo, failed save, crop, navigation
+fresh board Tab targets: puzzles capture fullscreen settings cost part-0 part-1 part-2 dock case-0 case-1 case-2 case-3 case-4 case-5 check puzzles
+partial save: copied ops=1 board ops=2 board same=1 last wire count=3 folded='relu-only'
+immediate undo: wires 3 -> 2 board same=0
+file IO save failure: selected=0 library=1 name panel=1
+capture: selection 1 -> 0 initial box (400,284,640,420)
+40x40 crop at x=8: save hit x=[-148,-38]
+capture pinch: zoom 1.35 -> 1.62
+Escape during held crop + Escape: camera=0,0,1
+Tab on inspect: control=check bounds=52x52
+SDL video=0 AppKit windows=0 active=0
+
+Production Cocoa adapter, detached NSView/delegate
+detached save panel 480x440, name field=(26,274,428,40); controlRingNone=1 cellRingNone=1 bezel=0
+preview=(26,92,428,135); intersects editable field=0
+UNMODIFIED_ENTER handled=1 action=save value=draft windows=0 active=0
+FIELD_ESCAPE action=back value_after=changed windows=0 active=0
+
+Independent editor fixture: unwritable workspace, partial fold, Escape
+FAILED_SAVE selection_before=1 after=0 node_id=0 graph_same=1 library=0 page=7
+PARTIAL_FOLD before_ops=2 after_ops=2 saved_ops=1 folded=one node_b_exists=1
+FOLD_UNDO ops=1 expected=2 library=1 folded=
+CAPTURE_ESC camera=0,0,1 expected=123,234,1.35 gesture=0
+
+CTest
+Test project /Users/ysh/Documents/ChatGPT/nn-complete/app/build
+    Start 1: gates_test
+1/6 Test #1: gates_test .......................   Passed    0.00 sec
+    Start 2: editor_test
+2/6 Test #2: editor_test ......................   Passed    0.01 sec
+    Start 3: gate_art_test
+3/6 Test #3: gate_art_test ....................   Passed    0.29 sec
+    Start 4: offscreen_test
+4/6 Test #4: offscreen_test ...................   Passed    0.80 sec
+    Start 5: graph_test
+5/6 Test #5: graph_test .......................   Passed    0.01 sec
+    Start 6: judge_test
+6/6 Test #6: judge_test .......................   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 6
+
+Total Test time (real) =   1.13 sec

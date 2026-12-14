@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NN Complete · 곱셈의 두 번째 입력</title>
+<style>
+:root{--ink:#121217;--paper:#f7f7f3;--muted:#545650;--rule:#c7c9c1;--mono:Menlo,Consolas,monospace;--sans:"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 var(--sans)}
+main{width:min(100%,1280px);margin:auto;padding:0 clamp(18px,4vw,54px) 30px}
+header{display:flex;align-items:center;gap:22px;min-height:85px;border-bottom:2px solid var(--ink)}
+.brand{display:flex;flex-direction:column;font:bold 28px/.8 var(--mono);letter-spacing:-2px}
+.brand small{margin-top:7px;font:500 10px/1 var(--mono);letter-spacing:0}
+h1,h2,p{margin:0}
+h1{font-size:clamp(23px,2.8vw,36px);letter-spacing:-.065em}
+h2{font-size:20px;letter-spacing:-.045em}
+.controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px 11px;padding:15px 0;border-bottom:1px solid var(--rule)}
+.controls label{display:flex;align-items:center;gap:6px;color:var(--muted);font:15px var(--mono)}
+.controls input,.controls button{height:32px;border:1px solid #858780;border-radius:4px;background:var(--paper);color:var(--ink)}
+.controls input{width:64px;text-align:center;font:600 15px var(--mono)}
+.controls button{padding:0 11px;cursor:pointer;font:14px var(--sans)}
+.controls button:hover{border-color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.hint{margin-left:auto;color:var(--muted);font-size:14px}
+section{display:grid;grid-template-columns:1fr 1fr}
+figure{min-width:0;margin:0;padding:19px 24px 17px 0;border-bottom:1px solid var(--rule)}
+figure:nth-child(even){padding-right:0;padding-left:24px;border-left:1px solid var(--rule)}
+.fig-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.formula{font:600 14px var(--mono);color:var(--muted);overflow-wrap:anywhere}
+.scene{display:block;width:100%;margin:2px auto}
+figcaption{font-size:14px;color:var(--muted)}
+.wire{fill:none;stroke:var(--ink);stroke-width:3.2}
+.value{fill:var(--ink);font:600 29px var(--mono);dominant-baseline:middle}
+.value.in{text-anchor:end}
+.port-name{font:italic 22px Georgia,serif;fill:var(--muted)}
+#fixed-value{width:100%;height:100%;padding:0 2px;border:0;border-radius:3px;background:#faf8f0;color:var(--ink);font:600 28px var(--mono);text-align:center;appearance:none;caret-color:var(--ink)}
+#fixed-value:hover{background:#fff}
+#fixed-value:focus{outline:0;background:white;box-shadow:inset 0 -3px var(--ink)}
+input[aria-invalid=true]{text-decoration:underline wavy}
+.sub-role{font:600 21px var(--sans);fill:var(--muted)}
+.figure-link{font-size:13px;color:var(--muted);text-underline-offset:3px}
+.sub-only{display:none}
+body.focus-sub main{max-width:940px}
+body.focus-sub .comparison-only,body.focus-sub section figure:not(#subtract),body.focus-sub #hint{display:none}
+body.focus-sub .sub-only{display:inline}
+body.focus-sub section{display:block}
+body.focus-sub #subtract{padding:20px 0 8px;border:0}
+body.focus-sub #subtract .scene{max-width:100%;margin:0}
+body.focus-sub #subtract h2,body.focus-sub #subtract figcaption{display:none}
+body.focus-sub #formula-sub{font-size:clamp(18px,3vw,25px);color:var(--ink)}
+@media(max-width:760px){
+  header{min-height:72px}.hint{margin-left:0;flex-basis:100%}
+  section{grid-template-columns:1fr}
+  figure,figure:nth-child(even){padding:18px 0;border-left:0}
+  .scene{max-width:550px}
+}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<!-- Svelte MVP artwork, including its original shoulders, collars and engraved marks. -->
+<g id="mul-shared">
+<g transform="translate(0 0) scale(1)">
+<path d="M-105 -97H-192V-64H-240" stroke="#121217" stroke-width="20" fill="none" stroke-linejoin="miter" />
+<path d="M-105 97H-192V64H-240" stroke="#121217" stroke-width="20" fill="none" stroke-linejoin="miter" />
+<path d="M28 0H240" stroke="#121217" stroke-width="19" fill="none" stroke-linejoin="miter" />
+<g transform="translate(2 5) rotate(45)" opacity=".14">
+<path d="M-147.00 -33.00Q-147.00 -42.00 -138.00 -42.00L-51.00 -42.00Q-42.00 -42.00 -42.00 -51.00L-42.00 -138.00Q-42.00 -147.00 -33.00 -147.00L33.00 -147.00Q42.00 -147.00 42.00 -138.00L42.00 -51.00Q42.00 -42.00 51.00 -42.00L138.00 -42.00Q147.00 -42.00 147.00 -33.00L147.00 33.00Q147.00 42.00 138.00 42.00L51.00 42.00Q42.00 42.00 42.00 51.00L42.00 138.00Q42.00 147.00 33.00 147.00L-33.00 147.00Q-42.00 147.00 -42.00 138.00L-42.00 51.00Q-42.00 42.00 -51.00 42.00L-138.00 42.00Q-147.00 42.00 -147.00 33.00Z" stroke="none" stroke-width="0" fill="#6e7073" stroke-linejoin="miter" />
+</g>
+<g transform="rotate(45)">
+<path d="M-147.00 -33.00Q-147.00 -42.00 -138.00 -42.00L-51.00 -42.00Q-42.00 -42.00 -42.00 -51.00L-42.00 -138.00Q-42.00 -147.00 -33.00 -147.00L33.00 -147.00Q42.00 -147.00 42.00 -138.00L42.00 -51.00Q42.00 -42.00 51.00 -42.00L138.00 -42.00Q147.00 -42.00 147.00 -33.00L147.00 33.00Q147.00 42.00 138.00 42.00L51.00 42.00Q42.00 42.00 42.00 51.00L42.00 138.00Q42.00 147.00 33.00 147.00L-33.00 147.00Q-42.00 147.00 -42.00 138.00L-42.00 51.00Q-42.00 42.00 -51.00 42.00L-138.00 42.00Q-147.00 42.00 -147.00 33.00Z" stroke="#121217" stroke-width="1" fill="#121217" stroke-linejoin="miter" />
+<path d="M-132.59 -30.88Q-132.59 -37.88 -125.59 -37.88L-44.88 -37.88Q-37.88 -37.88 -37.88 -44.88L-37.88 -125.59Q-37.88 -132.59 -30.88 -132.59L30.88 -132.59Q37.88 -132.59 37.88 -125.59L37.88 -44.88Q37.88 -37.88 44.88 -37.88L125.59 -37.88Q132.59 -37.88 132.59 -30.88L132.59 30.88Q132.59 37.88 125.59 37.88L44.88 37.88Q37.88 37.88 37.88 44.88L37.88 125.59Q37.88 132.59 30.88 132.59L-30.88 132.59Q-37.88 132.59 -37.88 125.59L-37.88 44.88Q-37.88 37.88 -44.88 37.88L-125.59 37.88Q-132.59 37.88 -132.59 30.88Z" stroke="#686a70" stroke-width="1.3" fill="none" stroke-linejoin="miter" />
+<path d="M-11 -119H11" stroke="#d4d4ce" stroke-width="2" fill="none" stroke-linejoin="miter" />
+<path d="M-11 -111H11" stroke="#d4d4ce" stroke-width="2" fill="none" stroke-linejoin="miter" />
+<path d="M-11 111H11" stroke="#d4d4ce" stroke-width="2" fill="none" stroke-linejoin="miter" />
+<path d="M-11 119H11" stroke="#d4d4ce" stroke-width="2" fill="none" stroke-linejoin="miter" />
+</g>
+<g transform="translate(-240 -64)">
+<polygon points="-21,-16 -16,-21 16,-21 21,-16 21,16 16,21 -16,21 -21,16" fill="#bfc0b9" stroke="none" stroke-width="1"/>
+<polygon points="-22,-17 -17,-22 17,-22 22,-17 22,17 17,22 -17,22 -22,17" fill="#121217" stroke="none" stroke-width="1"/>
+<rect x="-16" y="-16" width="32" height="32" rx="3" fill="#f7f7f3" stroke="#121217" stroke-width="2"/>
+<rect x="-10" y="-10" width="20" height="20" rx="1" fill="#121217" stroke="none" stroke-width="1"/>
+<path d="M-19 -7V7M19 -7V7" stroke="#f7f7f3" stroke-width="1.3" fill="none" stroke-linejoin="miter" />
+</g>
+<g transform="translate(240 0)">
+<circle cx="0" cy="2" r="23" fill="#bfc0b9" stroke="none" stroke-width="2"/>
+<circle cx="0" cy="0" r="22" fill="#121217" stroke="none" stroke-width="2"/>
+<circle cx="0" cy="0" r="17" fill="#f7f7f3" stroke="#121217" stroke-width="2"/>
+<circle cx="0" cy="0" r="11" fill="#121217" stroke="none" stroke-width="2"/>
+<circle cx="0" cy="0" r="7" fill="#f7f7f3" stroke="none" stroke-width="2"/>
+<path d="M-2 -23H2V-17H-2Z" stroke="#121217" stroke-width="1" fill="#121217" stroke-linejoin="miter" />
+<path d="M-1 -22V-18" stroke="#f7f7f3" stroke-width="1" fill="none" stroke-linejoin="miter" />
+</g>
+</g>
+</g>
+<g id="mul-lower-socket">
+<g transform="translate(-240 64)">
+<polygon points="-21,-16 -16,-21 16,-21 21,-16 21,16 16,21 -16,21 -21,16" fill="#bfc0b9" stroke="none" stroke-width="1"/>
+<polygon points="-22,-17 -17,-22 17,-22 22,-17 22,17 17,22 -17,22 -22,17" fill="#121217" stroke="none" stroke-width="1"/>
+<rect x="-16" y="-16" width="32" height="32" rx="3" fill="#f7f7f3" stroke="#121217" stroke-width="2"/>
+<rect x="-10" y="-10" width="20" height="20" rx="1" fill="#121217" stroke="none" stroke-width="1"/>
+<path d="M-19 -7V7M19 -7V7" stroke="#f7f7f3" stroke-width="1.3" fill="none" stroke-linejoin="miter" />
+</g>
+</g>
+<g id="relu-art">
+<g transform="translate(0 0) scale(1)">
+<path d="M-87.22285714285715 0H-192V0H-240M87.22285714285714 -73.5942857142857H192V0H240" stroke="#121217" stroke-width="20" fill="none" stroke-linejoin="miter" />
+<g transform="translate(2 5)" opacity=".14">
+<path d="M-115.20 33.00Q-115.20 42.00 -106.20 42.00L6.35 42.00Q15.35 42.00 22.23 36.20L135.41 -59.30Q142.28 -65.10 136.48 -71.98L93.92 -122.42Q88.12 -129.30 81.24 -123.50L-8.47 -47.80Q-15.35 -42.00 -24.35 -42.00L-106.20 -42.00Q-115.20 -42.00 -115.20 -33.00Z" stroke="none" stroke-width="0" fill="#6e7073" stroke-linejoin="miter" />
+</g>
+<path d="M-115.20 33.00Q-115.20 42.00 -106.20 42.00L6.35 42.00Q15.35 42.00 22.23 36.20L135.41 -59.30Q142.28 -65.10 136.48 -71.98L93.92 -122.42Q88.12 -129.30 81.24 -123.50L-8.47 -47.80Q-15.35 -42.00 -24.35 -42.00L-106.20 -42.00Q-115.20 -42.00 -115.20 -33.00Z" stroke="#121217" stroke-width="1" fill="#121217" stroke-linejoin="miter" />
+<path d="M-115.20 30.80Q-115.20 37.80 -108.20 37.80L6.82 37.80Q13.82 37.80 19.17 33.29L134.23 -63.80Q139.58 -68.31 135.06 -73.66L95.34 -120.74Q90.82 -126.09 85.47 -121.58L-8.47 -42.31Q-13.82 -37.80 -20.82 -37.80L-108.20 -37.80Q-115.20 -37.80 -115.20 -30.80Z" stroke="#686a70" stroke-width="1.3" fill="none" stroke-linejoin="miter" />
+<path d="M-99.45142857142858 -11.0L-99.45142857142858 11.0" stroke="#d4d4ce" stroke-width="2" fill="none" stroke-linejoin="miter" />
+<path d="M-91.45142857142858 -11.0L-91.45142857142858 11.0" stroke="#d4d4ce" stroke-width="2" fill="none" stroke-linejoin="miter" />
+<path d="M85.3006823060894 -86.36486541889053L99.48784296870461 -69.55045278171693" stroke="#d4d4ce" stroke-width="2" fill="none" stroke-linejoin="miter" />
+<path d="M91.41501417415252 -91.52383293256878L105.60217483676773 -74.70942029539518" stroke="#d4d4ce" stroke-width="2" fill="none" stroke-linejoin="miter" />
+<g transform="translate(-240 0)">
+<polygon points="-21,-16 -16,-21 16,-21 21,-16 21,16 16,21 -16,21 -21,16" fill="#bfc0b9" stroke="none" stroke-width="1"/>
+<polygon points="-22,-17 -17,-22 17,-22 22,-17 22,17 17,22 -17,22 -22,17" fill="#121217" stroke="none" stroke-width="1"/>
+<rect x="-16" y="-16" width="32" height="32" rx="3" fill="#f7f7f3" stroke="#121217" stroke-width="2"/>
+<rect x="-10" y="-10" width="20" height="20" rx="1" fill="#121217" stroke="none" stroke-width="1"/>
+<path d="M-19 -7V7M19 -7V7" stroke="#f7f7f3" stroke-width="1.3" fill="none" stroke-linejoin="miter" />
+</g>
+<g transform="translate(240 0)">
+<circle cx="0" cy="2" r="23" fill="#bfc0b9" stroke="none" stroke-width="2"/>
+<circle cx="0" cy="0" r="22" fill="#121217" stroke="none" stroke-width="2"/>
+<circle cx="0" cy="0" r="17" fill="#f7f7f3" stroke="#121217" stroke-width="2"/>
+<circle cx="0" cy="0" r="11" fill="#121217" stroke="none" stroke-width="2"/>
+<circle cx="0" cy="0" r="7" fill="#f7f7f3" stroke="none" stroke-width="2"/>
+<path d="M-2 -23H2V-17H-2Z" stroke="#121217" stroke-width="1" fill="#121217" stroke-linejoin="miter" />
+<path d="M-1 -22V-18" stroke="#f7f7f3" stroke-width="1" fill="none" stroke-linejoin="miter" />
+</g>
+</g>
+</g>
+</defs></svg>
+<main>
+<header><div class="brand" aria-label="NN Complete">nn<small>complete</small></div><h1><span class="comparison-only">곱셈의 두 번째 입력</span><span class="sub-only">뺄셈</span></h1></header>
+<div class="controls" role="group" aria-label="비교할 신호">
+  <label><span class="comparison-only">a</span><span class="sub-only">시작값</span> <input id="a" aria-label="신호 a" inputmode="decimal" autocomplete="off" value="−2"></label>
+  <label><span class="comparison-only">b</span><span class="sub-only">뺄 값</span> <input id="b" aria-label="신호 b" inputmode="decimal" autocomplete="off" value="3"></label>
+  <button id="swap" type="button">a ↔ b 교환</button>
+  <a class="figure-link sub-only" href="#all">전체 비교</a>
+  <p class="hint" id="hint">상수 곱셈의 아래 숫자를 눌러 바꿔 보세요.</p>
+</div>
+<section aria-label="게이트 비교">
+<figure>
+  <div class="fig-head"><h2>이항 곱셈</h2><output class="formula" id="formula-bin" aria-live="polite"></output></div>
+  <svg class="scene" viewBox="-438 -155 876 316" role="img" aria-label="서로 다른 두 선이 들어오는 기존 이항 곱셈">
+    <path class="wire" d="M-343 -64H-240 M-343 64H-240 M240 0H340"/>
+    <use href="#mul-shared"/><use href="#mul-lower-socket"/>
+    <text class="port-name" x="-368" y="-88">a</text><text class="value in" x="-352" y="-64" data-signal="a"></text>
+    <text class="port-name" x="-368" y="40">b</text><text class="value in" x="-352" y="64" data-signal="b"></text>
+    <text class="value" x="350" y="0" data-signal="bin"></text>
+  </svg>
+  <figcaption>위 선과 아래 선의 값을 곱합니다.</figcaption>
+</figure>
+<figure>
+  <div class="fig-head"><h2>상수 곱셈</h2><output class="formula" id="formula-fixed" aria-live="polite"></output></div>
+  <svg class="scene" viewBox="-438 -155 876 316" role="group" aria-label="아래쪽에 편집 가능한 숫자가 있는 곱셈">
+    <path class="wire" d="M-343 -64H-240 M240 0H340"/>
+    <use href="#mul-shared"/>
+    <g transform="translate(-218 64)">
+      <path id="cap" fill="#121217"/>
+      <foreignObject id="cap-editor" y="-18" height="36"><input xmlns="http://www.w3.org/1999/xhtml" id="fixed-value" aria-label="고정할 곱셈값" inputmode="decimal" autocomplete="off" value="3"/></foreignObject>
+      <path id="cap-ticks" stroke="#f7f7f3" stroke-width="1.6" fill="none" pointer-events="none"/>
+    </g>
+    <text class="port-name" x="-368" y="-88">a</text><text class="value in" x="-352" y="-64" data-signal="a"></text>
+    <text class="value" x="350" y="0" data-signal="fixed"></text>
+  </svg>
+  <figcaption>아래 팔 끝에 곱할 수를 적습니다. 신호 b를 바꿔도 이 값은 유지됩니다.</figcaption>
+</figure>
+<figure>
+  <div class="fig-head"><h2>ReLU</h2><output class="formula" id="formula-relu" aria-live="polite"></output></div>
+  <svg class="scene" viewBox="-438 -155 876 316" role="img" aria-label="수평 구간에서 위로 꺾이는 기존 ReLU">
+    <path class="wire" d="M-343 0H-240 M240 0H340"/><use href="#relu-art"/>
+    <text class="port-name" x="-368" y="-24">a</text><text class="value in" x="-352" y="0" data-signal="a"></text>
+    <text class="value" x="350" y="0" data-signal="relu"></text>
+  </svg>
+  <figcaption>수평 구간에서는 음수를 0으로 보내고, 꺾여 오른 구간에서는 양수를 그대로 보냅니다.</figcaption>
+</figure>
+<figure id="subtract">
+  <div class="fig-head"><h2>뺄셈</h2><output class="formula" id="formula-sub" aria-live="polite"></output></div>
+  <svg class="scene" viewBox="-438 -112 876 316" role="img" aria-label="위의 시작값에서 아래의 값을 빼는 게이트">
+    <path class="wire" d="M-343 0H-240 M-343 95H-240 M240 0H340"/>
+    <image href="subtract.svg" x="-270" y="-90" width="540" height="240"/>
+    <text class="sub-role" x="-352" y="-27" text-anchor="end">시작값</text>
+    <text class="value in" x="-352" y="0" data-signal="a"></text>
+    <text class="sub-role" x="-352" y="68" text-anchor="end">뺄 값</text>
+    <text class="value in" x="-352" y="95" data-signal="b"></text>
+    <text class="sub-role" x="350" y="-27">결과</text>
+    <text class="value" x="350" y="0" data-signal="sub"></text>
+  </svg>
+  <figcaption>위 입력에서 아래 입력을 뺍니다. <a class="figure-link" href="#subtract">크게 보기</a></figcaption>
+</figure>
+</section>
+</main>
+<script>
+const fields = {a:document.querySelector('#a'), b:document.querySelector('#b'), k:document.querySelector('#fixed-value')};
+function focusView(){
+  const active=location.hash==='#subtract';
+  document.body.classList.toggle('focus-sub',active);
+  fields.a.setAttribute('aria-label',active?'시작값':'신호 a');
+  fields.b.setAttribute('aria-label',active?'뺄 값':'신호 b');
+  document.querySelector('#swap').textContent=active?'두 입력 교환':'a ↔ b 교환';
+  document.title=active?'NN Complete · 뺄셈':'NN Complete · 곱셈의 두 번째 입력';
+}
+if(location.hash==='#subtract'){fields.a.value='5';fields.b.value='2';}
+focusView();
+window.addEventListener('hashchange',focusView);
+const editors = new Map();
+const format = n => Number.isFinite(n) ? String(Number(n.toPrecision(7))).replaceAll('-','−') : '—';
+const editable = n => String(n).replaceAll('-','−');
+function operand(n){ return n < 0 ? '(' + format(n) + ')' : format(n); }
+function read(input) {
+  const source=input.value.trim().replaceAll('−','-');
+  if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(source))return NaN;
+  const n=Number(source);
+  return Number.isFinite(n) ? n : NaN;
+}
+function fitCap() {
+  const width=Math.min(186,Math.max(78,28+fields.k.value.length*20));
+  const l=-width;
+  document.querySelector('#cap').setAttribute('d','M'+(l+7)+' -23H-7L0 -16V16L-7 23H'+(l+7)+'L'+l+' 16V-16Z');
+  const box=document.querySelector('#cap-editor');
+  box.setAttribute('x',l+7);box.setAttribute('width',width-14);
+  document.querySelector('#cap-ticks').setAttribute('d','M'+(l+3.5)+' -7V7 M-3.5 -7V7');
+}
+function render(){
+  const a=read(fields.a),b=read(fields.b),k=read(fields.k);
+  const values={a,b,bin:a*b,fixed:a*k,relu:Math.max(0,a),sub:a-b};
+  document.querySelectorAll('[data-signal]').forEach(node=>{
+    const text=format(values[node.dataset.signal]);
+    node.textContent=text;
+    if(text.length>4){node.setAttribute('textLength','77');node.setAttribute('lengthAdjust','spacingAndGlyphs');}
+    else node.removeAttribute('textLength');
+  });
+  const formula=(id,expr,value)=>{document.querySelector('#formula-'+id).textContent=expr+' = '+format(value);};
+  formula('bin',format(a)+' × '+operand(b),values.bin);
+  formula('fixed',format(a)+' × '+operand(k),values.fixed);
+  formula('relu','ReLU('+format(a)+')',values.relu);
+  formula('sub',format(a)+' − '+operand(b),values.sub);
+  fitCap();
+}
+for(const input of Object.values(fields)){
+  editors.set(input,read(input));
+  input.addEventListener('focus',()=>input.select());
+  input.addEventListener('input',()=>{
+    input.setAttribute('aria-invalid',String(!Number.isFinite(read(input))));
+    render();
+  });
+  input.addEventListener('blur',()=>{
+    const n=read(input);
+    if(Number.isFinite(n))editors.set(input,n);
+    input.value=editable(editors.get(input));
+    input.removeAttribute('aria-invalid');render();
+  });
+  input.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){input.value=editable(editors.get(input));input.blur();}
+    if(e.key==='Enter')input.blur();
+  });
+}
+document.querySelector('#swap').addEventListener('click',()=>{
+  const a=read(fields.a),b=read(fields.b);
+  fields.a.value=editable(b);fields.b.value=editable(a);
+  editors.set(fields.a,b);editors.set(fields.b,a);
+  render();
+});
+render();
+</script>
+</html>

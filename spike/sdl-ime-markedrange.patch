@@ -1,0 +1,22 @@
+diff --git a/src/video/cocoa/SDL_cocoakeyboard.m b/src/video/cocoa/SDL_cocoakeyboard.m
+index dfec20fe..b2af3930 100644
+--- a/src/video/cocoa/SDL_cocoakeyboard.m
++++ b/src/video/cocoa/SDL_cocoakeyboard.m
+@@ -107,7 +107,8 @@
+ 
+ - (NSRange)markedRange
+ {
+-    return _markedRange;
++    // NSTextInputClient: 조합 중이 아니면 {NSNotFound, 0}을 돌려줘야 한다
++    return _markedText ? _markedRange : NSMakeRange(NSNotFound, 0);
+ }
+ 
+ - (NSRange)selectedRange
+@@ -151,6 +152,7 @@
+ - (void)unmarkText
+ {
+     _markedText = nil;
++    _markedRange = NSMakeRange(NSNotFound, 0);
+ 
+     // This key event was consumed by the IME
+     [self clearPendingKey];

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-104 -80 208 160" width="208" height="160">
+  <path d="M-62 -16 H-47 V-8 H-40 M-62 16 H-47 V8 H-40 M40 0 H62" fill="none" stroke="#141519" stroke-width="4"/>
+  <defs>
+    <path id="body" d="M-39 -10.8 H39 Q44 -10.8 44 -5.8 V5.8 Q44 10.8 39 10.8 H-39 Q-44 10.8 -44 5.8 V-5.8 Q-44 -10.8 -39 -10.8Z"/>
+    <clipPath id="inside"><use xlink:href="#body"/></clipPath>
+  </defs>
+  <use xlink:href="#body" fill="#141519"/>
+  <g clip-path="url(#inside)" fill="none" stroke-linejoin="round">
+    <use xlink:href="#body" stroke="#54565c" stroke-width="4.5"/>
+    <use xlink:href="#body" stroke="#141519" stroke-width="2.8"/>
+  </g>
+  <path d="M-38 -4 V4 M-35.4 -4 V4 M35.4 -4 V4 M38 -4 V4" fill="none" stroke="#e9e9e2" stroke-width=".9"/>
+</svg>

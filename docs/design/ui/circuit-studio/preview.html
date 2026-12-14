@@ -1,0 +1,1067 @@
+<section id="nnc-studio" aria-label="NN Complete">
+  <header class="game-head">
+    <button class="brand cursor-interaction" data-action="puzzles" aria-label="문제 목록" data-tooltip="문제 목록"><b>nn</b><small>complete</small></button>
+    <div class="problem"><span data-ui="chapter">02.02</span><h2 data-ui="title">두 수 정렬</h2></div>
+    <div class="global-tools" role="toolbar" aria-label="화면 도구">
+      <button class="icon cursor-interaction" data-action="capture" aria-label="이미지 캡처" data-tooltip="이미지 캡처"><i data-lucide="camera" aria-hidden="true"></i></button>
+      <button class="icon cursor-interaction" data-action="fullscreen" aria-label="전체화면" data-tooltip="전체화면"><i data-lucide="expand" aria-hidden="true"></i></button>
+      <button class="icon cursor-interaction" data-action="settings" aria-label="설정" data-tooltip="설정 · Esc"><i data-lucide="settings" aria-hidden="true"></i></button>
+    </div>
+  </header>
+  <div class="surface" data-ui="surface">
+    <svg class="board" data-ui="board" role="group" aria-label="회로 작업대"></svg>
+    <div class="selection-actions" data-ui="selection-actions" hidden></div><div class="cost-note" data-ui="cost-note" hidden></div><div class="editor-ribbon" data-ui="editor-ribbon" hidden></div><div class="paper-context" data-ui="context" hidden></div><div class="capture-layer" data-ui="capture-layer" hidden></div><div class="capture-thumb" data-ui="capture-thumb" hidden></div><div class="fields" data-ui="fields"></div>
+    <div class="block-actions" data-ui="block-actions" hidden><button class="close-block cursor-interaction" data-action="remove" aria-label="선택 삭제" data-tooltip="삭제 · Delete"><i data-lucide="x" aria-hidden="true"></i></button></div>
+    <div class="notice" data-ui="notice" role="status" hidden></div>
+    <div class="edit-actions canvas-tools">
+      <button class="icon cursor-interaction" data-action="undo" aria-label="실행 취소" data-tooltip="실행 취소 · ⌘Z" disabled><i data-lucide="undo-2" aria-hidden="true"></i></button>
+      <button class="icon cursor-interaction" data-action="redo" aria-label="다시 실행" data-tooltip="다시 실행 · ⇧⌘Z" disabled><i data-lucide="redo-2" aria-hidden="true"></i></button>
+      <button class="wire-spool cursor-interaction" data-action="limits" aria-label="선 한도" data-tooltip="선 한도"><i data-lucide="cable" aria-hidden="true"></i><span class="spool-ticks" data-ui="spool"></span></button>
+    </div>
+    <div class="test-actions canvas-tests">
+      <div class="samples" data-ui="samples" role="group" aria-label="입력 사례"></div>
+      <button class="run cursor-interaction" data-action="check" aria-label="전체 검사" data-tooltip="전체 검사 · Space"><i data-lucide="play" aria-hidden="true"></i></button>
+    </div>
+  </div>
+  <footer class="bench-dock">
+    <section class="circuit-drawer" id="nnc-circuit-drawer" data-ui="dock-library" aria-label="내 회로 독" hidden></section>
+    <div class="part-dock">
+      <div class="parts" data-ui="parts" role="group" aria-label="사용할 조각"></div>
+      <button class="dock-toggle cursor-interaction" data-action="dock" aria-label="내 회로 펼치기" aria-expanded="false" aria-controls="nnc-circuit-drawer"><i data-lucide="layers" aria-hidden="true"></i><span>내 회로</span><i data-lucide="chevron-up" aria-hidden="true"></i></button>
+    </div>
+  </footer>
+  <div class="overlay" data-ui="overlay" hidden></div>
+  <p class="sr-only" data-ui="announcement" aria-live="polite"></p>
+</section>
+<style>
+#nnc-studio{--paper:#f7f7f3;--ink:#141519;--rim:#54565c;--muted:#777a74;--hair:#dbdcd5;--red:#c94735;--mono:"SFMono-Regular",Menlo,Consolas,monospace;--sans:"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:var(--paper);color:var(--ink);font:14px/1.4 var(--sans);position:relative;isolation:isolate;overflow:hidden}
+#nnc-studio *{box-sizing:border-box}#nnc-studio [hidden]{display:none!important}
+#nnc-studio button,#nnc-studio input{font:inherit;color:inherit}#nnc-studio button{touch-action:manipulation}
+#nnc-studio button{border:0;background:none;padding:0}#nnc-studio button:disabled{opacity:.24}
+#nnc-studio .game-head{display:flex;align-items:center;gap:22px;height:88px;padding:20px 28px;border-bottom:1px solid var(--hair)}
+#nnc-studio .brand{text-align:left;flex-shrink:0}#nnc-studio .brand b{display:block}
+#nnc-studio .brand b{font:bold 32px/.8 var(--mono);letter-spacing:-2.5px}#nnc-studio .brand small{display:block;font:9px var(--mono);margin-top:7px}
+#nnc-studio .problem{display:flex;align-items:baseline;gap:14px}#nnc-studio .problem>span{font:11px var(--mono);color:var(--muted)}
+#nnc-studio h2{font-size:21px;letter-spacing:-.05em;margin:0;font-weight:650}
+#nnc-studio .global-tools{margin-left:auto;display:flex;align-items:center;gap:4px}
+#nnc-studio .icon{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;flex-shrink:0}
+#nnc-studio .icon svg,#nnc-studio .wire-spool>svg{width:17px;height:17px;stroke-width:1.7}
+#nnc-studio .icon:hover:not(:disabled),#nnc-studio .icon[aria-pressed=true]{background:#e8e9e1}
+#nnc-studio .icon[aria-pressed=true]{box-shadow:inset 0 -2px var(--ink)}
+#nnc-studio .surface{position:relative;background-image:radial-gradient(#d9dbd3 .65px,transparent .65px);background-size:20px 20px}
+#nnc-studio .board{display:block;width:100%;height:520px;touch-action:none;user-select:none}
+#nnc-studio.armed .board{cursor:crosshair}#nnc-studio.moving .board{cursor:grabbing}
+#nnc-studio .board .wire-core{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+#nnc-studio .board .wire-cut{fill:none;stroke:var(--paper);stroke-width:6.5;stroke-linejoin:round;stroke-linecap:round}
+#nnc-studio .board .wire-core.waiting{stroke:#aeb1a8;stroke-dasharray:3 6}
+#nnc-studio .board .wire-core.selected{stroke-width:3.8}#nnc-studio .board .wire-inlay{fill:none;stroke:var(--paper);stroke-width:.8;pointer-events:none}
+#nnc-studio .board .wire-touch{fill:none;stroke:transparent;stroke-width:16}
+#nnc-studio .board .bend-dot{fill:var(--paper);stroke:var(--ink);stroke-width:1.25;pointer-events:none}
+#nnc-studio .board .bend-dot.active{fill:var(--ink)}
+#nnc-studio .board .bend-hit{cursor:move}
+#nnc-studio .board .signal{fill:none;stroke:var(--paper);stroke-width:1.3;stroke-dasharray:4 96;stroke-linecap:round;animation:nnc-travel .75s linear both;pointer-events:none}
+@keyframes nnc-travel{from{stroke-dashoffset:4}to{stroke-dashoffset:-100}}
+#nnc-studio .board .ghost-cable{fill:none;stroke:#70766d;stroke-width:2;stroke-dasharray:4 5;pointer-events:none}
+#nnc-studio .board text{font-family:var(--mono);fill:var(--ink);font-size:13px}
+#nnc-studio .board .io-value{font-size:22px;text-anchor:middle}#nnc-studio .board .io-label{font-size:11px;fill:var(--muted);text-anchor:middle}
+#nnc-studio .board .target{font-size:12px;fill:#96998f;text-anchor:middle}#nnc-studio .board .bad{fill:var(--red)}
+#nnc-studio .board .wire-number{font-size:13px;text-anchor:middle}#nnc-studio .board .port-label{font-size:10px;fill:#777a74}
+#nnc-studio .board .hit{display:block;width:100%;height:100%;background:transparent;border:0;outline-offset:-2px;font-size:0;cursor:grab}
+#nnc-studio .board .port-hit{cursor:crosshair}#nnc-studio .board .wire-hit{cursor:default}
+#nnc-studio .board .outline{fill:none;stroke:var(--ink);stroke-width:1.3;pointer-events:none}
+#nnc-studio .board .chip-name{fill:var(--paper);font-size:14px;font-weight:600;text-anchor:middle}
+#nnc-studio .fields{position:absolute;inset:0;pointer-events:none}
+#nnc-studio .fields input{position:absolute;width:94px;height:27px;padding:0 3px;transform-origin:0 0;border:0;border-radius:3px;background:var(--paper);text-align:center;font:16px var(--mono);pointer-events:auto}
+#nnc-studio .fields input[aria-invalid=true]{text-decoration:underline wavy var(--ink)}
+#nnc-studio .block-actions{position:absolute;z-index:3;display:flex;align-items:center;gap:2px}
+#nnc-studio .close-block{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;position:relative}
+#nnc-studio .close-block::before{content:"";position:absolute;inset:6px;border-radius:50%;background:#e7e8e0;border:1px solid #afb3a5;box-shadow:0 1px 2px #14151914;transition:background .1s,border-color .1s}
+#nnc-studio .close-block svg{position:relative;width:10px;height:10px;stroke-width:1.8;color:#62685b;pointer-events:none}
+#nnc-studio .close-block:hover::before,#nnc-studio .close-block:focus-visible::before{background:#f16c60;border-color:#cf5147}
+#nnc-studio .close-block:hover svg,#nnc-studio .close-block:focus-visible svg{color:#70281f}
+#nnc-studio .delete-tool:hover:not(:disabled){color:var(--red);background:#f3e5df}
+#nnc-studio .notice{position:absolute;bottom:120px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 15px;border-radius:7px;font-size:12px;max-width:90%;display:flex;align-items:center;gap:24px;box-shadow:0 4px 16px #14151920;z-index:5}
+#nnc-studio .notice button{color:var(--paper);font-size:12px;text-decoration:underline;text-underline-offset:3px}
+#nnc-studio .bench-dock{position:absolute;z-index:4;left:50%;bottom:20px;transform:translateX(-50%);display:flex;flex-direction:column;gap:0;width:358px;padding:10px 15px;border:1px solid #ffffffbd;border-radius:19px;background:#f7f7f3ba;backdrop-filter:blur(16px);box-shadow:0 12px 30px #14151912,0 0 0 1px #14151910;transition:width .16s ease}
+#nnc-studio .bench-dock.expanded{width:520px}
+#nnc-studio .part-dock{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#nnc-studio .dock-toggle{position:relative;display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;width:78px;height:62px;border-left:1px solid #14151914;padding-left:12px;font-size:11px;color:#6d7069;white-space:nowrap;flex-shrink:0}
+#nnc-studio .dock-toggle>svg:first-child{width:22px;height:22px;stroke-width:1.35;color:var(--ink)}
+#nnc-studio .dock-toggle>svg:last-child{width:10px;height:10px;position:absolute;top:4px;right:3px}
+#nnc-studio .dock-toggle:hover{color:var(--ink)}
+#nnc-studio .circuit-drawer{padding:8px 0 12px;margin-bottom:8px;border-bottom:1px solid #14151912}
+#nnc-studio .dock-circuits{display:flex;align-items:center;gap:14px;overflow-x:auto;min-height:84px;padding:4px 3px}
+#nnc-studio .dock-chip{position:relative;flex:0 0 142px}
+#nnc-studio .dock-chip-pick{width:142px;height:78px;display:flex;flex-direction:column;align-items:center;cursor:grab}
+#nnc-studio .dock-chip-pick svg{width:140px;height:56px;overflow:visible;transition:transform .1s}
+#nnc-studio .dock-name{display:block;font:12px var(--mono);max-width:136px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nnc-studio .dock-chip-pick:hover svg{transform:translateY(-3px)}
+#nnc-studio .dock-chip-tools{position:absolute;right:0;top:-8px;display:flex;gap:2px;opacity:0;background:#f7f7f3e6;border-radius:12px;padding:2px}
+#nnc-studio .dock-chip:hover .dock-chip-tools,#nnc-studio .dock-chip:focus-within .dock-chip-tools{opacity:1}
+#nnc-studio .dock-chip-tools .icon{width:23px;height:23px}#nnc-studio .dock-chip-tools svg{width:12px;height:12px}
+#nnc-studio .dock-empty{margin:22px;text-align:center;color:#7c8271;font-size:12px}
+#nnc-studio .edit-actions,#nnc-studio .test-actions{display:flex;align-items:center;gap:5px}#nnc-studio .test-actions{justify-content:end;gap:14px}
+#nnc-studio .canvas-tools{position:absolute;bottom:24px;left:24px;z-index:3;padding:4px}
+#nnc-studio .canvas-tests{position:absolute;bottom:24px;right:24px;z-index:3;padding:4px}
+#nnc-studio .parts{display:flex;align-items:center;gap:5px}
+#nnc-studio .part{width:72px;height:62px;position:relative;border-radius:8px;touch-action:none}
+#nnc-studio .part svg{display:block;width:72px;height:49px;transition:transform .12s ease;overflow:visible}
+#nnc-studio .part:hover:not(:disabled) svg{transform:translateY(-3px)}#nnc-studio .part[aria-pressed=true]{background:#e9eae2;box-shadow:inset 0 -2px var(--ink)}
+#nnc-studio .part:disabled svg{filter:grayscale(1)}
+#nnc-studio .stock{display:flex;gap:5px;justify-content:center;height:8px;align-items:center}
+#nnc-studio .stock span{width:10px;height:2px;background:var(--hair)}#nnc-studio .stock span.remaining{background:var(--ink)}
+#nnc-studio .wire-spool{position:relative;width:42px;height:42px;display:grid;place-items:center;margin-left:8px;border-radius:50%}
+#nnc-studio .wire-spool:hover{background:#e8e9e1}#nnc-studio .wire-spool>svg{width:14px;height:14px}
+#nnc-studio .spool-ticks{position:absolute;inset:0;pointer-events:none}#nnc-studio .spool-ticks span{position:absolute;left:20px;top:2px;width:2px;height:5px;background:#d6d8cf;transform-origin:1px 19px;border-radius:1px}#nnc-studio .spool-ticks .used{background:var(--ink)}
+#nnc-studio .samples{display:flex;gap:1px}#nnc-studio .sample{width:22px;height:32px;display:grid;place-items:center;position:relative}
+#nnc-studio .diamond{width:6px;height:6px;transform:rotate(45deg);border:1px solid #a6aa9f}#nnc-studio .pass .diamond{background:var(--ink);border-color:var(--ink)}#nnc-studio .fail .diamond{border-color:var(--red)}
+#nnc-studio .sample[aria-pressed=true]::after{content:"";position:absolute;bottom:1px;width:12px;height:2px;background:var(--ink)}#nnc-studio .stale .diamond{opacity:.35}
+#nnc-studio .run{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--paper);flex-shrink:0;transition:transform .1s ease}
+#nnc-studio .run:hover{transform:scale(1.05)}#nnc-studio .run svg{width:20px;height:20px;stroke-width:1.7}#nnc-studio .run.won{box-shadow:0 0 0 4px var(--paper),0 0 0 5px var(--ink)}
+#nnc-studio .overlay{position:absolute;inset:0;z-index:10;background:#14151972;backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:28px}
+#nnc-studio .panel{width:640px;max-width:100%;background:var(--paper);border:1px solid #999c93;border-radius:12px;box-shadow:0 24px 80px #11131938,0 0 0 5px #f7f7f312;overflow:hidden;animation:nnc-panel-in .16s ease-out}
+@keyframes nnc-panel-in{from{transform:translateY(7px);opacity:.5}to{transform:translateY(0);opacity:1}}
+#nnc-studio .panel.compact{width:480px}
+#nnc-studio .panel-head{display:flex;align-items:center;gap:13px;padding:22px 26px 18px;border-bottom:1px solid var(--hair)}
+#nnc-studio .panel-head>svg{width:21px;height:21px;stroke-width:1.5}
+#nnc-studio .panel-head .close{margin-left:auto}
+#nnc-studio .panel h3{font-size:20px;letter-spacing:-.04em;margin:0;font-weight:650}
+#nnc-studio .panel-body{padding:22px 26px}
+#nnc-studio .panel p{font-size:13px;margin:0;color:#62675f;line-height:1.7}
+#nnc-studio .panel-foot{padding:15px 26px;display:flex;align-items:center;justify-content:space-between;gap:18px;border-top:1px solid var(--hair);background:#eeefe8}
+#nnc-studio .panel-foot .actions{display:flex;gap:9px;margin-left:auto}
+#nnc-studio .panel button.primary,#nnc-studio .panel button.secondary,#nnc-studio .panel button.danger{height:38px;padding:0 19px;border-radius:6px;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:9px}
+#nnc-studio .panel button.primary{background:var(--ink);color:var(--paper)}
+#nnc-studio .panel button.secondary{border:1px solid #c7cbc0;background:var(--paper)}
+#nnc-studio .panel button.danger{background:var(--red);color:var(--paper)}
+#nnc-studio .panel button.primary:hover{background:#30332e}#nnc-studio .panel button.secondary:hover{background:#e4e7dc}#nnc-studio .panel button.danger:hover{background:#ab3a2b}
+#nnc-studio .panel .quiet{font-size:12px;color:#676e61;padding:8px 0}
+#nnc-studio kbd{font:11px var(--mono);color:#686e62;border:1px solid #c9cdc2;border-bottom-width:2px;border-radius:4px;padding:3px 6px;background:#f8f9f4;white-space:nowrap}
+#nnc-studio .panel .field-label{display:block;font-size:12px;color:#656c5e;margin:22px 0 8px}
+#nnc-studio .panel input[type=text]{width:100%;height:44px;font:17px var(--mono);padding:10px 12px;border:1px solid #a5ab9c;border-radius:6px;background:#fdfdf9}
+#nnc-studio .panel .error{min-height:20px;margin-top:7px;font-size:12px;color:var(--red)}
+#nnc-studio .circuit-mini{display:block;width:100%;height:106px;background:#e9ece2;border-radius:7px}
+#nnc-studio .save-preview{padding:8px 18px 14px;background:#e9ece2;border-radius:8px;text-align:center}
+#nnc-studio .save-preview .circuit-mini{height:100px}#nnc-studio .save-preview .preview-caption{font:12px var(--mono);color:#686e62;display:flex;justify-content:space-between}
+#nnc-studio .shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+#nnc-studio .shortcut{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--hair);padding:11px 0;font-size:12px}
+#nnc-studio .choice{width:100%;display:flex;align-items:center;gap:18px;text-align:left;padding:17px 15px;border-radius:7px}
+#nnc-studio .choice+.choice{margin-top:5px}#nnc-studio .choice:hover{background:#e7ebdf}
+#nnc-studio .choice>svg:last-child{margin-left:auto;width:18px;height:18px;color:#7d866e}
+#nnc-studio .choice-code{font:12px var(--mono);color:#7b846d}#nnc-studio .choice strong{display:block;font-size:15px;font-weight:600}#nnc-studio .choice small{display:block;font:11px var(--mono);color:#7b846d;margin-top:5px}
+#nnc-studio .confirm-title{font-size:16px;margin:0 0 10px;overflow-wrap:anywhere;font-weight:600}
+#nnc-studio .overlay.game-overlay{background:#f7f7f3c9;backdrop-filter:blur(10px);padding:36px;flex-direction:column}
+#nnc-studio .game-menu{width:470px;max-width:100%;display:flex;flex-direction:column;align-items:stretch;text-align:center}
+#nnc-studio .game-menu h3{font-size:26px;font-weight:600;letter-spacing:-.04em;margin:0 0 38px}
+#nnc-studio .menu-column{display:flex;flex-direction:column;gap:12px}
+#nnc-studio .menu-option{position:relative;min-height:54px;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:12px 20px;background:#f7f7f382;border:1px solid #1415192b;box-shadow:inset 0 1px #ffffff9c;border-radius:7px;font-size:15px;font-weight:500;transition:background .12s,border-color .12s}
+#nnc-studio .menu-option:hover{background:#1415190d;border-color:#14151980}
+#nnc-studio .menu-option:active{background:#14151917}
+#nnc-studio .menu-option .option-value{margin-left:auto;font:13px var(--mono);color:#686b65}
+#nnc-studio .menu-option.setting-option{justify-content:space-between}
+#nnc-studio .menu-back{margin-top:36px}
+#nnc-studio .menu-option.volume-option{flex-direction:column;gap:9px;padding-block:15px}
+#nnc-studio .volume-option input{width:100%;accent-color:var(--ink)}
+#nnc-studio .game-menu .shortcuts{margin-top:-10px;text-align:left}
+#nnc-studio .game-menu .shortcut{padding-block:12px}
+#nnc-studio .game-menu .quiet{font-size:12px;color:#686b65;margin-top:16px;padding:5px}
+#nnc-studio .capture-preview{width:100%;max-height:410px;object-fit:contain;border:1px solid var(--hair);background:var(--paper)}
+#nnc-studio .panel a.primary{background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:5px;text-decoration:none;font-size:13px}
+#nnc-studio:fullscreen{width:100vw;height:100vh;display:flex;flex-direction:column}
+#nnc-studio:fullscreen .surface{flex:1;min-height:0}
+#nnc-studio:fullscreen .game-head,#nnc-studio:fullscreen .bench-dock{flex-shrink:0}
+#nnc-studio.no-grid .surface{background-image:none}
+#nnc-studio.reduce-motion *,#nnc-studio.reduce-motion *::after{animation:none!important;transition:none!important}
+#nnc-studio .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(prefers-reduced-motion:reduce){#nnc-studio *,#nnc-studio *::after{animation:none!important;transition:none!important}}
+#nnc-studio{--teal:#537c82;--ochre:#a17d43;--sheet:#fbfbf7}
+#nnc-studio .surface{background-image:none}
+#nnc-studio .board{--shadow-unit:1px}
+#nnc-studio .board-grid{pointer-events:none}
+#nnc-studio.no-grid .board-grid,#nnc-studio.capture-no-grid .board-grid{display:none}
+#nnc-studio .body-surface{filter:drop-shadow(0 calc(var(--shadow-unit) * 1) calc(var(--shadow-unit) * 1) #14151914)}
+#nnc-studio .node.lifted .body-surface,#nnc-studio .held-piece{filter:drop-shadow(0 calc(var(--shadow-unit) * 3) calc(var(--shadow-unit) * 2) #14151938) drop-shadow(0 calc(var(--shadow-unit) * 12) calc(var(--shadow-unit) * 8) #14151947);animation:none}
+#nnc-studio .node.settling .body-surface{animation:nn-settle .14s cubic-bezier(.2,.8,.2,1) both}
+@keyframes nn-settle{from{filter:drop-shadow(0 calc(var(--shadow-unit) * 3) calc(var(--shadow-unit) * 2) #14151938) drop-shadow(0 calc(var(--shadow-unit) * 12) calc(var(--shadow-unit) * 8) #14151947)}to{filter:drop-shadow(0 calc(var(--shadow-unit) * 1) calc(var(--shadow-unit) * 1) #14151914)}}
+#nnc-studio .selection-actions{position:absolute;left:24px;top:20px;display:flex;align-items:center;gap:5px;padding:5px 8px;background:#f7f7f3f5;border:1px solid #dbdcd5;border-radius:8px;z-index:4;box-shadow:0 3px 10px #14151909}
+#nnc-studio .selection-actions button{height:30px;padding:0 9px;display:flex;gap:7px;align-items:center;font-size:12px;border-radius:5px}
+#nnc-studio .selection-actions button:hover{background:#e8e9e1}
+#nnc-studio .selection-actions svg{width:15px;height:15px}
+#nnc-studio .selection-count{font:11px var(--mono);color:#777a74;padding:0 6px}
+#nnc-studio .stock span.reserved{background:repeating-linear-gradient(110deg,#141519 0 1px,transparent 1px 3px);height:5px;outline:1px solid #14151950}
+#nnc-studio .stock span.shortage{background:#c94735;height:5px;outline:1px solid #c9473550}
+#nnc-studio .part:disabled:has(.shortage){opacity:1}
+#nnc-studio .stock span.spent{animation:nn-stock-spend .18s ease-out}
+@keyframes nn-stock-spend{from{background:#141519;transform:scaleX(1.3)}to{background:#dbdcd5;transform:scaleX(1)}}
+#nnc-studio .cost-note{position:absolute;font-size:12px;display:flex;gap:9px;align-items:center;color:#62675f;background:#f7f7f3f5;padding:7px 12px;border:1px solid #dbdcd5;border-radius:6px;z-index:5;pointer-events:none;white-space:nowrap}
+#nnc-studio .cost-note.bad{color:#c94735;border-color:#c9473540}
+#nnc-studio .cost-note svg{width:14px;height:14px}
+#nnc-studio .bench-dock{background:#f7f7f3e6;width:358px;transition:width .25s cubic-bezier(.2,.8,.2,1),opacity .18s,transform .25s;overflow:hidden}
+#nnc-studio .bench-dock.expanded{width:min(740px,calc(100% - 48px))}
+#nnc-studio .circuit-drawer{display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s cubic-bezier(.2,.8,.2,1);padding:0;border:0;opacity:1}
+#nnc-studio .circuit-drawer.open{grid-template-rows:1fr}
+#nnc-studio .library-content{min-height:0;overflow:hidden;opacity:0;transform:translateY(14px);transition:opacity .12s,transform .25s cubic-bezier(.2,.8,.2,1)}
+#nnc-studio .open .library-content{opacity:1;transform:translateY(0)}
+#nnc-studio .library-head{display:flex;gap:16px;align-items:center;padding:5px 1px 10px;min-width:580px}
+#nnc-studio .library-head h3{margin:0;font-size:13px;font-weight:500;white-space:nowrap}
+#nnc-studio .library-search{margin-left:auto;position:relative;width:230px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #c7cbc0;padding:5px 0}
+#nnc-studio .library-search svg{width:14px;height:14px;color:#777a74}
+#nnc-studio .library-search input{width:100%;border:0;background:transparent;padding:0;font-size:12px}
+#nnc-studio .dock-circuits{gap:10px;padding:8px 2px 16px;min-height:119px;border-bottom:1px solid #dbdcd5;margin-bottom:9px}
+#nnc-studio .dock-chip{flex-basis:160px;border-radius:8px;transition:background .12s}
+#nnc-studio .dock-chip:hover,#nnc-studio .dock-chip:focus-within{background:#e8e9e173}
+#nnc-studio .dock-chip-pick{width:160px;height:96px;padding-top:4px}
+#nnc-studio .dock-chip-pick svg{width:140px;height:55px;transition:opacity .16s}
+#nnc-studio .dock-chip-pick.receiving svg{opacity:0}
+#nnc-studio .dock-name{font-size:12px;max-width:150px}
+#nnc-studio .dock-pin-summary{font-size:11px;color:#777a74;max-width:148px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
+#nnc-studio .dock-chip-tools{top:0;right:1px;background:#f7f7f3;box-shadow:0 2px 7px #1415190d}
+#nnc-studio .stored-flight{position:absolute;z-index:30;pointer-events:none;width:224px;height:140px;filter:drop-shadow(0 12px 12px #14151922)}
+#nnc-studio .stored-flight svg{width:100%;height:100%}
+#nnc-studio .overlay.composer-overlay{background:#f7f7f3b8;backdrop-filter:blur(4px);padding:28px}
+#nnc-studio .composer{position:relative;width:min(900px,100%);background:#fbfbf7;border:1px solid #cdd1c5;border-radius:12px;box-shadow:0 22px 75px #14151920;overflow:hidden;animation:nn-compose .2s cubic-bezier(.2,.8,.2,1) both}
+@keyframes nn-compose{from{opacity:.3;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+#nnc-studio .composer-head{display:flex;align-items:flex-start;gap:18px;padding:24px 28px 18px}
+#nnc-studio .composer-stage{position:relative;min-height:310px;padding:48px 28px 50px;background-image:radial-gradient(#d8dcd0 .8px,transparent .8px);background-size:20px 20px;border-top:1px solid #e0e3d9;border-bottom:1px solid #e0e3d9}
+#nnc-studio .composer-preview{width:100%;display:flex;align-items:center;justify-content:center;min-height:220px}
+#nnc-studio .composer-view-switch,#nnc-studio .composer-scope{position:absolute;display:flex;gap:2px;z-index:2;background:#f7f7f3;border:1px solid #dbdcd5;border-radius:5px;padding:2px}
+#nnc-studio .composer-view-switch{right:20px;top:14px}
+#nnc-studio .composer-scope{left:20px;bottom:14px}
+#nnc-studio .composer-view-switch button,#nnc-studio .composer-scope button{font-size:11px;padding:5px 10px;border-radius:3px;color:#777a74}
+#nnc-studio .composer-view-switch button[aria-pressed=true],#nnc-studio .composer-scope button[aria-pressed=true]{background:#e3e6dc;color:#141519}
+#nnc-studio .composer-chip{position:relative;width:min(650px,100%);min-height:200px}
+#nnc-studio .composer-body{position:absolute;left:50%;top:50%;width:230px;height:116px;transform:translate(-50%,-50%);background:#141519;clip-path:polygon(0 0,calc(100% - 17px) 0,100% 17px,100% 100%,0 100%)}
+#nnc-studio .chip-inner{position:absolute;inset:6px;border:1px solid #54565c;display:grid;place-items:center;color:#f7f7f3;font:17px var(--mono);padding:16px}
+#nnc-studio .chip-inner span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nnc-studio .composer-port{position:absolute;transform:translateY(-50%);display:flex;align-items:center;gap:12px;min-height:38px;max-width:calc(50% - 130px);padding:7px 10px;border-radius:5px;z-index:2;transition:background .1s}
+#nnc-studio .composer-port:after{content:'';position:absolute;top:50%;width:25px;height:2px;background:#141519;pointer-events:none}
+#nnc-studio .composer-port.in{right:calc(50% + 134px);flex-direction:row-reverse}
+#nnc-studio .composer-port.out{left:calc(50% + 134px)}
+#nnc-studio .composer-port.in:after{left:100%}#nnc-studio .composer-port.out:after{right:100%}
+#nnc-studio .composer-port:hover,#nnc-studio .composer-port.active{background:#e8ece1}
+#nnc-studio .port-symbol{width:12px;height:12px;flex-shrink:0;border:2px solid var(--port-color);position:relative;background:#fbfbf7;display:inline-block}
+#nnc-studio .port-symbol:after{content:'';position:absolute;inset:3px;background:var(--port-color)}
+#nnc-studio .port-symbol.circle{border-radius:50%}#nnc-studio .port-symbol.circle:after{border-radius:50%}
+#nnc-studio .port-symbol.diamond{transform:rotate(45deg)}
+#nnc-studio .port-name{font:13px var(--mono);color:var(--port-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nnc-studio .pin-side-label{position:absolute;top:-5px;font-size:11px;color:#8a8e82}
+#nnc-studio .pin-side-label.in{right:calc(50% + 144px)}#nnc-studio .pin-side-label.out{left:calc(50% + 144px)}
+#nnc-studio .composer-circuit{width:100%;height:220px}#nnc-studio .composer-circuit svg{width:100%;height:100%}
+#nnc-studio .composer-footer{display:flex;align-items:center;gap:16px;padding:18px 24px;min-height:83px}
+#nnc-studio .composer-actions{display:flex;align-items:center;gap:7px;margin-left:auto}
+#nnc-studio .composer-actions button{display:flex;align-items:center;gap:7px;height:38px;border-radius:6px;padding:0 14px;font-size:13px;white-space:nowrap}
+#nnc-studio .composer-actions svg{width:15px;height:15px}
+#nnc-studio .composer-actions .primary{background:#141519;color:#f7f7f3;padding:0 20px}
+#nnc-studio .composer-actions .quiet{color:#777a74}
+#nnc-studio .recipe-cost{display:flex;gap:12px;align-items:center;color:#777a74;font:11px var(--mono)}
+#nnc-studio .recipe-cost>span{display:flex;gap:4px;align-items:center}#nnc-studio .recipe-cost svg{width:28px;height:23px}
+#nnc-studio .fold-option{display:flex;align-items:center;gap:5px;font-size:11px;color:#777a74;margin-top:5px}
+#nnc-studio .composer-error{font-size:12px;color:#c94735;margin:0;padding:0 24px 12px;min-height:12px}
+#nnc-studio .port-editor{position:absolute;z-index:25;width:232px;background:#f7f7f3;border:1px solid #bdc5b4;border-radius:9px;padding:14px;box-shadow:0 10px 30px #14151922;animation:nn-port-in .12s ease-out}
+@keyframes nn-port-in{from{opacity:.3;transform:translateY(5px)}to{opacity:1;transform:none}}
+#nnc-studio .port-shapes{display:flex;gap:6px;margin-bottom:12px}
+#nnc-studio .port-shapes button{flex:1;height:34px;border:1px solid #d3d8cb;border-radius:5px;display:grid;place-items:center}
+#nnc-studio .port-shapes button[aria-pressed=true]{border-color:#141519;background:#e6eadd}
+#nnc-studio .port-colors{display:flex;gap:7px;justify-content:space-between}
+#nnc-studio .port-colors button{width:26px;height:28px;display:grid;place-items:center;border-radius:4px}#nnc-studio .port-colors span{width:14px;height:14px;border-radius:50%}
+#nnc-studio .port-colors button[aria-pressed=true]{outline:1px solid #141519}
+#nnc-studio .editor-ribbon{position:absolute;top:18px;left:24px;display:flex;gap:12px;align-items:center;z-index:4;font-size:12px;color:#777a74;background:#f7f7f3e8;padding:7px 10px;border:1px solid #dbdcd5;border-radius:7px}
+#nnc-studio .editor-ribbon button{display:flex;align-items:center;gap:7px;color:#141519}#nnc-studio .editor-ribbon svg{width:14px;height:14px}
+#nnc-studio .overlay.game-overlay{background:#f7f7f3de;backdrop-filter:blur(5px)}
+#nnc-studio .settings-window{width:min(580px,100%);position:relative;animation:nn-compose .2s ease-out}
+#nnc-studio .settings-head{display:flex;align-items:center;gap:16px;margin-bottom:26px;height:44px}
+#nnc-studio .settings-head h3{font-size:24px;font-weight:500;margin:0;flex:1;letter-spacing:-.03em}
+#nnc-studio .settings-sign{font:500 25px var(--mono);letter-spacing:-3px;margin-right:5px}
+#nnc-studio .settings-content{min-height:275px}
+#nnc-studio .settings-categories{display:flex;flex-direction:column;gap:12px}
+#nnc-studio .settings-category{display:flex;align-items:center;gap:18px;width:100%;height:78px;padding:0 23px;border:1px solid #c8cec0;border-radius:5px;background:#f7f7f3bd;text-align:left;transition:background .14s,transform .14s,box-shadow .14s}
+#nnc-studio .settings-category:hover,#nnc-studio .settings-category:focus-visible{background:#eef1e7;transform:translateX(3px);box-shadow:-3px 0 #141519}
+#nnc-studio .setting-category-icon{width:26px;display:grid;place-items:center}#nnc-studio .settings-category>svg{width:15px;margin-left:8px;color:#777a74}
+#nnc-studio .category-sample{margin-left:auto;width:85px;height:38px;display:flex;align-items:center;justify-content:center;gap:4px;color:#777a74}
+#nnc-studio .category-sample.display{background-image:radial-gradient(#aab49e 1px,transparent 1px);background-size:9px 9px;border-radius:3px}
+#nnc-studio .category-sample.display span{display:block;width:32px;height:5px;background:#141519;box-shadow:0 3px 3px #14151922}
+#nnc-studio .category-sample.sound b{width:4px;background:#54565c;border-radius:1px}
+#nnc-studio .category-sample kbd{font:13px var(--mono);border:1px solid #c3ccba;border-bottom-width:2px;padding:4px 6px;border-radius:4px}
+#nnc-studio .settings-foot{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #cbd2c1;margin-top:24px;padding-top:18px;font-size:12px}
+#nnc-studio .resume-game{width:100%;display:flex;justify-content:space-between;align-items:center;height:36px;font-size:14px}
+#nnc-studio .resume-game kbd{font:11px var(--mono);color:#777a74}#nnc-studio .settings-back{display:flex;align-items:center;gap:8px}
+#nnc-studio .settings-demo{height:114px;background:#f7f7f3;border:1px solid #d7ddcf;display:flex;align-items:center;justify-content:center;margin-bottom:13px;border-radius:5px;overflow:hidden}
+#nnc-studio .settings-demo.grid{background-image:radial-gradient(#b7c1aa .8px,transparent .8px);background-size:14px 14px}#nnc-studio .settings-demo svg{height:94px;width:230px;filter:drop-shadow(0 6px 4px #14151922)}
+#nnc-studio .setting-line{display:flex;align-items:center;justify-content:space-between;width:100%;height:64px;border-bottom:1px solid #d5dccb;text-align:left;font-size:14px;padding:0 13px}
+#nnc-studio .ink-switch{width:42px;height:22px;border-radius:12px;background:#d7ddcf;padding:4px;transition:background .14s}#nnc-studio .ink-switch span{display:block;width:14px;height:14px;border-radius:50%;background:#f7f7f3;box-shadow:0 1px 3px #14151920;transition:transform .16s}
+#nnc-studio [aria-pressed=true]>.ink-switch{background:#141519}#nnc-studio [aria-pressed=true]>.ink-switch span{transform:translateX(20px)}
+#nnc-studio .sound-adjust{padding:26px 13px 0}#nnc-studio .sound-value{display:flex;justify-content:space-between;font-size:13px}#nnc-studio .sound-value output{font:12px var(--mono);color:#777a74}
+#nnc-studio .sound-track{position:relative;margin:21px 0;height:33px}#nnc-studio .sound-track input{position:absolute;inset:0;width:100%;opacity:.01}
+#nnc-studio .sound-bars{display:flex;gap:5px;height:25px;align-items:center}#nnc-studio .sound-bars b{flex:1;height:22px;background:#dce2d3;border-radius:2px}#nnc-studio .sound-bars b.on{background:#54565c}
+#nnc-studio .sound-test{display:flex;gap:8px;align-items:center;font-size:12px;border:1px solid #c5ceb9;border-radius:5px;padding:9px 13px}
+#nnc-studio .control-groups{display:grid;grid-template-columns:1fr 1fr;gap:28px}#nnc-studio .control-groups h4{font-size:11px;font-weight:500;color:#777a74;margin:0 0 13px}
+#nnc-studio .control-groups section>div{display:flex;align-items:center;justify-content:space-between;gap:10px;height:37px;border-bottom:1px solid #dce2d3;font-size:12px}#nnc-studio .control-groups kbd{font:11px var(--mono);color:#777a74;white-space:nowrap}
+#nnc-studio.capture-mode .bench-dock,#nnc-studio.capture-mode .canvas-tools,#nnc-studio.capture-mode .canvas-tests,#nnc-studio.capture-mode .selection-actions,#nnc-studio.capture-mode .block-actions,#nnc-studio.capture-mode .editor-ribbon{opacity:0;pointer-events:none}
+#nnc-studio.capture-mode .global-tools{visibility:hidden}
+#nnc-studio .capture-layer{position:absolute;inset:0;z-index:6;overflow:hidden;cursor:crosshair}
+#nnc-studio .capture-frame{position:absolute;box-shadow:0 0 0 1500px #1415192b;border:1px solid #14151966;cursor:move}
+#nnc-studio .capture-layer.drawing .capture-frame{cursor:crosshair}
+#nnc-studio .crop-size{position:absolute;top:7px;left:8px;font:11px var(--mono);color:#54565c;background:#f7f7f3de;padding:4px 6px;border-radius:3px;pointer-events:none}
+#nnc-studio .crop-handle{position:absolute;width:24px;height:24px;z-index:2}
+#nnc-studio .crop-handle:after{content:'';position:absolute;inset:8px;border:2px solid #141519;background:#f7f7f3}
+#nnc-studio .crop-handle.nw{left:-12px;top:-12px;cursor:nwse-resize}#nnc-studio .crop-handle.ne{right:-12px;top:-12px;cursor:nesw-resize}#nnc-studio .crop-handle.sw{left:-12px;bottom:-12px;cursor:nesw-resize}#nnc-studio .crop-handle.se{right:-12px;bottom:-12px;cursor:nwse-resize}
+#nnc-studio .capture-save{display:flex;align-items:center;gap:8px;height:36px;padding:0 15px;background:#141519;color:#f7f7f3;border-radius:5px;font-size:12px}
+#nnc-studio.capture-no-labels .board .io-label,#nnc-studio.capture-no-labels .board .port-label,#nnc-studio.capture-no-labels .board .chip-name,#nnc-studio.capture-no-values .board .io-value,#nnc-studio.capture-no-values .board .wire-number,#nnc-studio.capture-no-values .board .target{visibility:hidden}
+#nnc-studio.capture-no-grid .surface{background-image:none}
+#nnc-studio .capture-thumb{position:absolute;right:24px;bottom:24px;z-index:8;width:160px;padding:5px;background:#f7f7f3;border:1px solid #c9d0bf;border-radius:6px;box-shadow:0 7px 25px #14151925;animation:nn-compose .18s ease-out}
+#nnc-studio .capture-thumb img{display:block;width:100%;height:87px;object-fit:contain}#nnc-studio .capture-thumb button{position:absolute;right:-7px;top:-7px;background:#f7f7f3;border:1px solid #c9d0bf;border-radius:50%;width:23px;height:23px;display:grid;place-items:center}#nnc-studio .capture-thumb svg{width:12px;height:12px}
+#nnc-studio .paper-context{position:absolute;z-index:9;width:196px;background:#f7f7f3;border:1px solid #dbdcd5;border-radius:7px;box-shadow:0 7px 20px #14151921;padding:5px}
+#nnc-studio .paper-context button{display:block;text-align:left;width:100%;padding:9px 10px;font-size:12px;border-radius:4px}#nnc-studio .paper-context button:hover{background:#1415190d}#nnc-studio .paper-context button.danger:hover{color:#c94735}#nnc-studio .paper-context hr{border:0;border-top:1px solid #dbdcd5;margin:4px 6px}
+#nnc-studio .revision-compare{display:flex;gap:14px;align-items:center;margin:18px 0}#nnc-studio .revision-compare>div{width:45%;min-width:0}#nnc-studio .revision-compare svg{width:100%;height:120px}
+
+#nnc-studio .composer-head{padding:21px 26px;align-items:center}
+#nnc-studio .composer-head h3{flex:1;margin:0;font-size:15px;font-weight:500}
+#nnc-studio .chip-inner input{width:100%;min-width:0;background:transparent;border:0;border-bottom:1px solid transparent;color:#f7f7f3;font:17px var(--mono);text-align:center;padding:7px 0}
+#nnc-studio .chip-inner input:hover,#nnc-studio .chip-inner input:focus{border-bottom-color:#777a74}
+#nnc-studio .composer-port{gap:3px;padding:0;max-width:none;width:170px}
+#nnc-studio .composer-port:hover{background:transparent}
+#nnc-studio .direct-pin{width:30px;height:34px;display:grid;place-items:center;border-radius:4px;flex-shrink:0}
+#nnc-studio .direct-pin:hover,#nnc-studio .direct-pin.active{background:#e1e7d8}
+#nnc-studio .port-label-input{width:125px;min-width:0;border:0;border-bottom:1px solid transparent;color:var(--port-color);background:transparent;font:13px var(--mono);padding:6px}
+#nnc-studio .in .port-label-input{text-align:right}
+#nnc-studio .port-label-input:hover,#nnc-studio .port-label-input:focus{background:#eff2e9;border-bottom-color:var(--port-color)}
+#nnc-studio .composer-port.in{right:calc(50% + 134px)}#nnc-studio .composer-port.out{left:calc(50% + 134px)}
+#nnc-studio .port-editor{width:186px;padding:10px;border-radius:7px}
+#nnc-studio .port-shapes{margin-bottom:8px}
+#nnc-studio .port-colors{gap:2px}
+#nnc-studio .port-colors button{width:25px;height:25px}
+#nnc-studio .circuit-title-input{display:block;margin:0 auto 6px;text-align:center;border:0;background:transparent;font:16px var(--mono);max-width:90%}
+#nnc-studio .crop-actions{pointer-events:none}
+#nnc-studio .crop-actions button{pointer-events:auto;position:absolute;background:#f7f7f3;box-shadow:0 3px 12px #14151920;border:1px solid #c7d0bb;display:flex;align-items:center;justify-content:center;gap:7px;font-size:12px;z-index:3}
+#nnc-studio .crop-close{right:10px;top:10px;width:28px;height:28px;border-radius:50%}
+#nnc-studio .crop-save{right:10px;bottom:10px;height:34px;padding:0 12px;border-radius:5px}
+#nnc-studio .crop-actions svg{width:14px;height:14px}
+#nnc-studio .capture-options{position:absolute;z-index:8;width:155px;background:#f7f7f3;border:1px solid #c5ceb9;border-radius:6px;box-shadow:0 6px 20px #14151922;padding:5px}
+#nnc-studio .capture-options button{width:100%;display:flex;justify-content:space-between;padding:8px 10px;font-size:12px;border-radius:4px}
+#nnc-studio .capture-options button:hover{background:#e9eee0}
+#nnc-studio .capture-options hr{border:0;border-top:1px solid #d5ddca;margin:3px 5px}
+
+</style>
+<script>
+(() => {
+  const root=document.getElementById('nnc-studio');
+  const ui=name=>root.querySelector('[data-ui="'+name+'"]');
+  const board=ui('board'), surface=ui('surface');
+  const kinds={sub:{name:'빼기',inputs:2},add:{name:'더하기',inputs:2},relu:{name:'ReLU',inputs:1},mulc:{name:'상수 곱하기',inputs:1},addc:{name:'상수 더하기',inputs:1}};
+  const puzzles={
+    sort:{title:'두 수 정렬',code:'02.02',inputs:['a','b'],outputs:['lo','hi'],limit:{sub:2,add:1,relu:2},maxEdges:10,cases:[[3,1],[1,3],[2,2],[-1,4],[-3,-1],[.5,-2]],target:v=>[Math.min(...v),Math.max(...v)]},
+    neuron:{title:'뉴런 하나',code:'01.03',inputs:['x'],outputs:['y'],limit:{mulc:1,addc:1,relu:1},maxEdges:4,cases:[[-1],[0],[1],[2]],target:v=>[Math.max(0,1.5*v[0]-2)]}
+  };
+  const defaultSettings=()=>({grid:true,reducedMotion:matchMedia('(prefers-reduced-motion:reduce)').matches,sound:false,volume:35});
+  let state={puzzle:'sort',nodes:[],edges:[],caseIndex:0,nextId:1,check:null,library:[],folded:false,dockOpen:false,camera:{x:0,y:0,z:1},settings:defaultSettings(),nextDefinition:1,editorSession:null};
+  let history=[],future=[],selected=null,armed=null,draft=null,gesture=null,pointer=null,pulse=false,pulseTimer,noticeTimer,dialog=null,dialogFocus=null,keyboardOwner=false;
+  let dialogData={},dialogTrail=[],audioContext=null,audioMaster=null,captureUrl=null;
+  let width=1000,height=520,renderQueued=false,wireViews=[],trace=null,hoverWire=null,restored=false,lastSentState=null,shiftHeld=false;
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmt=n=>n===null?'—':!Number.isFinite(n)?'!':String(Number(n.toPrecision(7))).replaceAll('-','−');
+  const parse=s=>{const t=s.trim().replaceAll('−','-');return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(t)?Number(t):NaN;};
+  const clone=x=>JSON.parse(JSON.stringify(x));
+  const puzzle=()=>state.editorSession?{title:state.editorSession.definition.name,code:'내 회로',inputs:inputNodes(state).map(n=>n.id),outputs:outputNodes(state).map(n=>n.name),limit:Object.fromEntries(Object.keys(kinds).map(k=>[k,Infinity])),maxEdges:Infinity,cases:[inputNodes(state).map((n,i)=>i?1:3)],target:()=>[]}:puzzles[state.puzzle];
+  const node=id=>state.nodes.find(n=>n.id===id);
+  const isPart=n=>!!n&&(!!kinds[n.kind]||n.kind==='circuit');
+  const opNodes=()=>state.nodes.filter(isPart);
+  const partUnits=(n,kind)=>n.kind==='circuit'?n.circuit.nodes.reduce((sum,child)=>sum+partUnits(child,kind),0):Number(n.kind===kind);
+  const partCount=kind=>state.nodes.reduce((sum,n)=>sum+partUnits(n,kind),0);
+  const inputNodes=graph=>graph.nodes.filter(n=>n.kind==='input');
+  const outputNodes=graph=>graph.nodes.filter(n=>n.kind==='output');
+  const inputsOf=n=>n.kind==='circuit'?inputNodes(n.circuit).length:n.kind==='output'?1:kinds[n.kind]?.inputs||0;
+  const outputsOf=n=>n.kind==='circuit'?outputNodes(n.circuit).length:n.kind==='output'?0:1;
+  const inputCost=(n,index)=>n.kind!=='circuit'?1:n.circuit.edges.filter(e=>e.from===inputNodes(n.circuit)[index].id).reduce((sum,e)=>sum+inputCost(n.circuit.nodes.find(v=>v.id===e.to),e.input),0);
+  const internalWires=n=>n.kind!=='circuit'?0:n.circuit.nodes.reduce((sum,child)=>sum+internalWires(child),0)+n.circuit.edges.filter(e=>n.circuit.nodes.find(v=>v.id===e.from).kind!=='input'&&n.circuit.nodes.find(v=>v.id===e.to).kind!=='output').reduce((sum,e)=>sum+inputCost(n.circuit.nodes.find(v=>v.id===e.to),e.input),0);
+  const wireCount=()=>state.nodes.reduce((sum,n)=>sum+internalWires(n),0)+state.edges.reduce((sum,e)=>sum+inputCost(node(e.to),e.input),0);
+  const remaining=kind=>(puzzle().limit[kind]||0)-partCount(kind);
+  const signature=()=>StudioCore.semantic(state);
+  const validCheck=()=>state.check?.signature===signature()?state.check:null;
+  const snapshot=()=>({nodes:clone(state.nodes),edges:clone(state.edges),nextId:state.nextId});
+  function icons(){globalThis.lucide?.createIcons?.({attrs:{width:18,height:18,'stroke-width':1.7}});}
+  function announce(message){ui('announcement').textContent=message;}
+  function notice(message,canUndo=false){clearTimeout(noticeTimer);ui('notice').innerHTML='<span>'+esc(message)+'</span>'+(canUndo?'<button class="cursor-interaction" data-action="undo-notice">되돌리기</button>':'');ui('notice').hidden=false;announce(message);noticeTimer=setTimeout(()=>{ui('notice').hidden=true;},canUndo?4500:2000);}
+
+  function applySettings(){root.classList.toggle('no-grid',!state.settings.grid);root.classList.toggle('reduce-motion',state.settings.reducedMotion);if(audioMaster)audioMaster.gain.value=state.settings.sound?state.settings.volume/100:0;}
+  async function sound(kind='connect'){
+    if(!state.settings.sound||!state.settings.volume)return;
+    try{if(!audioContext){audioContext=new AudioContext();audioMaster=audioContext.createGain();audioMaster.connect(audioContext.destination);}applySettings();await audioContext.resume();
+      const notes=kind==='pass'?[440,554.37,659.25]:[kind==='remove'?180:kind==='place'?240:540];
+      notes.forEach((frequency,i)=>{const oscillator=audioContext.createOscillator(),gain=audioContext.createGain(),start=audioContext.currentTime+i*.09;oscillator.type='triangle';oscillator.frequency.value=frequency;gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.08,start+.008);gain.gain.exponentialRampToValueAtTime(.0001,start+.12);oscillator.connect(gain);gain.connect(audioMaster);oscillator.start(start);oscillator.stop(start+.13);oscillator.onended=()=>{oscillator.disconnect();gain.disconnect();};});
+    }catch{notice('이 환경에서는 소리를 재생할 수 없어요');}
+  }
+  function commit(before){if(JSON.stringify(before)===JSON.stringify(snapshot()))return;history.push(before);if(history.length>60)history.shift();future=[];state.folded=false;ui('notice').hidden=true;render();persist();}
+  function undo(redo=false){const from=redo?future:history,to=redo?history:future;if(!from.length)return;to.push(snapshot());Object.assign(state,from.pop());selected=null;multi.clear();draft=null;armed=null;state.folded=false;render();persist();}
+  function newBoard(id){state.puzzle=id;state.nodes=[];state.edges=[];state.nextId=1;state.check=null;state.caseIndex=0;state.folded=false;state.camera={x:0,y:0,z:1};history=[];future=[];selected=null;armed=null;draft=null;
+    const p=puzzle(),ys=p.inputs.length===1?[height*.48]:[height*.29,height*.72];
+    p.inputs.forEach((name,i)=>state.nodes.push({id:name,kind:'input',name,x:56,y:ys[i]}));
+    p.outputs.forEach((name,i)=>state.nodes.push({id:'out-'+name,kind:'output',name,x:width-56,y:p.outputs.length===1?height*.48:ys[i]}));
+    render();
+  }
+  const outputValue=(value,index=0)=>Array.isArray(value)?value[index]:value;
+  function evaluateGraph(graph,inputs){
+    const memo=new Map(),visiting=new Set(),byId=new Map(graph.nodes.map(n=>[n.id,n]));
+    function value(id){if(memo.has(id))return memo.get(id);if(visiting.has(id))return NaN;visiting.add(id);const n=byId.get(id);let v=null;
+      if(n.kind==='input')v=inputs.get(id)??null;
+      else {const args=Array.from({length:inputsOf(n)},(_,i)=>{const e=graph.edges.find(e=>e.to===id&&e.input===i);return e?outputValue(value(e.from),e.output):null;});
+        if(n.kind==='circuit'){const inner=evaluateGraph(n.circuit,new Map(inputNodes(n.circuit).map((input,i)=>[input.id,args[i]])));v=outputNodes(n.circuit).map(out=>inner.get(out.id));}
+        else if(!args.includes(null)){switch(n.kind){case 'sub':v=args[0]-args[1];break;case 'add':v=args[0]+args[1];break;case 'relu':v=Math.max(0,args[0]);break;case 'mulc':v=args[0]*n.value;break;case 'addc':v=args[0]+n.value;break;case 'output':v=args[0];break;}}
+      }visiting.delete(id);memo.set(id,v);return v;
+    }
+    graph.nodes.forEach(n=>value(n.id));return memo;
+  }
+  function evaluate(inputs){return evaluateGraph(state,new Map(puzzle().inputs.map((id,i)=>[id,inputs[i]])));}
+  function reaches(start,target){const seen=new Set(),todo=[start];while(todo.length){const id=todo.pop();if(id===target)return true;if(seen.has(id))continue;seen.add(id);state.edges.filter(e=>e.from===id).forEach(e=>todo.push(e.to));}return false;}
+  function canConnect(from,to,input,replace=null){if(from===to||reaches(to,from))return '되돌아오는 연결이에요';if(state.edges.some(e=>e.to===to&&e.input===input&&e.id!==replace))return '이미 연결된 입력이에요';const old=state.edges.find(e=>e.id===replace),cost=wireCount()+inputCost(node(to),input)-(old?inputCost(node(old.to),old.input):0);if(cost>puzzle().maxEdges)return '선을 모두 사용했어요';return null;}
+  function connect(from,to,input,replace=null,output=0){const error=canConnect(from,to,input,replace);if(error){notice(error);return false;}const before=snapshot(),bends=clone(draft?.bends||[]),edge={id:replace||'e'+state.nextId++,from,to,input,...(output?{output}:{}),...(bends.length?{bends}:{}),...(shiftHeld?{axis:true}:{})};if(replace)state.edges=state.edges.map(e=>e.id===replace?edge:e);else state.edges.push(edge);draft=null;selected=null;commit(before);sound();return true;}
+  function place(kind,p){if(remaining(kind)<=0)return;const before=snapshot();markInventory();const id='n'+state.nextId++;state.nodes.push({id,kind,x:Math.round(p.x/10)*10,y:Math.round(p.y/10)*10,...(kind==='mulc'?{value:1}:kind==='addc'?{value:0}:{})});selected={type:'node',id};multi=new Set([id]);armed=null;settle([id]);commit(before);sound('place');announce(kinds[kind].name+' 놓음');}
+
+  function placeArmed(p){if(typeof armed==='object')placeCircuit(armed.saved,p);else place(armed,p);}
+
+  function judge(){const p=puzzle(),results=p.cases.map(input=>{const values=evaluate(input),target=p.target(input),actual=p.outputs.map(name=>values.get('out-'+name));return {waiting:actual.includes(null),pass:actual.every((v,i)=>v!==null&&Number.isFinite(v)&&Math.abs(v-target[i])<=.001)};});return {signature:signature(),results,pass:results.every(r=>r.pass)};}
+  function check(){
+    if(state.editorSession){openStudio(null,'all');return;}
+    if(state.folded){state.folded=false;render();persist();return;}
+    if(state.editorSession||validCheck()?.pass){openStudio(null,'all');return;}
+    state.check=judge();const results=state.check.results;
+    const failed=results.findIndex(r=>!r.pass&&!r.waiting);if(failed>=0)state.caseIndex=failed;
+    if(results.some(r=>r.waiting))notice('아직 연결되지 않은 출력이 있어요');
+    else announce(state.check.pass?'모든 사례 통과':results.filter(r=>r.pass).length+' / '+results.length+' 통과');
+    clearTimeout(pulseTimer);pulse=!state.settings.reducedMotion;selected=null;render();pulseTimer=setTimeout(()=>{pulse=false;renderCanvas();},900);sound(state.check.pass?'pass':'place');persist();
+  }
+  function port(n,side,index=0){if(n.kind==='input')return {x:n.x+31,y:n.y};if(n.kind==='output')return {x:n.x-32,y:n.y};const count=side==='out'?outputsOf(n):inputsOf(n);return {x:n.x+(side==='out'?1:-1)*(n.kind==='circuit'?98:62),y:n.y+(index-(count-1)/2)*(n.kind==='circuit'?36:32)};}
+  function screen(p){return {x:p.x*state.camera.z+state.camera.x,y:p.y*state.camera.z+state.camera.y};}
+  function world(event){const r=board.getBoundingClientRect();return {x:(event.clientX-r.left-state.camera.x)/state.camera.z,y:(event.clientY-r.top-state.camera.y)/state.camera.z};}
+  function inside(event){const contains=r=>event.clientX>=r.left&&event.clientX<=r.right&&event.clientY>=r.top&&event.clientY<=r.bottom;return contains(board.getBoundingClientRect())&&![...root.querySelectorAll('.bench-dock,.canvas-tools,.canvas-tests')].some(el=>contains(el.getBoundingClientRect()));}
+  function nearestInput(p){let best=null,distance=25/state.camera.z;for(const n of state.nodes){for(let i=0;i<inputsOf(n);i++){const q=port(n,'in',i),d=Math.hypot(q.x-p.x,q.y-p.y);if(d<distance){distance=d;best={node:n.id,index:i,point:q};}}}return best;}
+  function rounded(points,sharp=new Set()){let path='M'+points[0].x+' '+points[0].y;for(let i=1;i<points.length-1;i++){const a=points[i-1],b=points[i],c=points[i+1],ab=Math.hypot(b.x-a.x,b.y-a.y),bc=Math.hypot(c.x-b.x,c.y-b.y);if(!ab||!bc)continue;const r=sharp.has(i)?0:Math.min(11,ab/2,bc/2);const p={x:b.x+(a.x-b.x)*r/ab,y:b.y+(a.y-b.y)*r/ab},q={x:b.x+(c.x-b.x)*r/bc,y:b.y+(c.y-b.y)*r/bc};path+=' L'+p.x+' '+p.y+' Q'+b.x+' '+b.y+' '+q.x+' '+q.y;}const last=points.at(-1);return path+' L'+last.x+' '+last.y;}
+  function route(a,b,wire={}){
+    const points=[a],segments=[],bends=wire.bends||[],j={x:a.x+20,y:a.y},sharp=new Set([1]);
+    const append=(p,index)=>{const from=points.at(-1);if(Math.hypot(p.x-from.x,p.y-from.y)<.01)return;points.push({x:p.x,y:p.y});segments.push({a:from,b:p,index});};
+    append(j,0);
+    [...bends,{x:b.x-(wire.loose?0:20),y:b.y,axis:wire.axis}].forEach((p,index)=>{const last=points.at(-1);if(p.axis&&last.x!==p.x&&last.y!==p.y){const horizontal=Math.abs(p.x-last.x)>=Math.abs(p.y-last.y);append(horizontal?{x:p.x,y:last.y}:{x:last.x,y:p.y},index);}append(p,index);if(index<bends.length)sharp.add(points.length-1);});
+    append(b,bends.length);
+    const total=segments.reduce((sum,s)=>sum+Math.hypot(s.b.x-s.a.x,s.b.y-s.a.y),0);let remaining=total/2,mid=a;
+    for(const s of segments){const length=Math.hypot(s.b.x-s.a.x,s.b.y-s.a.y);if(remaining<=length){const t=remaining/length;mid={x:s.a.x+(s.b.x-s.a.x)*t,y:s.a.y+(s.b.y-s.a.y)*t};break;}remaining-=length;}
+    return {d:rounded(points,sharp),mid,junction:j,segments};
+  }
+  function wireSpot(id,p){const view=wireViews.find(w=>w.id===id);let best=null;for(const s of view?.segments||[]){const dx=s.b.x-s.a.x,dy=s.b.y-s.a.y,t=Math.max(0,Math.min(1,((p.x-s.a.x)*dx+(p.y-s.a.y)*dy)/(dx*dx+dy*dy))),point={x:s.a.x+dx*t,y:s.a.y+dy*t},distance=Math.hypot(p.x-point.x,p.y-point.y);if(!best||distance<best.distance)best={point,index:s.index,distance};}return best;}
+  function addDraftBend(p){if(!draft)return;const last=draft.bends.at(-1)||port(node(draft.from),'out',draft.output);if(Math.hypot(last.x-p.x,last.y-p.y)<6/state.camera.z)return;draft.bends.push({x:Math.round(p.x),y:Math.round(p.y),...(shiftHeld?{axis:true}:{})});render();}
+  function insertBend(id,p){const e=state.edges.find(e=>e.id===id),spot=wireSpot(id,p);if(!e||!spot)return;const before=snapshot();e.bends ||= [];const axis=spot.index<e.bends.length?e.bends[spot.index].axis:e.axis;e.bends.splice(spot.index,0,{...spot.point,...(axis?{axis:true}:{})});multi.clear();selected={type:'wire',id,bend:spot.index};commit(before);}
+  function moveBend(g,p){const edge=state.edges.find(e=>e.id===g.id);if(!edge)return;if(g.type==='wire-shape'&&!g.inserted){edge.bends ||= [];const axis=g.index<edge.bends.length?edge.bends[g.index].axis:edge.axis;edge.bends.splice(g.index,0,{...g.start,...(axis?{axis:true}:{})});g.inserted=true;multi.clear();selected={type:'wire',id:g.id,bend:g.index};}
+    let dx=p.x-g.origin.x,dy=p.y-g.origin.y;if(shiftHeld){if(Math.abs(dx)>=Math.abs(dy))dy=0;else dx=0;}Object.assign(edge.bends[g.index],{x:Math.round(g.start.x+dx),y:Math.round(g.start.y+dy)});
+  }
+  const plus='M-12 -40 H12 V-12 H40 V12 H12 V40 H-12 V12 H-40 V-12 H-12 Z';
+  const minus='M-40 -11 H40 V11 H-40 Z';
+  const fixedPlus='M-12 -40 H12 V-12 H40 V12 H12 V28 Q12 34 22 34 H48 Q54 34 54 40 V64 Q54 70 48 70 H-48 Q-54 70 -54 64 V40 Q-54 34 -48 34 H-22 Q-12 34 -12 28 V12 H-40 V-12 H-12 Z';
+  function sculpt(path,transform=''){return `<g ${transform?`transform="${transform}"`:''}><path d="${path}" fill="#141519" stroke="#141519" stroke-width="4" stroke-linejoin="round"/><path d="${path}" fill="none" stroke="#54565c" stroke-width="1" transform="scale(.94)"/></g>`;}
+  function glyph(kind,active=false,value=0){let body='',leads='',marks='';
+    if(kind==='relu'){
+      body=`<g transform="translate(-36 18) scale(.56)" stroke-linejoin="round" stroke-linecap="butt"><use href="#nn2-relu-axis" stroke="#141519" stroke-width="48"/><use href="#nn2-relu-axis" stroke="#54565c" stroke-width="44"/><use href="#nn2-relu-axis" stroke="#141519" stroke-width="42"/><path d="M4 -6 V6 M8 -6 V6 M120.928932 -65.414214 L129.414214 -56.928932 M118.100505 -62.585786 L126.585786 -54.100505" fill="none" stroke="#ededE6" stroke-width="1.1"/>${active?'<use class="activation" href="#nn2-relu-axis" stroke="#f7f7f3" stroke-width="2" stroke-dasharray="130.509667991878 24" stroke-dashoffset="-12"/>':''}</g>`;
+      leads='M-62 0 H-46 V18 H-36 M36 -18 H48 V0 H62';
+    }else if(kind==='sub'){body=sculpt(minus);leads='M-62 -16 H-47 V-7 H-36 M-62 16 H-47 V7 H-36 M36 0 H62';marks='<path d="M-32 -4 V4 M-29 -4 V4 M29 -4 V4 M32 -4 V4" stroke="#e9e9e2" stroke-width="1"/>';}
+    else if(kind==='add'||kind==='addc'){body=sculpt(kind==='addc'?fixedPlus:plus);leads=kind==='addc'?'M-62 0 H-36 M36 0 H62':'M-62 -16 H-47 V-7 H-36 M-62 16 H-47 V7 H-36 M36 0 H62';marks='<path d="M-4 -31 H4 M-4 -28 H4" stroke="#e9e9e2" stroke-width="1"/>';}
+    else if(kind==='mulc'){body=sculpt(plus,'rotate(45)')+'<path d="M15 22 L29 19 L47 30 H88 Q94 30 94 36 V60 Q94 69 88 69 H-7 Q-13 69 -13 61 V43Z" fill="#141519"/>';leads='M-62 0 H-50 V26 H-28 M28 -28 H49 V0 H62';marks='<path d="M-26 -18 L-18 -26 M-24 -15 L-15 -24" stroke="#e9e9e2" stroke-width="1"/>';}
+    const fixed=kind==='addc'||kind==='mulc';const slot=fixed?`<rect x="${kind==='mulc'?-8:-49}" y="${kind==='mulc'?35:39}" width="98" height="27" rx="3" fill="#f7f7f3"/><text x="${kind==='mulc'?41:0}" y="${kind==='mulc'?54:58}" font-family="monospace" font-size="16" text-anchor="middle" fill="#141519">${fmt(value)}</text>`:'';
+    return `<path d="${leads}" fill="none" stroke="#141519" stroke-width="3.6"/>${body}${marks}${slot}`;
+  }
+
+  function bodyBox(n){if(n.kind==='circuit'){const h=Math.max(76,(Math.max(inputsOf(n),outputsOf(n))-1)*36+32);return {l:-82,r:82,t:-h/2,b:h/2};}if(n.kind==='sub')return {l:-42,r:42,t:-13,b:13};if(n.kind==='relu')return {l:-38,r:46,t:-28,b:32};if(n.kind==='mulc')return {l:-40,r:94,t:-40,b:70};if(n.kind==='addc')return {l:-56,r:56,t:-42,b:72};return {l:-42,r:42,t:-42,b:42};}
+
+  function nodeDrawing(n){const value=outputValue(trace.get(n.id)),p=puzzle(),picked=multi.has(n.id)||(selected?.type==='node'&&selected.id===n.id);let html='';
+    if(n.kind==='input')html=`<circle r="24" fill="#f7f7f3" stroke="#141519" stroke-width="1.7"/><circle r="20.5" fill="none" stroke="#8b8e84" stroke-width=".6"/><text class="io-label" y="-7">${esc(n.name)}</text><text class="io-value" y="14">${fmt(value)}</text>`;
+    else if(n.kind==='output'){const expected=p.target(p.cases[state.caseIndex])[p.outputs.indexOf(n.name)],bad=!state.editorSession&&value!==null&&(!Number.isFinite(value)||Math.abs(value-expected)>.001);html=`<path d="M-22 -22 H-28 V22 H-22 M22 -22 H28 V22 H22" fill="none" stroke="${bad?'#c94735':'#141519'}" stroke-width="1.6"/><text class="io-label" y="-33">${esc(n.name)}</text><text class="io-value ${bad?'bad':''}" y="8">${fmt(value)}</text>${!state.editorSession&&(value===null||bad)?`<text class="target" y="43">${fmt(expected)}</text>`:''}`;}
+    else html=n.kind==='circuit'?circuitGlyph(n.name,n.circuit):glyph(n.kind,n.kind==='relu'&&value>0,n.value);
+    html='<g class="body-surface">'+html+'</g>';
+    const bounds=bodyBox(n),box=isPart(n)?{x:bounds.l-4,y:bounds.t-4,w:bounds.r-bounds.l+8,h:bounds.b-bounds.t+8}:{x:-25,y:-26,w:50,h:52};
+    html+=`<foreignObject x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}"><button xmlns="http://www.w3.org/1999/xhtml" class="hit" type="button" data-node="${n.id}" aria-label="${esc((kinds[n.kind]?.name||n.name)+' '+n.id)}"></button></foreignObject>`;
+    if(picked&&isPart(n)){const l=bounds.l-7,r=bounds.r+7,t=bounds.t-7,b=bounds.b+7;html+=`<path class="outline" d="M${l} ${t+10} V${t} H${l+10} M${r-10} ${t} H${r} V${t+10} M${l} ${b-10} V${b} H${l+10} M${r-10} ${b} H${r} V${b-10}"/>`;}
+    for(const side of ['out','in'])for(let i=0;i<(side==='out'?outputsOf(n):inputsOf(n));i++){const q=port(n,side,i);html+=pin(n.id,side,i,q.x-n.x,q.y-n.y,(kinds[n.kind]?.name||n.name)+' '+n.id+(side==='out'?' 출력':' 입력')+' '+(i+1));}
+    if(n.kind==='sub')html+='<text class="port-label" x="-54" y="-23">a</text><text class="port-label" x="-54" y="30">b</text>';
+    return `<g class="node ${gesture?.type==='node'&&gesture.moved&&gesture.starts?.[n.id]?'lifted':settlingIds.has(n.id)?'settling':''}" data-node-view="${n.id}" transform="translate(${n.x} ${n.y})">${html}</g>`;
+  }
+
+  function bendHandle(id,index,p){const size=20/state.camera.z,r=3.5/state.camera.z,active=selected?.id===id&&selected.bend===index;return `<g class="bend-handle" transform="translate(${p.x} ${p.y})"><circle class="bend-dot ${active?'active':''}" r="${r}" vector-effect="non-scaling-stroke"/><foreignObject x="${-size/2}" y="${-size/2}" width="${size}" height="${size}"><button xmlns="http://www.w3.org/1999/xhtml" class="hit bend-hit" type="button" data-bend-wire="${id}" data-bend-index="${index}" aria-label="선 ${id} 꺾는 점 ${index+1}" data-tooltip="끌어서 이동 · Delete로 점 삭제"></button></foreignObject></g>`;}
+  function renderCanvas(){
+    board.style.setProperty('--shadow-unit',(1/state.camera.z)+'px');
+    // Timers and queued frames must not detach a wire during a native click.
+    if(gesture?.type==='wire-shape'&&!gesture.moved)return;
+    trace=evaluate(puzzle().cases[state.caseIndex]);wireViews=[];
+    board.setAttribute('viewBox',`0 0 ${width} ${height}`);board.style.height=height+'px';
+    let html='<title>'+esc(puzzle().title)+'</title><defs><path id="nn2-relu-axis" d="M0 0 H64 L128 -64" fill="none"/><g id="nn2-in"><rect x="-5.5" y="-5.5" width="11" height="11" rx="1" fill="#141519"/><rect x="-3.3" y="-3.3" width="6.6" height="6.6" fill="#f7f7f3"/><rect x="-1.7" y="-1.7" width="3.4" height="3.4" fill="#141519"/></g><g id="nn2-out"><circle r="5.5" fill="#141519"/><circle r="3.6" fill="#f7f7f3"/><circle r="2" fill="#141519"/><circle r=".8" fill="#f7f7f3"/></g></defs>';
+    html+=boardGrid();
+    html+=`<g transform="translate(${state.camera.x} ${state.camera.y}) scale(${state.camera.z})">`;
+    {
+      const key=e=>e.from+':'+(e.output||0),groups=new Map();state.edges.forEach(e=>{if(!groups.has(key(e)))groups.set(key(e),[]);groups.get(key(e)).push(e);});
+      for(const e of state.edges){const from=node(e.from),to=node(e.to);if(!from||!to)continue;const r=route(port(from,'out',e.output),port(to,'in',e.input),e),value=outputValue(trace.get(e.from),e.output),picked=selected?.type==='wire'&&selected.id===e.id,hover=hoverWire===e.id;wireViews.push({...r,id:e.id,value});
+        html+=`<g opacity="${draft?.replace===e.id?.toString()?'.25':'1'}"><path class="wire-cut" d="${r.d}"/><path class="wire-core ${value===null?'waiting':''} ${picked?'selected':''}" data-wire-path="${e.id}" d="${r.d}"/>${picked?`<path class="wire-inlay" d="${r.d}"/>`:''}${pulse&&value!==null?`<path class="signal" d="${r.d}" pathLength="100"/>`:''}<path class="wire-touch" d="${r.d}" data-wire="${e.id}"/>`;
+        if(picked||hover){const label=fmt(value),ww=Math.max(28,label.length*8+12);html+=`<g pointer-events="none" transform="translate(${r.mid.x} ${r.mid.y-13})"><rect x="${-ww/2}" y="-15" width="${ww}" height="23" rx="4" fill="#f7f7f3"/><text class="wire-number" y="1">${label}</text></g>`;}
+        html+=`<foreignObject x="${r.mid.x-10}" y="${r.mid.y-10}" width="20" height="20"><button xmlns="http://www.w3.org/1999/xhtml" type="button" class="hit wire-hit" data-wire="${e.id}" aria-label="${esc((kinds[from.kind]?.name||from.name)+'에서 '+(kinds[to.kind]?.name||to.name)+'로 가는 선 '+e.id)}"></button></foreignObject>${picked?(e.bends||[]).map((p,i)=>bendHandle(e.id,i,p)).join(''):''}</g>`;
+      }
+      for(const edges of groups.values())if(edges.length>1){const p=port(node(edges[0].from),'out',edges[0].output);html+=`<circle cx="${p.x+20}" cy="${p.y}" r="3" fill="#141519"/>`;}
+      html+=state.nodes.map(nodeDrawing).join('');
+      if(draft&&pointer){const near=nearestInput(pointer),end=near?.point||pointer,from=port(node(draft.from),'out',draft.output);html+=`<path class="ghost-cable" d="${route(from,end,{bends:draft.bends,axis:shiftHeld,loose:!near}).d}"/>`+draft.bends.map(p=>`<circle class="bend-dot draft-bend" cx="${p.x}" cy="${p.y}" r="${3/state.camera.z}" vector-effect="non-scaling-stroke"/>`).join('');if(near&&!canConnect(draft.from,near.node,near.index,draft.replace))html+=`<rect x="${end.x-11}" y="${end.y-11}" width="22" height="22" rx="3" fill="none" stroke="#141519" stroke-width="1.2"/>`;}
+      if(armed&&pointer&&gesture?.over!==false)html+=`<g class="held-piece" opacity=".92" transform="translate(${pointer.x} ${pointer.y})">${typeof armed==='object'?circuitGlyph(state.library[armed.saved].name,state.library[armed.saved].graph):glyph(armed,false,armed==='mulc'?1:0)}</g>`;
+    }
+    if(gesture?.type==='marquee'){const a=gesture.origin,b=pointer;html+=`<rect x="${Math.min(a.x,b.x)}" y="${Math.min(a.y,b.y)}" width="${Math.abs(a.x-b.x)}" height="${Math.abs(a.y-b.y)}" fill="#537c8210" stroke="#537c82" stroke-width="1"/>`;}
+    board.innerHTML=html+'</g>';root.classList.toggle('armed',!!armed||!!draft);root.classList.toggle('moving',!!gesture?.moved);
+    syncFields();selectionTools();
+  }
+  function syncFields(){
+    const host=ui('fields'),wanted=state.folded?[]:state.nodes.filter(n=>n.kind==='mulc'||n.kind==='addc');
+    for(const input of host.querySelectorAll('input'))if(!wanted.some(n=>n.id===input.dataset.constant))input.remove();
+    for(const n of wanted){let input=host.querySelector('[data-constant="'+n.id+'"]');if(!input){input=document.createElement('input');input.dataset.constant=n.id;input.inputMode='decimal';input.autocomplete='off';input.spellcheck=false;input.setAttribute('aria-label',kinds[n.kind].name+' '+n.id+' 값');host.append(input);
+        let before,original;
+        input.addEventListener('focus',()=>{before=snapshot();original=node(n.id).value;input.select();});
+        input.addEventListener('input',()=>{const v=parse(input.value);input.setAttribute('aria-invalid',String(!Number.isFinite(v)));if(Number.isFinite(v)){node(n.id).value=v;scheduleRender();}});
+        input.addEventListener('keydown',e=>{if(e.isComposing)return;if(e.key==='Escape'){node(n.id).value=original;input.value=fmt(original);input.blur();e.stopPropagation();}else if(e.key==='Enter'){input.blur();e.stopPropagation();}});
+        input.addEventListener('blur',()=>{const target=node(n.id);if(!target)return;const v=parse(input.value);if(!Number.isFinite(v))target.value=original;input.value=fmt(target.value);input.removeAttribute('aria-invalid');commit(before);render();});
+      }
+      const p=screen({x:n.x+(n.kind==='mulc'?-6:-47),y:n.y+(n.kind==='mulc'?35:39)});input.style.left=p.x+'px';input.style.top=p.y+'px';input.style.transform='scale('+state.camera.z+')';if(document.activeElement!==input)input.value=fmt(n.value);
+    }
+  }
+
+  function chrome(){
+    root.querySelector('[data-action=puzzles]').disabled=!!state.editorSession;ui('title').textContent=puzzle().title;ui('chapter').textContent=puzzle().code;
+    const parts=ui('parts');parts.innerHTML=state.folded?'':Object.keys(puzzle().limit).map((kind,i)=>{const left=remaining(kind),count=puzzle().limit[kind];return `<button class="part cursor-interaction" data-part="${kind}" aria-label="${kinds[kind].name} 놓기" aria-pressed="${armed===kind}" ${left<=0?'disabled':''} data-tooltip="${kinds[kind].name} · ${left}개 · ${i+1}"><svg viewBox="-78 -50 156 130" aria-hidden="true">${glyph(kind,false,kind==='mulc'?1:0)}</svg><span class="stock" aria-hidden="true">${Array.from({length:Number.isFinite(count)?count:0},(_,j)=>`<span class="${j<left?'remaining':''}"></span>`).join('')}</span></button>`;}).join('');
+    const verdict=validCheck();ui('samples').innerHTML=state.editorSession?'':puzzle().cases.map((input,i)=>`<button class="sample cursor-interaction ${verdict?(verdict.results[i].pass?'pass':verdict.results[i].waiting?'':'fail'):state.check?'stale':''}" data-case="${i}" aria-label="사례 ${i+1}: ${input.map(fmt).join(', ')}" aria-pressed="${i===state.caseIndex}" data-tooltip="${i+1} · ${input.map(fmt).join(', ')}"><span class="diamond" aria-hidden="true"></span></button>`).join('');
+    ui('spool').innerHTML=Array.from({length:Number.isFinite(puzzle().maxEdges)?puzzle().maxEdges:0},(_,i)=>`<span class="${i<wireCount()?'used':''}" style="transform:rotate(${i*360/puzzle().maxEdges}deg)"></span>`).join('');
+    const spool=root.querySelector('[data-action=limits]');spool.hidden=!!state.editorSession;spool.setAttribute('aria-label','선 '+wireCount()+' / '+puzzle().maxEdges);spool.dataset.tooltip='선 '+wireCount()+' / '+puzzle().maxEdges;
+    root.querySelector('[data-action=undo]').disabled=!history.length;root.querySelector('[data-action=redo]').disabled=!future.length;
+    renderDock();
+    const run=root.querySelector('[data-action=check]'),label=state.editorSession?'변경 저장':verdict?.pass?'회로 저장':'전체 검사';run.classList.toggle('won',!!verdict?.pass);run.setAttribute('aria-label',label);run.dataset.tooltip=label+(verdict&&!verdict.pass?' · '+verdict.results.filter(r=>r.pass).length+'/'+verdict.results.length:' · Space');
+    const icon=state.editorSession||verdict?.pass?'bookmark-plus':'play';if(run.dataset.icon!==icon){run.innerHTML='<i data-lucide="'+icon+'" aria-hidden="true"></i>';run.dataset.icon=icon;}icons();
+  }
+  function render(){applySettings();renderCanvas();chrome();renderInventoryFeedback();}
+
+  function scheduleRender(){if(renderQueued)return;renderQueued=true;requestAnimationFrame(()=>{renderQueued=false;render();});}
+  function fit(){const xs=state.nodes.map(n=>n.x),ys=state.nodes.map(n=>n.y),minX=Math.min(...xs)-80,maxX=Math.max(...xs)+80,minY=Math.min(...ys)-70,maxY=Math.max(...ys)+85;const z=Math.min(1.15,Math.max(.55,Math.min((width-40)/(maxX-minX),(height-40)/(maxY-minY))));state.camera={z,x:(width-(maxX+minX)*z)/2,y:(height-(maxY+minY)*z)/2};render();persist();}
+  const iconHtml=name=>'<i data-lucide="'+name+'" aria-hidden="true"></i>';
+  const modalButton=(action,label,style='secondary')=>`<button type="button" class="${style} cursor-interaction" data-action="${action}">${label}</button>`;
+  function miniCircuit(graph){
+    const nodes=graph.nodes,byId=new Map(nodes.map(n=>[n.id,n]));
+    const minX=Math.min(...nodes.map(n=>n.x))-80,minY=Math.min(...nodes.map(n=>n.y))-80,w=Math.max(...nodes.map(n=>n.x))-minX+80,h=Math.max(...nodes.map(n=>n.y))-minY+90;
+    let content=graph.edges.map(e=>{const a=port(byId.get(e.from),'out',e.output),b=port(byId.get(e.to),'in',e.input);return `<path d="${route(a,b,e).d}" fill="none" stroke="#51584b" stroke-width="5"/>`;}).join('');
+    content+=nodes.map(n=>`<g transform="translate(${n.x} ${n.y})">${n.kind==='circuit'?circuitGlyph(n.name,n.circuit):kinds[n.kind]?glyph(n.kind,false,n.value):n.kind==='input'?'<circle r="15" fill="#141519"/>':'<rect x="-14" y="-14" width="28" height="28" fill="#141519"/>'}</g>`).join('');
+    return `<svg class="circuit-mini" viewBox="${minX} ${minY} ${w} ${h}" role="img" aria-label="회로 미리보기">${content}</svg>`;
+  }
+
+  async function toggleFullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await root.requestFullscreen();}catch{notice('이 화면에서는 전체화면을 열 수 없어요');}}
+
+  function backDialog(){const previous=dialogTrail.pop();if(!previous){closeDialog();return;}dialog=previous.type;dialogData=previous.data;renderDialog();}
+
+  function switchBoard(kind,id){
+    closeDialog();
+    const before=snapshot();newBoard(kind==='restart'?state.puzzle:id);if(kind==='restart'){history.push(before);render();}
+    persist();
+  }
+  function requestBoard(kind,id){if(kind==='puzzle'&&id===state.puzzle){closeDialog();return;}if(opNodes().length&&!state.folded)openDialog('replace',{kind,id},true);else switchBoard(kind,id);}
+  function beginPort(id,side,index){if(side==='out'){draft={from:id,output:index,replace:null,bends:[]};armed=null;selected=null;}else if(draft){connect(draft.from,id,index,draft.replace,draft.output);}else {const edge=state.edges.find(e=>e.to===id&&e.input===index);if(edge){multi.clear();selected={type:'wire',id:edge.id};}}render();}
+
+// Pure graph operations used by the design prototype; no UI or storage calls.
+const StudioCore = (() => {
+  const copy = value => JSON.parse(JSON.stringify(value));
+  const inputNodes = g => g.nodes.filter(n => n.kind === 'input');
+  const outputNodes = g => g.nodes.filter(n => n.kind === 'output');
+  const arity = n => n.kind === 'circuit' ? inputNodes(n.circuit).length : n.kind === 'input' ? 0 : ['sub','add'].includes(n.kind) ? 2 : 1;
+  const outCount = n => n.kind === 'circuit' ? outputNodes(n.circuit).length : n.kind === 'output' ? 0 : 1;
+  const parts = g => {
+    const result = {sub:0,add:0,relu:0,mulc:0,addc:0};
+    for (const n of g.nodes) {
+      if (n.kind === 'circuit') { const nested=parts(n.circuit); for(const k in result)result[k]+=nested[k]; }
+      else if (Object.hasOwn(result,n.kind)) result[n.kind]++;
+    }
+    return result;
+  };
+  function semantic(g) {
+    const byId=new Map(g.nodes.map(n=>[n.id,n]));
+    const portId=(n,side,index)=>n.kind==='circuit'?(side==='in'?inputNodes(n.circuit):outputNodes(n.circuit))[index]?.id:index;
+    return JSON.stringify({
+      nodes:g.nodes.map(n=>({id:n.id,kind:n.kind,...(n.value!==undefined?{value:n.value}:{}),...(n.kind==='circuit'?{circuit:semantic(n.circuit)}:{})})).sort((a,b)=>a.id.localeCompare(b.id)),
+      edges:g.edges.map(e=>({from:e.from,output:portId(byId.get(e.from),'out',e.output||0),to:e.to,input:portId(byId.get(e.to),'in',e.input)})).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))
+    });
+  }
+  function wireCost(g) {
+    const byId=new Map(g.nodes.map(n=>[n.id,n]));
+    const inputCost=(n,i)=>n.kind!=='circuit'?1:n.circuit.edges.filter(e=>e.from===inputNodes(n.circuit)[i].id).reduce((sum,e)=>sum+inputCost(n.circuit.nodes.find(v=>v.id===e.to),e.input),0);
+    const internal=n=>n.kind!=='circuit'?0:n.circuit.nodes.reduce((sum,child)=>sum+internal(child),0)+n.circuit.edges.filter(e=>n.circuit.nodes.find(v=>v.id===e.from).kind!=='input'&&n.circuit.nodes.find(v=>v.id===e.to).kind!=='output').reduce((sum,e)=>sum+inputCost(n.circuit.nodes.find(v=>v.id===e.to),e.input),0);
+    return g.nodes.reduce((sum,n)=>sum+internal(n),0)+g.edges.reduce((sum,e)=>sum+inputCost(byId.get(e.to),e.input),0);
+  }
+  function valid(g,{allowOpen=false}={}) {
+    const ids=new Set(g.nodes.map(n=>n.id)),byId=new Map(g.nodes.map(n=>[n.id,n])),occupied=new Set();
+    if(ids.size!==g.nodes.length)return '조각 ID가 겹쳐요';
+    for(const e of g.edges){
+      const a=byId.get(e.from),b=byId.get(e.to),key=e.to+':'+e.input;
+      if(!a||!b||e.from===e.to)return '연결을 확인해 주세요';
+      if(!Number.isInteger(e.input)||e.input<0||e.input>=arity(b)||!Number.isInteger(e.output??0)||(e.output??0)<0||(e.output??0)>=outCount(a))return '단자를 확인해 주세요';
+      if(occupied.has(key))return '한 입력에 선이 겹쳐요';occupied.add(key);
+    }
+    const visiting=new Set(),done=new Set();
+    function visit(id){if(visiting.has(id))return false;if(done.has(id))return true;visiting.add(id);for(const e of g.edges.filter(e=>e.from===id))if(!visit(e.to))return false;visiting.delete(id);done.add(id);return true;}
+    if(g.nodes.some(n=>!visit(n.id)))return '되돌아오는 연결이에요';
+    for(const n of g.nodes){for(let i=0;i<arity(n);i++)if(!allowOpen&&!occupied.has(n.id+':'+i))return '아직 연결하지 않은 입력이 있어요';if(n.kind==='circuit'){const error=valid(n.circuit);if(error)return error;}}
+    if(!outputNodes(g).length)return '출력 단자를 하나 이상 남겨 주세요';
+    return null;
+  }
+  function extract(graph,selectedIds) {
+    const selected=new Set(selectedIds),ops=graph.nodes.filter(n=>selected.has(n.id)&&!['input','output'].includes(n.kind));
+    if(!ops.length)throw Error('보관할 조각을 선택하세요');
+    const ids=new Set(ops.map(n=>n.id)),byId=new Map(graph.nodes.map(n=>[n.id,n]));
+    const nodes=copy(ops),edges=copy(graph.edges.filter(e=>ids.has(e.from)&&ids.has(e.to))),incoming=new Map(),outgoing=new Map();
+    const minX=Math.min(...ops.map(n=>n.x)),maxX=Math.max(...ops.map(n=>n.x)),minY=Math.min(...ops.map(n=>n.y));
+    let seq=1;
+    const next=()=>{let id;do{id='capture-'+seq++;}while(byId.has(id)||nodes.some(n=>n.id===id));return id;};
+    for(const n of ops)for(let i=0;i<arity(n);i++){
+      const edge=graph.edges.find(e=>e.to===n.id&&e.input===i);
+      if(edge&&ids.has(edge.from))continue;
+      // One external source feeding several selected sockets is one public input.
+      const key=edge?edge.from+':'+(edge.output||0):'empty:'+n.id+':'+i;
+      let port=incoming.get(key);
+      if(!port){port={id:next(),kind:'input',shape:'square',name:edge?(byId.get(edge.from)?.name||'입력 '+(incoming.size+1)):'입력 '+(incoming.size+1),color:'#537c82',binding:key,x:minX-180,y:minY+incoming.size*70};incoming.set(key,port);nodes.push(port);}
+      edges.push({id:next(),from:port.id,to:n.id,input:i});
+    }
+    for(const n of ops)for(let i=0;i<outCount(n);i++){
+      const all=graph.edges.filter(e=>e.from===n.id&&(e.output||0)===i),external=all.filter(e=>!ids.has(e.to));
+      if(!external.length&&all.length)continue;
+      const key=n.id+':'+i;
+      if(outgoing.has(key))continue;
+      const sink=external.map(e=>byId.get(e.to)).find(n=>n.kind==='output');
+      const port={id:next(),kind:'output',shape:'circle',name:sink?.name||'출력 '+(outgoing.size+1),color:'#a17d43',binding:key,x:maxX+180,y:minY+outgoing.size*70};
+      outgoing.set(key,port);nodes.push(port);edges.push({id:next(),from:n.id,to:port.id,input:0,...(i?{output:i}:{})});
+    }
+    const nextId=Math.max(seq,...nodes.concat(edges).map(n=>Number(/^[ne](\d+)$/.exec(n.id)?.[1]||0)+1));
+    const g={nodes,edges,nextId};const error=valid(g);if(error)throw Error(error);return g;
+  }
+  function rebind(graph,nodeId,definition) {
+    const result=copy(graph),n=result.nodes.find(n=>n.id===nodeId);
+    if(!n||n.kind!=='circuit')throw Error('이 회로 조각을 찾지 못했어요');
+    const oldIn=inputNodes(n.circuit),oldOut=outputNodes(n.circuit),newIn=inputNodes(definition.graph),newOut=outputNodes(definition.graph);
+    for(const e of result.edges){
+      if(e.to===nodeId){const id=oldIn[e.input]?.id,index=newIn.findIndex(p=>p.id===id);if(index<0)throw Error('연결된 입력이 삭제됐어요. 먼저 연결을 정리하세요');e.input=index;}
+      if(e.from===nodeId){const id=oldOut[e.output||0]?.id,index=newOut.findIndex(p=>p.id===id);if(index<0)throw Error('연결된 출력이 삭제됐어요. 먼저 연결을 정리하세요');e.output=index;}
+    }
+    Object.assign(n,{name:definition.name,circuit:copy(definition.graph),definitionId:definition.id,revision:definition.revision});return result;
+  }
+  function fold(graph,selectedIds,definition) {
+    const ids=new Set(selectedIds),ops=graph.nodes.filter(n=>ids.has(n.id)&&!['input','output'].includes(n.kind));
+    if(!ops.length)throw Error('접을 조각을 선택하세요');
+    const result=copy(graph),id='n'+result.nextId++,ins=inputNodes(definition.graph),outs=outputNodes(definition.graph),usedInputs=new Set();
+    const n={id,kind:'circuit',name:definition.name,definitionId:definition.id,revision:definition.revision,circuit:copy(definition.graph),x:ops.reduce((s,n)=>s+n.x,0)/ops.length,y:ops.reduce((s,n)=>s+n.y,0)/ops.length};
+    result.nodes=result.nodes.filter(n=>!ids.has(n.id));result.nodes.push(n);result.edges=[];
+    for(const e of graph.edges){
+      const from=ids.has(e.from),to=ids.has(e.to);if(from&&to)continue;
+      if(to){const index=ins.findIndex(p=>p.binding===e.from+':'+(e.output||0));if(index<0)throw Error('경계 입력을 찾지 못했어요');if(usedInputs.has(index))continue;usedInputs.add(index);result.edges.push({...copy(e),to:id,input:index});}
+      else if(from){const index=outs.findIndex(p=>p.binding===e.from+':'+(e.output||0));if(index<0)throw Error('경계 출력을 찾지 못했어요');result.edges.push({...copy(e),from:id,output:index});}
+      else result.edges.push(copy(e));
+    }
+    const error=valid(result,{allowOpen:true});if(error)throw Error(error);return result;
+  }
+  return {copy,parts,wireCost,semantic,valid,extract,rebind,fold,inputNodes,outputNodes};
+})();
+
+  const pinColors=[['잉크','#54565c'],['청록','#537c82'],['황토','#a17d43'],['자주','#8a6e87'],['올리브','#78855e'],['청회','#627d99']];
+  let multi=new Set(),studioDraft=null,studioBase='',studioSaving=false,studioDiscard=false,studioView='chip',searchQuery='',libraryStamp='',lastSavedId=null,settlingIds=new Set(),stockBefore=null,stockFlashUntil=0,editorHistory=null,contextTarget=null;
+  const selectedIds=()=>multi.size?[...multi].filter(id=>isPart(node(id))):selected?.type==='node'&&isPart(node(selected.id))?[selected.id]:[];
+  const definitionById=id=>state.library.find(d=>d.id===id);
+  const shortLabel=(text,limit)=>{let used=0,result='';for(const ch of [...text.normalize('NFC')]){const weight=ch.codePointAt(0)>255?2:1;if(used+weight>limit)return result+'…';result+=ch;used+=weight;}return result;};
+  function graphState(){return {nodes:clone(state.nodes),edges:clone(state.edges),nextId:state.nextId};}
+  function boardGrid(){const {x,y,z}=state.camera;return `<defs><pattern id="nnc-world-grid" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="translate(${x} ${y}) scale(${z})"><circle cx="10" cy="10" r="1" fill="#cdd1c6"/></pattern></defs><rect class="board-grid" x="0" y="0" width="${width}" height="${height}" fill="url(#nnc-world-grid)"/>`;}
+  function costFor(graph){return StudioCore.parts(graph);}
+  function heldCost(){return armed?(typeof armed==='object'?costFor(state.library[armed.saved].graph):{[armed]:1}):null;}
+  function shortages(graph){const need=costFor(graph);return Object.keys(kinds).filter(k=>need[k]>remaining(k)).map(k=>({kind:k,amount:need[k]-remaining(k)}));}
+  function inventoryText(missing){return missing.map(x=>kinds[x.kind].name+' '+x.amount+'개 부족').join(' · ');}
+  function markInventory(){stockBefore=Object.fromEntries(Object.keys(kinds).map(k=>[k,remaining(k)]));stockFlashUntil=performance.now()+220;}
+  function studioInitial(){
+    const y=height*.45,x=width;
+    state.nodes.push({id:'n1',kind:'sub',x:x*.25,y},{id:'n2',kind:'relu',x:x*.44,y},{id:'n3',kind:'sub',x:x*.69,y:height*.24},{id:'n4',kind:'add',x:x*.69,y:height*.68});
+    state.edges=[['a','n1',0],['b','n1',1],['n1','n2',0],['a','n3',0],['n2','n3',1],['n2','n4',0],['b','n4',1],['n3','out-lo',0],['n4','out-hi',0]].map(([from,to,input],i)=>({id:'e'+(i+5),from,to,input}));state.nextId=14;
+    const positive=StudioCore.extract(state,['n2']);positive.nodes.filter(n=>n.kind==='input')[0].name='값';positive.nodes.filter(n=>n.kind==='output')[0].name='출력';
+    const difference=StudioCore.extract(state,['n1','n2']);outputNodes(difference)[0].name='결과';
+    state.library=[{id:'c1',revision:1,name:'ReLU',graph:positive,puzzle:'sort'},{id:'c2',revision:1,name:'ReLU(a − b)',graph:difference,puzzle:'sort'}];state.nextDefinition=3;state.check=judge();multi=new Set(['n1','n2']);state.dockOpen=true;render();
+  }
+
+
+
+
+
+  function recipeMarkup(graph){const counts=costFor(graph);return Object.entries(counts).filter(([,n])=>n).map(([kind,n])=>`<span data-recipe-kind="${kind}"><svg viewBox="-78 -50 156 130" aria-hidden="true">${glyph(kind,false,kind==='mulc'?1:0)}</svg><span>× ${n}</span></span>`).join('');}
+
+
+  function studioValidation(){
+    if(!studioDraft.name.trim())return '회로 이름을 입력하세요';
+    if(state.library.some(d=>d.id!==studioDraft.id&&d.name===studioDraft.name.trim()))return '이미 쓰는 회로 이름이에요';
+    for(const kind of ['input','output']){const names=studioDraft.graph.nodes.filter(n=>n.kind===kind).map(n=>n.name.trim());if(names.some(n=>!n))return '입출력 이름을 입력하세요';if(new Set(names).size!==names.length)return '같은 쪽 단자의 이름은 서로 다르게 해 주세요';}
+    return StudioCore.valid(studioDraft.graph);
+  }
+
+  function enterDefinition(){
+    const error=studioValidation();if(error){if(ui('studio-error'))ui('studio-error').textContent=error;else notice(error);return;}
+    if(!state.editorSession){editorHistory={history:clone(history),future:clone(future)};state.editorSession={definition:clone(studioDraft),returnBoard:{...graphState(),check:clone(state.check),caseIndex:state.caseIndex,camera:clone(state.camera),puzzle:state.puzzle}};}
+    else state.editorSession.definition=clone(studioDraft);
+    Object.assign(state,clone(studioDraft.graph));state.check=null;state.caseIndex=0;state.camera={x:0,y:0,z:1};state.folded=false;multi.clear();selected=null;history=[];future=[];closeDialog();fit();persist();
+  }
+  function exitDefinition(force=false){
+    if(!state.editorSession)return;
+    if(!force&&JSON.stringify(graphState())!==JSON.stringify(state.editorSession.definition.graph)){openDialog('discard-editor');return;}
+    const old=state.editorSession.returnBoard;state.editorSession=null;Object.assign(state,old);history=editorHistory?.history||[];future=editorHistory?.future||[];editorHistory=null;multi.clear();selected=null;closeDialog();render();persist();
+  }
+  function selectionTools(){
+    const host=ui('block-actions'),picks=selectedIds(),actions=ui('selection-actions'),editing=state.editorSession;
+    host.hidden=true;
+    if(picks.length===1&&!gesture&&!state.folded){const n=node(picks[0]),box=bodyBox(n),p=screen({x:n.x+box.r,y:n.y+box.t});host.hidden=false;host.style.left=Math.max(2,Math.min(width-30,p.x-6))+'px';host.style.top=Math.max(2,Math.min(height-30,p.y-31))+'px';host.querySelector('button').dataset.tooltip=(kinds[n.kind]?.name||n.name)+' 삭제 · Delete';}
+    actions.hidden=!picks.length||!!gesture||!!state.folded||!!editing;
+    if(!actions.hidden){const n=picks.length===1?node(picks[0]):null,newer=n?.kind==='circuit'&&definitionById(n.definitionId)?.revision>n.revision;actions.innerHTML=`<span class="selection-count">${picks.length}</span><button data-action="capture-circuit">${iconHtml('component')}회로 저장</button>${newer?`<button data-update-node="${n.id}">${iconHtml('refresh-cw')}변경 내용 적용</button>`:''}`;icons();}
+    ui('editor-ribbon').hidden=!editing;if(editing)ui('editor-ribbon').innerHTML=`<button data-action="exit-definition">${iconHtml('arrow-left')}작업대</button><span>／</span><span>${esc(editing.definition.name)}</span>`;
+  }
+  function renderDock(){
+    const toggle=root.querySelector('[data-action=dock]');root.querySelector('.bench-dock').classList.toggle('expanded',!!state.dockOpen);toggle.setAttribute('aria-expanded',String(!!state.dockOpen));toggle.setAttribute('aria-label',state.dockOpen?'내 회로 접기':'내 회로 펼치기');toggle.innerHTML=iconHtml('layers')+'<span>내 회로</span>'+iconHtml(state.dockOpen?'chevron-down':'chevron-up');
+    const host=ui('dock-library');host.hidden=false;host.classList.toggle('open',!!state.dockOpen);host.inert=!state.dockOpen;host.setAttribute('aria-hidden',String(!state.dockOpen));
+    const stamp=JSON.stringify(state.library.map(d=>[d.id,d.revision,d.name]))+'|'+searchQuery;if(stamp===libraryStamp&&host.childElementCount)return;libraryStamp=stamp;
+    const focused=document.activeElement?.matches('[data-library-search]'),cursor=document.activeElement?.selectionStart;
+    const query=searchQuery.normalize('NFC').toLocaleLowerCase(),found=state.library.map((d,i)=>({d,i})).filter(({d})=>(d.name+' '+inputNodes(d.graph).concat(outputNodes(d.graph)).map(p=>p.name).join(' ')).normalize('NFC').toLocaleLowerCase().includes(query));
+    host.innerHTML=`<div class="library-content"><div class="library-head"><h3>내가 만든 회로</h3><label class="library-search">${iconHtml('search')}<input data-library-search aria-label="내 회로 검색" placeholder="회로 검색" value="${esc(searchQuery)}" autocomplete="off"></label></div>`+(found.length?'<div class="dock-circuits">'+found.map(({d,i})=>`<div class="dock-chip ${d.id===lastSavedId?'just-saved':''}"><button class="dock-chip-pick cursor-interaction" data-circuit="${i}" aria-label="${esc(d.name)} 놓기" data-tooltip="${esc(d.name)} · 끌어 놓기"><svg viewBox="-112 -56 224 112" aria-hidden="true">${circuitGlyph('',d.graph)}</svg><span class="dock-name">${esc(d.name)}</span><span class="dock-pin-summary">${esc(inputNodes(d.graph).map(n=>n.name).join(' · '))} → ${esc(outputNodes(d.graph).map(n=>n.name).join(' · '))}</span></button><div class="dock-chip-tools"><button class="icon" data-rename="${i}" aria-label="${esc(d.name)} 수정">${iconHtml('pencil')}</button><button class="icon delete-tool" data-delete-saved="${i}" aria-label="${esc(d.name)} 내 회로에서 삭제">${iconHtml('x')}</button></div></div>`).join('')+'</div>':`<p class="dock-empty">${searchQuery?'검색 결과가 없습니다':'내가 만든 회로'}</p>` )+'</div>';
+    icons();if(focused){const search=host.querySelector('input');search.focus();search.setSelectionRange(cursor,cursor);}
+  }
+  function renderInventoryFeedback(){
+    const need=heldCost(),host=ui('cost-note');host.hidden=!need||!!state.editorSession;
+    if(need){const p=pointer?screen(pointer):{x:width/2,y:height/2},dock=root.querySelector('.bench-dock'),top=dock.getBoundingClientRect().top-surface.getBoundingClientRect().top,nearDock=state.dockOpen&&p.y>top-55;host.style.left=Math.max(12,Math.min(width-270,nearDock?width/2-100:p.x+28))+'px';host.style.top=Math.max(12,Math.min(height-40,nearDock?top-42:p.y+58))+'px';}
+    for(const part of root.querySelectorAll('[data-part]')){
+      const kind=part.dataset.part,left=remaining(kind),amount=need?.[kind]||0;
+      part.querySelectorAll('.stock span').forEach((tick,i)=>{tick.classList.toggle('reserved',i<left&&i>=Math.max(0,left-amount));tick.classList.toggle('shortage',amount>left&&i<amount-left);tick.classList.toggle('spent',!!stockBefore&&performance.now()<stockFlashUntil&&i<stockBefore[kind]&&i>=left);});
+    }
+    if(need&&!state.editorSession){const missing=Object.keys(need).filter(k=>need[k]>remaining(k)).map(k=>({kind:k,amount:need[k]-remaining(k)}));host.classList.toggle('bad',!!missing.length);host.innerHTML=iconHtml(missing.length?'circle-slash':'layers')+'<span>'+(missing.length?inventoryText(missing):Object.entries(need).filter(([,n])=>n).map(([k,n])=>kinds[k].name+' −'+n).join(' · '))+'</span>';icons();}
+  }
+  function placeCircuit(index,p){
+    const saved=state.library[index],missing=shortages(saved.graph);
+    if(missing.length){announce(inventoryText(missing));renderInventoryFeedback();sound('reject');return;}
+    const n={id:'n'+state.nextId,kind:'circuit',name:saved.name,definitionId:saved.id,revision:saved.revision,circuit:clone(saved.graph),x:Math.round(p.x/10)*10,y:Math.round(p.y/10)*10};
+    if(wireCount()+internalWires(n)>puzzle().maxEdges){notice('선을 모두 사용했어요');sound('reject');return;}
+    const before=snapshot();markInventory();state.nextId++;state.nodes.push(n);selected={type:'node',id:n.id};multi=new Set([n.id]);armed=null;pickupDock=null;state.dockOpen=false;settle([n.id]);commit(before);sound('place');
+  }
+  function updateInstance(id){
+    const n=node(id),def=definitionById(n?.definitionId);if(!def)return;
+    try{const result=StudioCore.rebind(graphState(),id,def),cost=costFor(result),missing=Object.keys(kinds).filter(k=>cost[k]>(puzzle().limit[k]||0)).map(k=>({kind:k,amount:cost[k]-puzzle().limit[k]}));if(missing.length)throw Error(inventoryText(missing));if(StudioCore.wireCost(result)>puzzle().maxEdges)throw Error('새 수정본을 적용할 선이 부족해요');const error=StudioCore.valid(result,{allowOpen:true});if(error)throw Error(error);const before=snapshot();markInventory();Object.assign(state,result);commit(before);closeDialog();notice('선택한 회로를 갱신했어요');}catch(error){if(ui('update-error'))ui('update-error').textContent=error.message;else notice(error.message);}
+  }
+
+  let activePort=null,overlayEpoch=0,pickupDock=null,dockFlight=null;
+  function defaultCircuitName(){let i=1;while(state.library.some(d=>d.name==='회로 '+i))i++;return '회로 '+i;}
+  function openStudio(index=null,scope='selection'){
+    const saved=index===null?null:state.library[index];
+    try{
+      const ids=scope==='all'?opNodes().map(n=>n.id):selectedIds(),graph=saved?clone(saved.graph):state.editorSession?graphState():StudioCore.extract(state,ids.length?ids:opNodes().map(n=>n.id));
+      studioDraft={id:saved?.id||state.editorSession?.definition.id||null,revision:saved?.revision||state.editorSession?.definition.revision||0,name:saved?.name||state.editorSession?.definition.name||defaultCircuitName(),graph,puzzle:saved?.puzzle||state.puzzle,scope:saved||state.editorSession?'saved':scope,sourceIds:ids,foldAfter:false};
+      studioBase=JSON.stringify(studioDraft);studioDiscard=false;activePort=null;studioView='chip';openDialog('studio');
+    }catch(error){notice(error.message);}
+  }
+  function studioDirty(){return studioDraft&&JSON.stringify(studioDraft)!==studioBase;}
+  function closeStudio(force=false){if(studioSaving)return;if(!force&&studioDirty()){studioDiscard=true;renderStudioFooter();return;}closePortEditor();studioDiscard=false;closeDialog();studioDraft=null;}
+  function studioPreviewMarkup(graph,name){
+    if(studioView==='circuit')return `<div class="composer-circuit"><input class="circuit-title-input" data-studio-name aria-label="회로 이름" maxlength="24" value="${esc(name)}" autocomplete="off">${miniCircuit(graph)}</div>`;
+    const ins=inputNodes(graph),outs=outputNodes(graph),rows=Math.max(ins.length,outs.length,2),height=Math.max(200,(rows-1)*58+90);
+    const pins=(list,side)=>list.map((p,i)=>`<div class="composer-port ${side}" style="--port-color:${p.color};top:calc(50% + ${(i-(list.length-1)/2)*58}px)"><button type="button" class="direct-pin" data-edit-port="${p.id}" aria-label="${side==='in'?'입력':'출력'} ${esc(p.name)} 모양과 색" aria-expanded="${activePort===p.id}"><span class="port-symbol ${p.shape}" aria-hidden="true"></span></button><input class="port-label-input" data-inline-pin="${p.id}" aria-label="${side==='in'?'입력':'출력'} ${i+1} 라벨" maxlength="16" value="${esc(p.name)}" autocomplete="off"></div>`).join('');
+    return `<div class="composer-chip" data-ui="composer-chip" style="height:${height}px"><div class="composer-body" style="height:${Math.max(116,(rows-1)*58+40)}px"><div class="chip-inner"><input data-studio-name aria-label="회로 이름" maxlength="24" value="${esc(name)}" autocomplete="off"></div></div><div class="pin-side-label in">입력</div><div class="pin-side-label out">출력</div>${pins(ins,'in')}${pins(outs,'out')}</div>`;
+  }
+  function renderStudioPreview(){const host=ui('studio-preview');if(host&&studioDraft)host.innerHTML=studioPreviewMarkup(studioDraft.graph,studioDraft.name);}
+  function renderStudio(){
+    const host=ui('overlay'),editing=!!studioDraft.id||!!state.editorSession;host.classList.add('composer-overlay');
+    host.innerHTML=`<section class="composer" role="dialog" aria-modal="true" aria-label="${editing?'회로 수정':'회로 저장'}"><header class="composer-head"><h3>${editing?'회로 수정':'회로 저장'}</h3><button class="icon" data-studio-action="close" aria-label="닫기">${iconHtml('x')}</button></header><div class="composer-stage"><div class="composer-view-switch"><button data-studio-view="chip" aria-pressed="${studioView==='chip'}">조각</button><button data-studio-view="circuit" aria-pressed="${studioView==='circuit'}">회로</button></div><div class="composer-preview" data-ui="studio-preview">${studioPreviewMarkup(studioDraft.graph,studioDraft.name)}</div>${!editing?`<div class="composer-scope"><button data-studio-scope="selection" aria-pressed="${studioDraft.scope==='selection'}" ${selectedIds().length?'':'disabled'}>선택</button><button data-studio-scope="all" aria-pressed="${studioDraft.scope==='all'}">전체</button></div>`:''}</div><footer class="composer-footer" data-ui="studio-footer"></footer><p class="composer-error" data-ui="studio-error" role="alert"></p></section>`;
+    renderStudioFooter();icons();queueMicrotask(()=>{const input=host.querySelector('[data-studio-name]');input?.focus();input?.select();});
+  }
+  function renderStudioFooter(){const host=ui('studio-footer');if(!host)return;
+    if(studioDiscard){host.innerHTML=`<span>변경 내용을 버릴까요?</span><div class="composer-actions"><button data-studio-action="keep">계속 편집</button><button class="primary" data-studio-action="discard">버리기</button></div>`;return;}
+    host.innerHTML=`<div class="composer-recipe"><div class="recipe-cost">${recipeMarkup(studioDraft.graph)}</div>${!studioDraft.id&&!state.editorSession?'<label class="fold-option"><input type="checkbox" data-fold-after '+(studioDraft.foldAfter?'checked':'')+'>저장 후 접기</label>':''}</div><div class="composer-actions"><button class="quiet" data-studio-action="close">취소</button><button class="primary" data-studio-action="save">${iconHtml('bookmark')}${studioSaving?'저장 중':'저장'}</button></div>`;icons();
+  }
+  function closePortEditor(){activePort=null;ui('overlay').querySelector('.port-editor')?.remove();ui('overlay').querySelectorAll('[data-edit-port]').forEach(b=>{b.classList.remove('active');b.setAttribute('aria-expanded','false');});}
+  function openPortEditor(id){
+    closePortEditor();activePort=id;const p=studioDraft.graph.nodes.find(n=>n.id===id),host=ui('overlay');
+    const popup=document.createElement('section');popup.className='port-editor';popup.setAttribute('role','group');popup.setAttribute('aria-label',(p.kind==='input'?'입력':'출력')+' 단자 편집');
+    popup.innerHTML=`<div class="port-shapes" role="group" aria-label="단자 모양">${[['square','사각형'],['circle','원형'],['diamond','마름모']].map(([shape,label])=>`<button data-pin-shape="${shape}" aria-label="${label}" aria-pressed="${p.shape===shape}"><span class="port-symbol ${shape}" style="--port-color:${p.color}"></span></button>`).join('')}</div><div class="port-colors" role="group" aria-label="단자 색상">${pinColors.map(([name,color])=>`<button data-pin-color="${color}" aria-label="${name}" aria-pressed="${p.color===color}"><span style="background:${color}"></span></button>`).join('')}</div>`;
+    host.append(popup);const anchor=host.querySelector(`[data-edit-port="${id}"]`),a=anchor.getBoundingClientRect(),r=host.getBoundingClientRect();anchor.classList.add('active');anchor.setAttribute('aria-expanded','true');
+    popup.style.left=Math.max(16,Math.min(r.width-202,a.left-r.left-80))+'px';popup.style.top=Math.min(r.height-120,a.bottom-r.top+8)+'px';icons();queueMicrotask(()=>popup.querySelector('button')?.focus());
+  }
+  function changePortPresentation(key,value){const id=activePort,p=studioDraft.graph.nodes.find(n=>n.id===id);if(!p)return;p[key]=value;closePortEditor();renderStudioPreview();ui('overlay').querySelector(`[data-edit-port="${id}"]`)?.focus();}
+  async function saveName(){
+    if(studioSaving)return;const error=studioValidation();if(error){ui('studio-error').textContent=error;return;}
+    const before=clone(state),beforeHistory={history:clone(history),future:clone(future)},origin=ui('composer-chip')?.getBoundingClientRect(),draftCopy=clone(studioDraft);
+    const record={id:studioDraft.id||'c'+state.nextDefinition,revision:studioDraft.revision+1,name:studioDraft.name.trim(),puzzle:studioDraft.puzzle,graph:clone(studioDraft.graph)};record.graph.nodes.filter(n=>['input','output'].includes(n.kind)).forEach(n=>n.name=n.name.trim());
+    let folded=null;try{if(studioDraft.foldAfter&&!state.editorSession)folded=StudioCore.fold(graphState(),studioDraft.sourceIds,record);}catch(error){ui('studio-error').textContent='이 범위는 접을 수 없습니다. 저장 후 접기를 해제해 주세요.';return;}
+    const checked=validCheck(),index=state.library.findIndex(d=>d.id===record.id);if(index<0){state.library.push(record);state.nextDefinition++;}else state.library[index]=record;
+    if(state.editorSession){const back=state.editorSession.returnBoard;state.editorSession=null;Object.assign(state,back);history=editorHistory?.history||[];future=editorHistory?.future||[];}else if(folded){history.push(snapshot());future=[];Object.assign(state,folded);if(checked)state.check={...checked,signature:signature()};}
+    studioSaving=true;renderStudioFooter();ui('overlay').querySelectorAll('input,button').forEach(el=>el.disabled=true);
+    const ok=await persist();studioSaving=false;
+    if(!ok){Object.assign(state,before);history=beforeHistory.history;future=beforeHistory.future;studioDraft=draftCopy;renderStudio();ui('studio-error').textContent='저장하지 못했습니다. 다시 시도해 주세요.';return;}
+    editorHistory=null;lastSavedId=record.id;searchQuery='';libraryStamp='';multi.clear();selected=null;studioDraft=null;closeDialog();state.dockOpen=true;render();await persist();flyToLibrary(record,origin);announce('회로 저장됨');
+  }
+  function flyToLibrary(record,origin){
+    dockFlight?.cancel();if(!origin||state.settings.reducedMotion)return;
+    const target=root.querySelector(`[data-circuit="${state.library.findIndex(d=>d.id===record.id)}"]`);if(!target)return;const r=root.getBoundingClientRect(),flight=document.createElement('div');flight.className='stored-flight';flight.innerHTML=`<svg viewBox="-112 -70 224 140">${circuitGlyph(record.name,record.graph)}</svg>`;root.append(flight);const start={x:origin.left+origin.width/2-r.left,y:origin.top+origin.height/2-r.top},began=performance.now();flight.style.left=(start.x-112)+'px';flight.style.top=(start.y-70)+'px';target.classList.add('receiving');
+    let frameId,stopped=false;const finish=()=>{stopped=true;cancelAnimationFrame(frameId);flight.remove();target.classList.remove('receiving');};dockFlight={cancel:finish};
+    const tick=now=>{if(stopped)return;if(!target.isConnected){finish();return;}const t=Math.min(1,(now-began)/360),eased=1-Math.pow(1-t,3),dest=target.getBoundingClientRect(),x=dest.left+dest.width/2-r.left,y=dest.top+30-r.top;flight.style.transform=`translate(${(x-start.x)*eased}px,${(y-start.y)*eased-24*Math.sin(Math.PI*t)}px) scale(${1.25-.67*eased})`;flight.style.opacity=String(t<.8?1:(1-t)/.2);if(t===1)finish();else frameId=requestAnimationFrame(tick);};frameId=requestAnimationFrame(tick);
+  }
+  function pickupStarted(){globalThis.focus();dockFlight?.cancel();pickupDock={open:state.dockOpen,collapsed:false};}
+  function shrinkPickup(){if(!pickupDock||pickupDock.collapsed)return;pickupDock.collapsed=true;state.dockOpen=false;renderDock();}
+  function cancelPickup(){if(pickupDock?.open){state.dockOpen=true;renderDock();}pickupDock=null;}
+  function editDefinition(index){const saved=state.library[index];studioDraft={id:saved.id,revision:saved.revision,name:saved.name,graph:clone(saved.graph),puzzle:saved.puzzle,scope:'saved',sourceIds:[],foldAfter:false};enterDefinition();}
+  const inputStart=new WeakMap();
+  root.addEventListener('focusin',e=>{if(e.target.matches('[data-studio-name],[data-inline-pin]'))inputStart.set(e.target,e.target.value);});
+  root.addEventListener('keydown',e=>{if(e.isComposing||!e.target.matches('[data-studio-name],[data-inline-pin]'))return;if(e.key==='Escape'){const value=inputStart.get(e.target)??e.target.value;e.target.value=value;if(e.target.dataset.inlinePin)studioDraft.graph.nodes.find(n=>n.id===e.target.dataset.inlinePin).name=value;else studioDraft.name=value;e.preventDefault();e.stopPropagation();e.target.blur();}else if(e.key==='Enter'&&!e.metaKey&&!e.ctrlKey){e.preventDefault();e.stopPropagation();e.target.blur();}});
+
+  let captureOptions={scope:'all',grid:true,labels:true,values:true},consumeContextClick=false;
+  function settle(ids){settlingIds=new Set(ids);setTimeout(()=>{settlingIds.clear();renderCanvas();},150);}
+  function portMark(side,color,shape=side==='in'?'square':'circle'){if(shape==='diamond')return `<path d="M0 -7 L7 0 L0 7 L-7 0 Z" fill="#f7f7f3" stroke="${color}" stroke-width="2"/><circle r="1.7" fill="${color}"/>`;return shape==='square'?`<rect x="-5.5" y="-5.5" width="11" height="11" rx="1" fill="#f7f7f3" stroke="${color}" stroke-width="2"/><rect x="-1.6" y="-1.6" width="3.2" height="3.2" fill="${color}"/>`:`<circle r="5.5" fill="#f7f7f3" stroke="${color}" stroke-width="2"/><circle r="2" fill="${color}"/>`;}
+  function circuitGlyph(name,graph){const label=[...name].length>12?[...name].slice(0,11).join('')+'…':name,ins=inputNodes(graph),outs=outputNodes(graph),h=Math.max(76,(Math.max(ins.length,outs.length)-1)*36+32);let html=`<path d="M-82 ${-h/2} H68 L82 ${-h/2+14} V${h/2} H-82Z" fill="#141519"/><path d="M-77 ${-h/2+5} H65 L77 ${-h/2+17} V${h/2-5} H-77Z" fill="none" stroke="#54565c" stroke-width="1"/>`;
+    for(const [side,list] of [['in',ins],['out',outs]])list.forEach((n,i)=>{const y=(i-(list.length-1)/2)*36,x=side==='in'?-98:98;html+=`<path d="M${x} ${y} H${side==='in'?-82:82}" stroke="#141519" stroke-width="3"/><g transform="translate(${x} ${y})">${portMark(side,n.color,n.shape)}</g>`;});
+    return html+`<text class="chip-name" x="0" y="5" fill="#f7f7f3" style="fill:#f7f7f3;font-size:13px" font-family="monospace" text-anchor="middle">${esc(label)}</text>`;
+  }
+  function pin(id,side,index,x,y,label){const n=node(id),p=n?.kind==='circuit'?(side==='in'?inputNodes(n.circuit):outputNodes(n.circuit))[index]:null;return `<g transform="translate(${x} ${y})">${p?portMark(side,p.color,p.shape):`<use href="#nn2-${side==='out'?'out':'in'}"/>`}<foreignObject x="-14" y="-14" width="28" height="28"><button xmlns="http://www.w3.org/1999/xhtml" type="button" class="hit port-hit" data-port-node="${id}" data-side="${side}" data-index="${index}" aria-label="${esc(p?label+' '+p.name:label)}" data-tooltip="${esc(p?p.name:side==='out'?'연결 · 빈 곳 클릭으로 꺾기 · Shift 직각':'입력 단자')}"></button></foreignObject></g>`;}
+  async function persist(){
+    const data={version:4,...state},serialized=JSON.stringify(data);
+    if(new TextEncoder().encode(serialized).length>15500){notice('이 미리보기의 저장 공간이 부족해요');return false;}
+    lastSentState=serialized;
+    try{await globalThis.openai?.setWidgetState?.({modelContent:{view:state.editorSession?'회로 내부 편집':'작업대',parts:opNodes().length,wires:state.edges.length,circuits:state.library.map(d=>d.name),passed:validCheck()?.pass||false},privateContent:data});return true;}
+    catch{notice('저장하지 못했어요. 작업은 화면에 남아 있어요');return false;}
+  }
+  function restore(data){
+    if(data?.version!==4||!puzzles[data.puzzle]||!Array.isArray(data.nodes)||!Array.isArray(data.edges)||!Array.isArray(data.library))return false;
+    try{if(StudioCore.valid(data,{allowOpen:true})||data.library.some(d=>!d.id||!d.revision||StudioCore.valid(d.graph)))return false;}catch{return false;}
+    for(const key of Object.keys(state))if(Object.hasOwn(data,key))state[key]=clone(data[key]);
+    state.caseIndex=Math.min(puzzle().cases.length-1,Math.max(0,state.caseIndex||0));return true;
+  }
+  function remove(){
+    if(!selected)return;const before=snapshot();let label='선을 삭제했어요';markInventory();
+    if(selected.type==='node'){const ids=new Set(selectedIds());if(!ids.size)return;state.nodes=state.nodes.filter(n=>!ids.has(n.id));state.edges=state.edges.filter(e=>!ids.has(e.from)&&!ids.has(e.to));label=ids.size===1?'조각을 삭제했어요':ids.size+'개 조각을 삭제했어요';}
+    else if(Number.isInteger(selected.bend)){const edge=state.edges.find(e=>e.id===selected.id);edge.bends.splice(selected.bend,1);label='꺾는 점을 삭제했어요';}
+    else state.edges=state.edges.filter(e=>e.id!==selected.id);
+    multi.clear();selected=null;draft=null;commit(before);sound('remove');notice(label,true);
+  }
+  function renderDialog(){
+    const host=ui('overlay');host.classList.remove('game-overlay','studio-overlay','composer-overlay');
+    if(dialog==='studio'){renderStudio();return;}
+    if(['settings','options'].includes(dialog)){host.classList.add('game-overlay');renderGameMenu();return;}
+    let title='',body='',foot='';
+    if(dialog==='puzzles'){
+      title='문제 선택';body=Object.entries(puzzles).map(([id,p])=>`<button class="choice" data-puzzle="${id}"><span class="choice-code">${p.code}</span><span><strong>${p.title}</strong><small>${p.inputs.join(', ')} → ${p.outputs.join(', ')}</small></span>${iconHtml(id===state.puzzle?'check':'chevron-right')}</button>`).join('');foot=modalButton('restart','현재 문제 다시 시작')+modalButton('back','완료','primary');
+    }else if(dialog==='delete-saved'){
+      const d=state.library[dialogData.index];title='내 회로에서 삭제';body=`<div class="save-preview">${miniCircuit(d.graph)}</div><h4>${esc(d.name)}</h4><p>작업대에 놓인 회로는 그대로 남아요.</p>`;foot=modalButton('back','취소')+modalButton('confirm-delete','삭제','danger');
+    }else if(dialog==='replace'){
+      title=dialogData.kind==='restart'?'다시 시작':'작업대 바꾸기';body='<p>현재 배치가 사라집니다. 계속할까요?</p>';foot=modalButton('back','취소')+modalButton('confirm-replace','계속','primary');
+    }else if(dialog==='discard-editor'){
+      title='편집 중인 회로';body='<p>저장하지 않은 내부 변경이 있어요.</p>';foot=modalButton('back','계속 편집')+modalButton('discard-editor','버리고 돌아가기');
+    }else if(dialog==='update'){
+      const n=node(dialogData.id),d=definitionById(n.definitionId),before=costFor(n.circuit),after=costFor(d.graph),delta=Object.keys(kinds).filter(k=>before[k]!==after[k]).map(k=>kinds[k].name+' '+(after[k]>before[k]?'−':'+')+Math.abs(after[k]-before[k])).join(' · ');
+      title='변경 내용 적용';body=`<h4>${esc(d.name)}</h4><div class="revision-compare"><div><small>현재</small>${miniCircuit(n.circuit)}</div><span>→</span><div><small>수정본</small>${miniCircuit(d.graph)}</div></div><p>${delta||'사용하는 조각 수가 같아요'}</p><p>선택한 회로 하나에 적용합니다.</p><p class="error" data-ui="update-error" role="alert"></p>`;foot=modalButton('back','취소')+modalButton('confirm-update','적용','primary');
+    }
+    host.innerHTML=`<section class="panel compact" role="dialog" aria-modal="true" aria-labelledby="studio-dialog-title"><div class="panel-head">${iconHtml(dialog==='update'?'refresh-cw':'component')}<h3 id="studio-dialog-title">${title}</h3><button class="icon" data-action="back" aria-label="닫기">${iconHtml('x')}</button></div><div class="panel-body">${body}</div><div class="panel-foot"><div class="actions">${foot}</div></div></section>`;
+    icons();queueMicrotask(()=>host.querySelector('.panel-foot button')?.focus());
+  }
+
+
+
+
+
+
+
+  root.addEventListener('input',e=>{
+    if(e.target.matches('[data-studio-name]'))studioDraft.name=e.target.value;
+    else if(e.target.dataset.inlinePin)studioDraft.graph.nodes.find(n=>n.id===e.target.dataset.inlinePin).name=e.target.value;
+    else if(e.target.matches('[data-library-search]')&&!e.isComposing){dockFlight?.cancel();searchQuery=e.target.value;renderDock();}
+  });
+  root.addEventListener('compositionend',e=>{if(e.target.matches('[data-library-search]')){searchQuery=e.target.value;renderDock();}});
+  root.addEventListener('change',e=>{
+    if(e.target.matches('[data-fold-after]'))studioDraft.foldAfter=e.target.checked;
+  });
+  root.addEventListener('click',e=>{
+    if(studioSaving)return;
+    const el=e.target.closest('[data-studio-action],[data-studio-scope],[data-studio-view],[data-edit-port],[data-pin-shape],[data-pin-color],[data-update-node]');if(!el||el.disabled)return;
+    if(el.dataset.studioAction){switch(el.dataset.studioAction){case 'close':closeStudio();break;case 'keep':studioDiscard=false;renderStudioFooter();break;case 'discard':closeStudio(true);break;case 'save':saveName();break;}return;}
+    if(el.dataset.studioScope){const name=studioDraft.name;openStudio(null,el.dataset.studioScope);studioDraft.name=name;renderStudio();return;}
+    if(el.dataset.studioView){closePortEditor();studioView=el.dataset.studioView;ui('overlay').querySelectorAll('[data-studio-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.studioView===studioView));renderStudioPreview();return;}
+    if(el.dataset.editPort){openPortEditor(el.dataset.editPort);return;}
+    if(el.dataset.pinColor){changePortPresentation('color',el.dataset.pinColor);return;}
+    if(el.dataset.pinShape){changePortPresentation('shape',el.dataset.pinShape);return;}
+    if(el.dataset.updateNode){openDialog('update',{id:el.dataset.updateNode});return;}
+  });
+  root.addEventListener('pointerdown',e=>{if(activePort&&!e.target.closest('.port-editor,[data-edit-port]'))closePortEditor();if(!ui('context').hidden&&!e.target.closest('.paper-context')){ui('context').hidden=true;consumeContextClick=true;e.preventDefault();e.stopImmediatePropagation();}},true);
+  root.addEventListener('click',e=>{if(consumeContextClick){consumeContextClick=false;e.preventDefault();e.stopImmediatePropagation();}},true);
+  document.addEventListener('keydown',e=>{const menu=ui('context');if(menu.hidden||e.isComposing)return;const buttons=[...menu.querySelectorAll('button')],index=buttons.indexOf(document.activeElement);if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();buttons[(index+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length].focus();}else if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();menu.hidden=true;root.querySelector(`[data-${contextTarget.type}="${contextTarget.id}"]`)?.focus();}else if(e.key==='Tab')menu.hidden=true;},true);
+  root.addEventListener('contextmenu',e=>{
+    if(e.defaultPrevented||dialog||draft)return;const target=e.target.closest('[data-node],[data-wire]');if(!target)return;e.preventDefault();const id=target.dataset.node||target.dataset.wire;selected={type:target.dataset.node?'node':'wire',id};contextTarget={...selected};if(!target.dataset.node||!multi.has(id))multi=new Set(target.dataset.node&&isPart(node(id))?[id]:[]);render();
+    const menu=ui('context'),r=surface.getBoundingClientRect();menu.hidden=false;menu.style.left=Math.min(width-208,Math.max(8,e.clientX-r.left))+'px';menu.style.top=Math.min(height-110,Math.max(8,e.clientY-r.top))+'px';menu.innerHTML=(multi.size?'<button data-action="capture-circuit">회로 저장</button><hr>':'')+'<button class="danger" data-action="remove">삭제 <span style="float:right;color:#777a74">⌫</span></button>';menu.querySelector('button').focus();
+  });
+  root.addEventListener('click',e=>{if(e.target.closest('.paper-context'))ui('context').hidden=true;});
+
+  let lastSettingsPage=null,settingsFocus='display',captureMode=false,cropRect=null,cropGesture=null,captureBusy=false,captureThumbTimer;
+  function openDialog(type,data={},push=false){
+    dockFlight?.cancel();overlayEpoch++;const host=ui('overlay');host.getAnimations().forEach(a=>a.cancel());host.inert=false;host.style.pointerEvents='';
+    if(!dialog){dialogFocus=document.activeElement;dialogTrail=[];}else if(push)dialogTrail.push({type:dialog,data:dialogData});else if(type!==dialog)dialogTrail=[];
+    dialog=type;dialogData=data;armed=null;draft=null;hoverWire=null;ui('notice').hidden=true;renderCanvas();
+    root.querySelectorAll('.game-head,.surface,.bench-dock').forEach(el=>el.inert=true);host.hidden=false;renderDialog();
+  }
+  function closeDialog(){
+    const host=ui('overlay'),wasOpen=!!dialog,epoch=++overlayEpoch;closePortEditor();dialog=null;dialogData={};dialogTrail=[];lastSettingsPage=null;host.inert=true;host.style.pointerEvents='none';
+    root.querySelectorAll('.game-head,.surface,.bench-dock').forEach(el=>el.inert=false);
+    const finish=()=>{if(epoch!==overlayEpoch)return;host.hidden=true;host.replaceChildren();if(dialogFocus?.isConnected)dialogFocus.focus();};
+    host.getAnimations().forEach(a=>a.cancel());if(!wasOpen||state.settings.reducedMotion){finish();return;}host.animate([{opacity:1},{opacity:0}],{duration:120,easing:'ease-out'}).finished.then(finish).catch(()=>{});
+  }
+  function renderGameMenu(){
+    const page=dialog==='settings'?'home':dialogData.page,host=ui('overlay'),titles={home:'설정',display:'화면',sound:'소리',controls:'조작'};
+    const toggle=(key,label)=>`<button class="setting-line" data-toggle="${key}" aria-pressed="${state.settings[key]}"><span>${label}</span><span class="ink-switch" aria-hidden="true"><span></span></span></button>`;
+    let body='';
+    if(page==='home')body=`<div class="settings-categories">${[['display','화면','scan'],['sound','소리','audio-lines'],['controls','조작','mouse-pointer-2']].map(([id,label,icon])=>`<button class="settings-category" data-settings-page="${id}"><span class="setting-category-icon">${iconHtml(icon)}</span><span>${label}</span><span class="category-sample ${id}" aria-hidden="true">${id==='display'?'<span></span>':id==='sound'?Array.from({length:8},(_,i)=>`<b style="height:${10+i*2}px;opacity:${i<state.settings.volume/12.5?1:.18}"></b>`).join(''):'<kbd>⌘</kbd><kbd>⇧</kbd>'}</span>${iconHtml('chevron-right')}</button>`).join('')}</div>`;
+    else if(page==='display')body=`<div class="settings-demo ${state.settings.grid?'grid':''}"><svg viewBox="-120 -50 240 100" aria-label="조각과 격자 미리보기">${glyph('relu',true)}</svg><span class="demo-shadow"></span></div>`+toggle('grid','점 격자')+toggle('reducedMotion','모션 줄이기');
+    else if(page==='sound')body=toggle('sound','효과음')+`<div class="sound-adjust"><div class="sound-value"><span>음량</span><output data-ui="volume">${state.settings.volume}%</output></div><div class="sound-track"><span class="sound-bars" aria-hidden="true">${Array.from({length:24},(_,i)=>`<b class="${i<state.settings.volume*.24?'on':''}"></b>`).join('')}</span><input type="range" min="0" max="100" step="5" value="${state.settings.volume}" data-setting="volume" aria-label="효과음 음량"></div><button class="sound-test" data-action="test-sound" ${state.settings.sound?'':'disabled'}>${iconHtml('play')}소리 듣기</button></div>`;
+    else body=`<div class="control-groups"><section><h4>작업대</h4>${[['여러 조각 선택','Shift + 클릭'],['범위 선택','Shift + 드래그'],['이동','빈 곳 드래그'],['확대·축소','⌘ + 휠'],['회로 저장','⌘ G'],['내 회로 검색','⌘ F']].map(([name,key])=>`<div><span>${name}</span><kbd>${key}</kbd></div>`).join('')}</section><section><h4>편집</h4>${[['직각 배선','Shift'],['꺾는 점 추가','선 더블클릭'],['삭제','Delete'],['실행 취소','⌘ Z'],['다시 실행','⇧ ⌘ Z'],['취소','Esc']].map(([name,key])=>`<div><span>${name}</span><kbd>${key}</kbd></div>`).join('')}</section></div>`;
+    const changed=lastSettingsPage!==page,backward=page==='home';
+    if(!host.querySelector('.settings-window'))host.innerHTML='<section class="settings-window" role="dialog" aria-modal="true" aria-labelledby="settings-title"><header class="settings-head"></header><div class="settings-content"></div><footer class="settings-foot"></footer></section>';
+    host.querySelector('.settings-head').innerHTML=`${page==='home'?'<span class="settings-sign">nn</span>':`<button class="icon" data-action="back" aria-label="뒤로">${iconHtml('arrow-left')}</button>`}<h3 id="settings-title">${titles[page]}</h3><button class="icon" data-action="close" aria-label="설정 닫기">${iconHtml('x')}</button>`;
+    const content=host.querySelector('.settings-content');content.innerHTML=body;
+    host.querySelector('.settings-foot').innerHTML=page==='home'?'<button class="resume-game" data-action="back">계속하기 <kbd>Esc</kbd></button>':`<button class="settings-back" data-action="back">${iconHtml('arrow-left')}뒤로</button>${page!=='controls'?'<button class="quiet" data-action="reset-settings">기본값 복원</button>':''}`;
+    icons();if(changed&&!state.settings.reducedMotion)content.animate([{opacity:.2,transform:`translateX(${backward?-16:16}px)`},{opacity:1,transform:'translateX(0)'}],{duration:180,easing:'cubic-bezier(.2,.8,.2,1)'});lastSettingsPage=page;
+    if(changed)queueMicrotask(()=>{if(page==='home')host.querySelector(`[data-settings-page="${settingsFocus}"]`)?.focus();else content.querySelector('button,input')?.focus();});
+  }
+  function capture(){
+    if(captureMode)return;dockFlight?.cancel();captureMode=true;captureBusy=false;armed=null;draft=null;gesture=null;ui('context').hidden=true;ui('notice').hidden=true;captureOptions={scope:selectedIds().length?'selection':'screen',grid:state.settings.grid,labels:true,values:true};
+    root.classList.add('capture-mode');ui('capture-layer').hidden=false;root.querySelectorAll('.bench-dock,.game-head,.canvas-tools,.canvas-tests,.selection-actions,.block-actions,.editor-ribbon,.fields').forEach(el=>el.inert=true);setCaptureScope(captureOptions.scope);ui('capture-layer').querySelector('[data-capture-action=close]').focus();announce('캡처 영역을 조절하세요');
+  }
+  function endCapture(){captureMode=false;cropGesture=null;captureBusy=false;root.classList.remove('capture-mode','capture-no-grid','capture-no-labels','capture-no-values');ui('capture-layer').hidden=true;root.querySelectorAll('.bench-dock,.game-head,.canvas-tools,.canvas-tests,.selection-actions,.block-actions,.editor-ribbon,.fields').forEach(el=>el.inert=false);root.querySelector('[data-action=capture]').focus();}
+  function setCaptureScope(scope){
+    captureOptions.scope=scope;
+    if(scope==='selection'&&selectedIds().length){const boxes=selectedIds().map(id=>{const n=node(id),b=bodyBox(n),a=screen({x:n.x+b.l-36,y:n.y+b.t-28}),c=screen({x:n.x+b.r+36,y:n.y+b.b+28});return {x:a.x,y:a.y,right:c.x,bottom:c.y};});const x=Math.max(8,Math.min(...boxes.map(b=>b.x))),y=Math.max(8,Math.min(...boxes.map(b=>b.y)));cropRect={x,y,w:Math.min(width-8,Math.max(...boxes.map(b=>b.right)))-x,h:Math.min(height-8,Math.max(...boxes.map(b=>b.bottom)))-y};}
+    else if(scope==='screen')cropRect={x:12,y:12,w:width-24,h:height-24};
+    renderCaptureFrame();renderCaptureActions();
+  }
+  function renderCaptureFrame(){
+    const layer=ui('capture-layer');if(!captureMode||!cropRect)return;const {x,y,w,h}=cropRect;layer.innerHTML=`<div class="capture-frame" data-crop-move style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"><span class="crop-size">${Math.round(w*2)} × ${Math.round(h*2)}</span>${['nw','ne','sw','se'].map(side=>`<button class="crop-handle ${side}" data-crop-handle="${side}" aria-label="캡처 영역 ${side}"></button>`).join('')}</div>`;layer.classList.toggle('drawing',captureOptions.scope==='area');renderCaptureActions();
+  }
+  function renderCaptureActions(){const frame=ui('capture-layer').querySelector('.capture-frame');if(!frame)return;frame.querySelector('.crop-actions')?.remove();const actions=document.createElement('div');actions.className='crop-actions';actions.innerHTML=`<button class="crop-close" data-capture-action="close" aria-label="캡처 취소">${iconHtml('x')}</button><button class="crop-save" data-capture-action="save" ${captureBusy?'disabled':''}>${iconHtml('download')}${captureBusy?'저장 중':'이미지 저장'}</button>`;frame.append(actions);icons();}
+  function capturePoint(e){const r=surface.getBoundingClientRect();return {x:Math.max(0,Math.min(width,e.clientX-r.left)),y:Math.max(0,Math.min(height,e.clientY-r.top))};}
+  function moveCrop(p){const g=cropGesture,dx=p.x-g.origin.x,dy=p.y-g.origin.y;
+    if(g.type==='new'){cropRect={x:Math.min(p.x,g.origin.x),y:Math.min(p.y,g.origin.y),w:Math.max(24,Math.abs(dx)),h:Math.max(24,Math.abs(dy))};}
+    else if(g.type==='move')cropRect={...g.start,x:Math.max(0,Math.min(width-g.start.w,g.start.x+dx)),y:Math.max(0,Math.min(height-g.start.h,g.start.y+dy))};
+    else{let l=g.start.x,t=g.start.y,r=l+g.start.w,b=t+g.start.h;if(g.type.includes('w'))l=Math.min(r-40,Math.max(0,l+dx));else r=Math.max(l+40,Math.min(width,r+dx));if(g.type.includes('n'))t=Math.min(b-40,Math.max(0,t+dy));else b=Math.max(t+40,Math.min(height,b+dy));cropRect={x:l,y:t,w:r-l,h:b-t};}renderCaptureFrame();
+  }
+  async function exportCapture(){
+    if(captureBusy)return;captureBusy=true;renderCaptureActions();
+    try{const copy=board.cloneNode(true),original=[board,...board.querySelectorAll('*')],clones=[copy,...copy.querySelectorAll('*')],props=['fill','stroke','stroke-width','stroke-dasharray','stroke-dashoffset','stroke-linecap','stroke-linejoin','font-family','font-size','font-weight','text-anchor','opacity'];
+      original.forEach((el,i)=>{if(el.closest('defs'))return;const style=getComputedStyle(el);for(const key of props)clones[i].style.setProperty(key,style.getPropertyValue(key));});
+      copy.querySelectorAll('foreignObject,.outline,.wire-touch,.ghost-cable,.signal,.bend-handle,.draft-bend').forEach(el=>el.remove());if(!captureOptions.labels)copy.querySelectorAll('.io-label,.port-label,.chip-name').forEach(el=>el.remove());if(!captureOptions.values)copy.querySelectorAll('.io-value,.wire-number,.target').forEach(el=>el.remove());
+      const {x,y,w,h}=cropRect;copy.setAttribute('xmlns','http://www.w3.org/2000/svg');copy.setAttribute('viewBox',`${x} ${y} ${w} ${h}`);copy.setAttribute('width',w);copy.setAttribute('height',h);copy.style.height='';const ns='http://www.w3.org/2000/svg',bg=document.createElementNS(ns,'rect');for(const [key,v]of Object.entries({x,y,width:w,height:h,fill:'#f7f7f3'}))bg.setAttribute(key,v);copy.insertBefore(bg,copy.querySelector('.board-grid')||copy.querySelector(':scope > g'));
+      if(!captureOptions.grid)copy.querySelector('.board-grid')?.remove();
+      const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copy)],{type:'image/svg+xml'})),img=new Image();try{await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});}finally{URL.revokeObjectURL(url);}const canvas=document.createElement('canvas');canvas.width=Math.round(w*2);canvas.height=Math.round(h*2);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);captureUrl=canvas.toDataURL('image/png');const link=document.createElement('a');link.href=captureUrl;link.download=puzzle().title+'.png';link.click();endCapture();
+      const thumb=ui('capture-thumb');thumb.hidden=false;thumb.innerHTML=`<a href="${captureUrl}" download="${esc(puzzle().title)}.png" aria-label="캡처 이미지 다시 저장"><img src="${captureUrl}" alt="캡처한 회로"></a><button data-close-thumb aria-label="캡처 미리보기 닫기">${iconHtml('x')}</button>`;icons();clearTimeout(captureThumbTimer);captureThumbTimer=setTimeout(()=>thumb.hidden=true,5000);announce('이미지 다운로드 요청됨');
+    }catch{captureBusy=false;renderCaptureActions();notice('이미지를 저장하지 못했습니다. 다시 시도해 주세요.');}
+  }
+  root.addEventListener('pointerdown',e=>{if(!captureMode||e.target.closest('[data-capture-action],.capture-options'))return;if(!e.target.closest('.surface'))return;e.preventDefault();e.stopImmediatePropagation();const p=capturePoint(e),handle=e.target.closest('[data-crop-handle]');cropGesture={type:handle?handle.dataset.cropHandle:e.target.closest('[data-crop-move]')&&captureOptions.scope!=='area'?'move':'new',origin:p,start:{...cropRect}};root.setPointerCapture(e.pointerId);},true);
+  root.addEventListener('pointermove',e=>{if(!captureMode||!cropGesture)return;e.preventDefault();e.stopImmediatePropagation();moveCrop(capturePoint(e));},true);
+  root.addEventListener('pointerup',e=>{if(!captureMode||!cropGesture)return;e.preventDefault();e.stopImmediatePropagation();cropGesture=null;if(root.hasPointerCapture(e.pointerId))root.releasePointerCapture(e.pointerId);captureOptions.scope='custom';renderCaptureActions();},true);
+  document.addEventListener('keydown',e=>{if(!captureMode)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();const menu=ui('capture-layer').querySelector('.capture-options');if(menu)menu.remove();else endCapture();}else if(e.key==='Enter'&&!e.isComposing&&!e.target.closest('button')){e.preventDefault();e.stopImmediatePropagation();exportCapture();}else if(e.key==='Tab'){e.preventDefault();e.stopImmediatePropagation();const items=[...ui('capture-layer').querySelectorAll('[data-capture-action]')].filter(b=>!b.disabled),i=items.indexOf(document.activeElement);items[(i+(e.shiftKey?-1:1)+items.length)%items.length].focus();}else if(!e.target.closest('[data-capture-action],.capture-options'))e.stopImmediatePropagation();},true);
+  root.addEventListener('click',e=>{const button=e.target.closest('[data-capture-action],[data-capture-scope],[data-capture-option],[data-close-thumb]');if(!button)return;if(button.dataset.captureAction==='close')endCapture();else if(button.dataset.captureAction==='save')exportCapture();else if(button.dataset.captureScope)setCaptureScope(button.dataset.captureScope);else if(button.dataset.captureOption){const key=button.dataset.captureOption;captureOptions[key]=!captureOptions[key];root.classList.toggle('capture-no-'+(key==='labels'?'labels':key==='values'?'values':'grid'),!captureOptions[key]);ui('capture-layer').querySelector('.capture-options')?.remove();renderCaptureActions();}else if(button.hasAttribute('data-close-thumb'))ui('capture-thumb').hidden=true;});
+  root.addEventListener('click',e=>{const el=e.target.closest('[data-settings-page]');if(el)settingsFocus=el.dataset.settingsPage;});
+  root.addEventListener('input',e=>{if(e.target.dataset.setting==='volume')root.querySelectorAll('.sound-bars b').forEach((b,i)=>b.classList.toggle('on',i<Number(e.target.value)*.24));});
+
+  root.addEventListener('contextmenu',e=>{if(!captureMode)return;e.preventDefault();const host=ui('capture-layer');host.querySelector('.capture-options')?.remove();const menu=document.createElement('div');menu.className='capture-options';menu.setAttribute('role','group');menu.setAttribute('aria-label','캡처 표시 옵션');menu.innerHTML=`<button data-capture-scope="screen">화면 전체</button><hr>${[['grid','격자'],['labels','라벨'],['values','값']].map(([key,label])=>`<button data-capture-option="${key}">${label}<span>${captureOptions[key]?'✓':''}</span></button>`).join('')}`;const p=capturePoint(e);menu.style.left=Math.min(width-170,p.x)+'px';menu.style.top=Math.min(height-180,p.y)+'px';host.append(menu);menu.querySelector('button').focus();});
+
+  root.addEventListener('input',e=>{const key=e.target.dataset.setting;if(!key)return;state.settings[key]=key==='volume'?Number(e.target.value):e.target.checked;applySettings();if(ui('volume'))ui('volume').textContent=state.settings.volume+'%';const test=root.querySelector('[data-action=test-sound]');if(test)test.disabled=!state.settings.sound;persist();});
+  root.addEventListener('click',e=>{
+    if(e.target.closest('a[download]')){e.stopPropagation();return;}
+    if(e.target===ui('overlay')&&!['studio','delete-saved','replace','discard-editor','update'].includes(dialog)){backDialog();return;}
+    const el=e.target.closest('[data-action],[data-case],[data-puzzle],[data-circuit],[data-part],[data-port-node],[data-node],[data-wire],[data-bend-wire],[data-settings-page],[data-toggle],[data-rename],[data-delete-saved]');if(!el||el.disabled)return;
+    if(el.dataset.bendWire){if(e.detail===0){keyboardOwner=true;multi.clear();selected={type:'wire',id:el.dataset.bendWire,bend:Number(el.dataset.bendIndex)};render();root.querySelector('[data-bend-wire="'+selected.id+'"][data-bend-index="'+selected.bend+'"]')?.focus();}return;}
+    if(el.dataset.node||el.dataset.wire){if(e.detail===0){keyboardOwner=true;selected={type:el.dataset.node?'node':'wire',id:el.dataset.node||el.dataset.wire};render();root.querySelector('button[data-'+selected.type+'="'+selected.id+'"]')?.focus();}return;}
+    if(el.dataset.settingsPage){openDialog('options',{page:el.dataset.settingsPage},true);return;}
+    if(el.dataset.toggle){const key=el.dataset.toggle;state.settings[key]=!state.settings[key];applySettings();renderDialog();queueMicrotask(()=>root.querySelector('[data-toggle="'+key+'"]')?.focus());persist();return;}
+    if(el.dataset.rename!==undefined){editDefinition(Number(el.dataset.rename));return;}
+    if(el.dataset.deleteSaved!==undefined){openDialog('delete-saved',{index:Number(el.dataset.deleteSaved)},true);return;}
+    if(el.dataset.part){if(e.detail===0){armed=el.dataset.part;pointer={x:(width/2-state.camera.x)/state.camera.z,y:(height/2-state.camera.y)/state.camera.z};draft=null;render();}return;}
+    if(el.dataset.circuit!==undefined){if(e.detail===0){armed={saved:Number(el.dataset.circuit)};state.folded=false;pointer={x:(width/2-state.camera.x)/state.camera.z,y:(height/2-state.camera.y)/state.camera.z};draft=null;render();}return;}
+    if(el.dataset.portNode){if(e.detail===0)beginPort(el.dataset.portNode,el.dataset.side,Number(el.dataset.index));return;}
+    if(el.dataset.case!==undefined){state.caseIndex=Number(el.dataset.case);hoverWire=null;render();persist();return;}
+    if(el.dataset.puzzle){requestBoard('puzzle',el.dataset.puzzle);return;}
+    switch(el.dataset.action){
+      case 'capture':capture();break;case 'capture-circuit':openStudio();break;case 'exit-definition':exitDefinition();break;case 'discard-editor':exitDefinition(true);break;case 'confirm-update':updateInstance(dialogData.id);break;case 'fullscreen':toggleFullscreen();break;
+      case 'dock':libraryStamp='';state.dockOpen=!state.dockOpen;render();persist();break;
+      case 'check':check();break;case 'undo':undo();ui('notice').hidden=true;break;case 'redo':undo(true);ui('notice').hidden=true;break;
+      case 'undo-notice':undo();ui('notice').hidden=true;break;
+      case 'remove':remove();break;
+      case 'puzzles':case 'settings':openDialog(el.dataset.action);break;
+      case 'close':closeDialog();break;case 'back':backDialog();break;case 'save':saveName();break;
+      case 'reset-settings':{const defaults=defaultSettings();for(const key of dialogData.page==='sound'?['sound','volume']:['grid','reducedMotion'])state.settings[key]=defaults[key];applySettings();renderDialog();persist();break;}
+      case 'test-sound':sound('pass');break;
+      case 'confirm-delete':libraryStamp='';state.library.splice(dialogData.index,1);render();persist();backDialog();break;
+      case 'confirm-replace':switchBoard(dialogData.kind,dialogData.id);break;
+      case 'unfold':state.folded=false;render();persist();break;
+      case 'limits':notice(wireCount()+' / '+puzzle().maxEdges);break;
+      case 'restart':requestBoard('restart',state.puzzle);break;
+    }
+  });
+  root.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return;keyboardOwner=true;shiftHeld=e.shiftKey;if(dialog||e.target.closest('input'))return;
+    const part=e.target.closest('[data-part],[data-circuit]');if(part&&!part.disabled){pickupStarted();pointer=world(e);armed=part.dataset.circuit!==undefined?{saved:Number(part.dataset.circuit)}:part.dataset.part;state.folded=false;draft=null;gesture={type:'part',x:e.clientX,y:e.clientY,moved:false,over:false};root.setPointerCapture(e.pointerId);render();e.preventDefault();return;}
+    if(!e.target.closest('.board'))return;document.activeElement?.blur?.();globalThis.focus();pointer=world(e);const p=e.target.closest('[data-port-node]'),body=e.target.closest('[data-node]'),wire=e.target.closest('[data-wire]'),bend=e.target.closest('[data-bend-wire]');
+    if(bend){const id=bend.dataset.bendWire,index=Number(bend.dataset.bendIndex),edge=state.edges.find(e=>e.id===id);multi.clear();selected={type:'wire',id,bend:index};if(e.altKey){remove();e.preventDefault();return;}gesture={type:'bend',id,index,start:clone(edge.bends[index]),origin:pointer,before:snapshot(),x:e.clientX,y:e.clientY,moved:false};
+    }else if(p){const id=p.dataset.portNode,side=p.dataset.side,index=Number(p.dataset.index);if(side==='in'&&draft){connect(draft.from,id,index,draft.replace,draft.output);e.preventDefault();return;}if(side==='out'){draft={from:id,output:index,replace:null,bends:[]};armed=null;selected=null;gesture={type:'wire',x:e.clientX,y:e.clientY,moved:false};}else {const edge=state.edges.find(e=>e.to===id&&e.input===index);if(edge){multi.clear();selected={type:'wire',id:edge.id};gesture={type:'replug',edge:clone(edge),x:e.clientX,y:e.clientY,moved:false};}}
+    }else if(armed){placeArmed(pointer);return;}
+    else if(draft){if(!body)addDraftBend(pointer);e.preventDefault();return;}
+    else if(body&&!state.folded){const n=node(body.dataset.node);if(!isPart(n))return;if(e.shiftKey){if(multi.has(n.id))multi.delete(n.id);else multi.add(n.id);selected=multi.size?{type:'node',id:[...multi].at(-1)}:null;render();e.preventDefault();return;}if(!multi.has(n.id))multi=new Set([n.id]);selected={type:'node',id:n.id};settlingIds.clear();gesture={type:'node',id:n.id,starts:Object.fromEntries(selectedIds().map(id=>[id,clone(node(id))])),origin:pointer,before:snapshot(),x:e.clientX,y:e.clientY,moved:false};}
+    else if(wire){const id=wire.dataset.wire;multi.clear();selected={type:'wire',id};if(e.altKey){remove();e.preventDefault();return;}const spot=wireSpot(id,pointer);if(spot)gesture={type:'wire-shape',id,index:spot.index,start:spot.point,origin:pointer,before:snapshot(),x:e.clientX,y:e.clientY,moved:false,inserted:false};}
+    else if(!state.folded&&e.shiftKey){selected=null;multi.clear();gesture={type:'marquee',origin:pointer,x:e.clientX,y:e.clientY,moved:false};}
+    else if(!state.folded){selected=null;multi.clear();gesture={type:'pan',origin:{x:e.clientX,y:e.clientY},camera:{...state.camera},x:e.clientX,y:e.clientY,moved:false};}
+    if(gesture)root.setPointerCapture(e.pointerId);if(gesture?.type!=='wire-shape')render();e.preventDefault();
+  });
+  root.addEventListener('pointermove',e=>{
+    if(dialog)return;shiftHeld=e.shiftKey;
+    if(inside(e)||gesture)pointer=world(e);
+    if(gesture){gesture.moved ||= Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>3;gesture.over=inside(e);if(gesture.type==='part'&&gesture.moved)shrinkPickup();
+      if(gesture.type==='node'&&gesture.moved){const p=world(e),dx=p.x-gesture.origin.x,dy=p.y-gesture.origin.y;for(const [id,start]of Object.entries(gesture.starts)){node(id).x=start.x+dx;node(id).y=start.y+dy;}for(const edge of state.edges){if(gesture.starts[edge.from]&&gesture.starts[edge.to]){const original=gesture.before.edges.find(v=>v.id===edge.id);if(original.bends)edge.bends=original.bends.map(b=>({...b,x:b.x+dx,y:b.y+dy}));}}}
+      else if(gesture.type==='pan'&&gesture.moved){state.camera.x=gesture.camera.x+e.clientX-gesture.origin.x;state.camera.y=gesture.camera.y+e.clientY-gesture.origin.y;}
+      else if(['bend','wire-shape'].includes(gesture.type)&&gesture.moved)moveBend(gesture,world(e));
+      else if(gesture.type==='replug'&&gesture.moved)draft={from:gesture.edge.from,output:gesture.edge.output,replace:gesture.edge.id,bends:clone(gesture.edge.bends||[])};
+      if(gesture.moved||gesture.type!=='wire-shape')scheduleRender();
+    }else if(armed||draft)scheduleRender();
+    else {const hit=e.target.closest('[data-wire]'),id=hit?.dataset.wire||null;if(id!==hoverWire){hoverWire=id;renderCanvas();}}
+  });
+  root.addEventListener('pointerup',e=>{
+    if(!gesture)return;const g=gesture;gesture=null;if(root.hasPointerCapture(e.pointerId))root.releasePointerCapture(e.pointerId);
+    if(g.type==='part'&&g.moved){if(inside(e))placeArmed(world(e));else{armed=null;cancelPickup();}}else if(g.type==='part'){shrinkPickup();}
+    else if((g.type==='wire'||g.type==='replug')&&g.moved){const candidate=inside(e)?nearestInput(world(e)):null;if(candidate&&draft)connect(draft.from,candidate.node,candidate.index,draft.replace,draft.output);else if(g.type==='wire'&&inside(e)&&draft)addDraftBend(world(e));else draft=null;if(g.type==='replug')draft=null;}
+    else if(g.type==='node'&&g.moved){settle(Object.keys(g.starts));commit(g.before);}
+    else if(g.type==='marquee'){const a=g.origin,b=world(e);multi=new Set(opNodes().filter(n=>n.x>=Math.min(a.x,b.x)&&n.x<=Math.max(a.x,b.x)&&n.y>=Math.min(a.y,b.y)&&n.y<=Math.max(a.y,b.y)).map(n=>n.id));selected=multi.size?{type:'node',id:[...multi][0]}:null;}
+    else if(['bend','wire-shape'].includes(g.type)&&g.moved)commit(g.before);
+    else if(g.type==='pan'&&g.moved)persist();
+    // Keep the pressed wire alive through the native click/double-click dispatch.
+    if(g.type==='wire-shape'&&!g.moved)scheduleRender();else render();
+  });
+  root.addEventListener('pointercancel',()=>{if(gesture?.before)Object.assign(state,gesture.before);gesture=null;draft=null;armed=null;cancelPickup();render();});
+  root.addEventListener('dblclick',e=>{if(dialog||draft||state.folded||e.target.closest('[data-bend-wire]'))return;const id=e.target.closest('[data-wire]')?.dataset.wire||(selected?.type==='wire'?selected.id:null);if(!id)return;const p=world(e),spot=wireSpot(id,p);if(spot&&spot.distance<12/state.camera.z){e.preventDefault();insertBend(id,p);}});
+  root.addEventListener('contextmenu',e=>{if(draft){e.preventDefault();draft=null;gesture=null;render();}});
+  surface.addEventListener('wheel',e=>{if(captureMode){e.preventDefault();return;}if(dialog||(!keyboardOwner&&!e.ctrlKey&&!e.metaKey))return;e.preventDefault();if(e.ctrlKey||e.metaKey){const p=world(e),z=Math.max(.55,Math.min(1.8,state.camera.z*Math.exp(-e.deltaY*.006))),r=board.getBoundingClientRect();state.camera={z,x:e.clientX-r.left-p.x*z,y:e.clientY-r.top-p.y*z};}else {state.camera.x-=e.deltaX;state.camera.y-=e.deltaY;}renderCanvas();persist();},{passive:false});
+  document.addEventListener('pointerdown',e=>{if(!e.composedPath().includes(root))keyboardOwner=false;});
+  document.addEventListener('keydown',e=>{
+    if((!keyboardOwner&&!root.contains(document.activeElement))||e.isComposing)return;
+    if(e.key==='Shift'){shiftHeld=true;if(gesture?.moved&&['bend','wire-shape'].includes(gesture.type))moveBend(gesture,pointer);if(draft||gesture)scheduleRender();}
+    if(dialog){if(e.key==='Escape'){e.preventDefault();if(dialog==='studio'){if(activePort){closePortEditor();}else closeStudio();}else backDialog();}if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&dialog==='studio'){e.preventDefault();saveName();}if(e.key==='Tab'){const controls=[...ui('overlay').querySelectorAll('input,button,a[href]')].filter(x=>!x.disabled),first=controls[0],last=controls.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}if(['settings','options'].includes(dialog)&&['ArrowDown','ArrowUp'].includes(e.key)&&e.target.tagName!=='INPUT'){e.preventDefault();const items=[...ui('overlay').querySelectorAll('button,input')].filter(x=>!x.disabled),i=items.indexOf(document.activeElement);items[(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length]?.focus();}return;}
+    if(e.target.matches('input,textarea,select'))return;
+    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='f'){e.preventDefault();state.dockOpen=true;libraryStamp='';render();ui('dock-library').querySelector('input')?.focus();return;}
+    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='g'){e.preventDefault();openStudio();return;}
+    if(draft){if(e.key==='Backspace'||e.key==='Delete'||(e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();const redo=(e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'&&e.shiftKey;if(!redo){if(draft.bends.length)draft.bends.pop();else draft=null;}render();return;}if(e.key===' '){e.preventDefault();return;}}
+    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();if(gesture?.before){Object.assign(state,gesture.before);gesture=null;selected=null;render();return;}undo(e.shiftKey);return;}
+    if(e.key==='Escape'){e.preventDefault();if(gesture||draft||armed||selected){if(gesture?.before)Object.assign(state,gesture.before);gesture=null;draft=null;armed=null;cancelPickup();selected=null;multi.clear();render();}else if(state.dockOpen){state.dockOpen=false;render();persist();}else openDialog('settings');return;}
+    if(['Delete','Backspace'].includes(e.key)){e.preventDefault();remove();return;}
+    if(armed&&e.key==='Enter'){e.preventDefault();placeArmed(pointer||{x:width/2,y:height/2});return;}
+    if(e.target.closest('button')&&[' ','Enter'].includes(e.key))return;
+    if(e.key===' '){e.preventDefault();check();}
+    else if(e.key.toLowerCase()==='f'){e.preventDefault();fit();}
+    else if(['[',']'].includes(e.key)){state.caseIndex=Math.max(0,Math.min(puzzle().cases.length-1,state.caseIndex+(e.key===']'?1:-1)));render();persist();}
+    else if(/^[1-3]$/.test(e.key)){const kind=Object.keys(puzzle().limit)[Number(e.key)-1];if(kind&&remaining(kind)>0&&!state.folded){armed=kind;draft=null;pointer={x:(width/2-state.camera.x)/state.camera.z,y:(height/2-state.camera.y)/state.camera.z};render();}}
+  });
+  document.addEventListener('keyup',e=>{if(e.key==='Shift'){shiftHeld=false;if(gesture?.moved&&['bend','wire-shape'].includes(gesture.type))moveBend(gesture,pointer);if(draft||gesture)scheduleRender();}});
+  globalThis.addEventListener('blur',()=>{shiftHeld=false;if(gesture?.before)Object.assign(state,gesture.before);gesture=null;draft=null;armed=null;cancelPickup();render();});
+
+  function layout(force=false){const next=Math.round(surface.getBoundingClientRect().width),nextHeight=document.fullscreenElement===root?Math.max(400,root.clientHeight-root.querySelector('.game-head').clientHeight):Math.min(640,Math.max(540,Math.round(next*.5)));if(!next||!force&&next===width&&nextHeight===height&&state.nodes.length)return;width=next;height=nextHeight;if(!state.nodes.length)newBoard(state.puzzle);else render();}
+  new ResizeObserver(()=>layout()).observe(surface);
+  document.addEventListener('fullscreenchange',()=>{const full=document.fullscreenElement===root,b=root.querySelector('[data-action=fullscreen]');b.setAttribute('aria-label',full?'전체화면 나가기':'전체화면');b.dataset.tooltip=full?'전체화면 나가기':'전체화면';b.innerHTML=iconHtml(full?'shrink':'expand');layout(true);});
+  globalThis.addEventListener('openai:set_globals',e=>{const incoming=e.detail?.globals?.widgetState?.privateContent;if(JSON.stringify(incoming)===lastSentState)return;if(restore(incoming)){history=[];future=[];selected=null;draft=null;armed=null;render();}});
+  width=Math.round(surface.getBoundingClientRect().width)||1000;height=Math.min(640,Math.max(540,Math.round(width*.5)));
+  restored=restore(globalThis.openai?.widgetState?.privateContent);if(!restored){newBoard('sort');studioInitial();}else render();
+})();
+</script>

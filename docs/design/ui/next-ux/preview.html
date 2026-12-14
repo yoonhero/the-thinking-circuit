@@ -1,0 +1,112 @@
+<section id="nnc-next-ux" aria-label="NN Complete 후속 UX 상태 비교">
+  <div class="study-views" role="group" aria-label="설계할 조작">
+    <button class="cursor-interaction" data-view="connect" aria-pressed="true">연결 피드백</button>
+    <button class="cursor-interaction" data-view="menu" aria-pressed="false">문맥 메뉴</button>
+    <button class="cursor-interaction" data-view="selection" aria-pressed="false">묶음 선택</button>
+    <button class="cursor-interaction" data-view="undo" aria-pressed="false">되돌리기</button>
+  </div>
+  <div class="study-states" role="group" aria-label="조작 상태"></div>
+  <div class="paper" aria-label="종이와 잉크 작업대 상세">
+    <svg class="scene" role="img" aria-label="연결 후보와 회로 조각"></svg>
+    <div class="local-menu" role="menu" aria-label="선 편집" hidden>
+      <button class="cursor-interaction" role="menuitem" data-action="point">경유점 추가</button>
+      <div class="separator" role="separator"></div>
+      <button class="cursor-interaction destructive" role="menuitem" data-action="delete">선 삭제</button>
+    </div>
+    <div class="reason" role="status" hidden>이미 연결된 입력</div>
+    <button class="undo cursor-interaction" data-action="undo" aria-label="선 삭제 되돌리기" data-tooltip="선 삭제 되돌리기 · ⌘Z"><i data-lucide="undo-2" aria-hidden="true"></i></button>
+    <div class="notice" role="status" hidden><span>선을 삭제했어요</span><button class="cursor-interaction" data-action="undo">되돌리기</button></div>
+  </div>
+  <p class="sr" data-live aria-live="polite"></p>
+</section>
+<style>
+#nnc-next-ux{--paper:#f7f7f3;--ink:#141519;--rim:#54565c;--muted:#777a74;--red:#c94735;--menu-opacity:1;color:var(--ink);font:14px/1.4 "Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+#nnc-next-ux *{box-sizing:border-box}#nnc-next-ux [hidden]{display:none!important}
+#nnc-next-ux button{font:inherit;color:inherit;background:none;border:0}
+#nnc-next-ux .study-views{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+#nnc-next-ux .study-views button{padding:9px 15px;border-radius:6px;background:#f7f7f3;border:1px solid #dbdcd5}
+#nnc-next-ux .study-views button[aria-pressed=true]{color:var(--paper);background:var(--ink);border-color:var(--ink)}
+#nnc-next-ux .study-states{display:flex;gap:6px;min-height:32px;margin-bottom:10px;align-items:center}
+#nnc-next-ux .study-states button{padding:5px 12px;border-radius:5px;background:#f7f7f3;border:1px solid #dbdcd5;font-size:12px}
+#nnc-next-ux .study-states button[aria-pressed=true]{box-shadow:inset 0 -2px #141519}
+#nnc-next-ux .paper{height:350px;position:relative;background-color:var(--paper);background-image:radial-gradient(#d9dbd3 .65px,transparent .65px);background-size:20px 20px;overflow:hidden}
+#nnc-next-ux .scene{display:block;width:100%;height:350px}
+#nnc-next-ux .scene text{font-family:"SFMono-Regular",Menlo,Consolas,monospace;fill:var(--ink);text-anchor:middle;font-size:13px}
+#nnc-next-ux .scene .label{font-size:11px;fill:var(--muted)}
+#nnc-next-ux .scene .wire{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#nnc-next-ux .scene .ghost{fill:none;stroke:#70766d;stroke-width:2;stroke-dasharray:4 5}
+#nnc-next-ux .scene .select{fill:none;stroke:var(--ink);stroke-width:1.3}
+#nnc-next-ux .local-menu{position:absolute;width:184px;background:rgb(247 247 243 / var(--menu-opacity));backdrop-filter:blur(10px);border:1px solid #dbdcd5;border-radius:7px;box-shadow:0 6px 16px #14151918;padding:5px;z-index:2}
+#nnc-next-ux .local-menu button{display:block;text-align:left;width:100%;height:32px;padding:0 10px;border-radius:4px;font-size:13px}
+#nnc-next-ux .local-menu button:hover{background:#1415190d}
+#nnc-next-ux .local-menu .destructive:hover,#nnc-next-ux .local-menu .destructive:focus-visible{color:var(--red)}
+#nnc-next-ux .separator{height:1px;margin:4px 6px;background:#dbdcd5}
+#nnc-next-ux .reason{position:absolute;background:var(--paper);border:1px solid #dbdcd5;border-radius:5px;font-size:12px;padding:6px 9px;color:var(--red)}
+#nnc-next-ux .undo{position:absolute;left:24px;bottom:20px;width:34px;height:34px;display:grid;place-items:center;border-radius:5px}
+#nnc-next-ux .undo:hover:not(:disabled){background:#e8e9e1}#nnc-next-ux .undo:disabled{opacity:.24}#nnc-next-ux .undo svg{width:17px;height:17px}
+#nnc-next-ux .notice{position:absolute;bottom:23px;left:50%;transform:translateX(-50%);padding:9px 13px;border-radius:6px;color:var(--paper);background:var(--ink);font-size:12px;display:flex;gap:24px;white-space:nowrap}
+#nnc-next-ux .notice button{color:var(--paper);text-decoration:underline;padding:0;font-size:12px}
+#nnc-next-ux .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0)}
+</style>
+<script>
+(()=>{
+  const root=document.getElementById('nnc-next-ux'),paper=root.querySelector('.paper'),svg=root.querySelector('.scene'),menu=root.querySelector('.local-menu'),reason=root.querySelector('.reason'),live=root.querySelector('[data-live]');
+  const defaults={type:'nnc-ux-study',view:'connect',phase:'available',menuOpen:true,removed:false,knot:false,restored:false};
+  const read=value=>value?.type==='nnc-ux-study'&&['connect','menu','selection','undo'].includes(value.view)?{...defaults,...value}:{...defaults};
+  let state=read(globalThis.openai?.widgetState?.privateContent),width=736;
+  const theme={menuOpacity:1};
+  const settings={connect:[['available','연결 가능'],['occupied','사용 중'],['complete','연결됨']],menu:[],selection:[['selected','선택'],['copy','복제 미리보기']],undo:[['deleted','삭제 후'],['restored','복원 후']]};
+  const labels={connect:'연결 피드백',menu:'문맥 메뉴',selection:'묶음 선택',undo:'되돌리기'};
+  const save=()=>globalThis.openai?.setWidgetState?.({modelContent:{study:'ver0.1 후속 UX',view:labels[state.view]},privateContent:state})?.catch(()=>{});
+  const input=(x,y)=>`<g transform="translate(${x} ${y})"><rect x="-5.5" y="-5.5" width="11" height="11" rx="1" fill="#141519"/><rect x="-3.3" y="-3.3" width="6.6" height="6.6" fill="#f7f7f3"/><rect x="-1.7" y="-1.7" width="3.4" height="3.4" fill="#141519"/></g>`;
+  const output=(x,y)=>`<g transform="translate(${x} ${y})"><circle r="5.5" fill="#141519"/><circle r="3.6" fill="#f7f7f3"/><circle r="2" fill="#141519"/><circle r=".8" fill="#f7f7f3"/></g>`;
+  const wire=(a,b,cls='wire')=>`<path class="${cls}" d="M${a.x} ${a.y} h20 L${b.x-20} ${b.y} H${b.x}"/>`;
+  const corners=(x,y,l,r,t,b)=>`<path class="select" transform="translate(${x} ${y})" d="M${l} ${t+9} V${t} H${l+9} M${r-9} ${t} H${r} V${t+9} M${l} ${b-9} V${b} H${l+9} M${r-9} ${b} H${r} V${b-9}"/>`;
+  const source=(name,value,x,y)=>`<g transform="translate(${x} ${y})"><circle r="24" fill="#f7f7f3" stroke="#141519" stroke-width="1.7"/><circle r="20.5" fill="none" stroke="#8b8e84" stroke-width=".6"/><text class="label" y="-7">${name}</text><text y="14" style="font-size:22px">${value}</text></g>${output(x+31,y)}`;
+  function gate(kind,x,y,selected=false,active=true){
+    let body=kind==='sub'?'<path d="M-40 -11 H40 V11 H-40Z" fill="#141519" stroke="#141519" stroke-width="4" stroke-linejoin="round"/><path d="M-40 -11 H40 V11 H-40Z" fill="none" stroke="#54565c" transform="scale(.94)"/><path d="M-62 -16 H-47 V-7 H-36 M-62 16 H-47 V7 H-36 M36 0 H62" fill="none" stroke="#141519" stroke-width="3.6"/><path d="M-32 -4 V4 M-29 -4 V4 M29 -4 V4 M32 -4 V4" stroke="#e9e9e2"/>': '<g transform="translate(-36 18) scale(.56)" stroke-linejoin="round" stroke-linecap="butt"><use href="#ux-relu-axis" stroke="#141519" stroke-width="48"/><use href="#ux-relu-axis" stroke="#54565c" stroke-width="44"/><use href="#ux-relu-axis" stroke="#141519" stroke-width="42"/><use href="#ux-relu-axis" stroke="#f7f7f3" stroke-width="2" stroke-dasharray="130.509667991878 24" stroke-dashoffset="-12"/><path d="M4 -6 V6 M8 -6 V6 M120.928932 -65.414214 L129.414214 -56.928932 M118.100505 -62.585786 L126.585786 -54.100505" fill="none" stroke="#ededE6" stroke-width="1.1"/></g><path d="M-62 0 H-46 V18 H-36 M36 -18 H48 V0 H62" fill="none" stroke="#141519" stroke-width="3.6"/>';
+    if(kind==='relu'&&!active)body=body.replace(/<use href="#ux-relu-axis" stroke="#f7f7f3"[^>]+\/>/,'');
+    return `<g transform="translate(${x} ${y})">${body}${input(-62,kind==='sub'?-16:0)}${kind==='sub'?input(-62,16)+'<text class="label" x="-54" y="-25">a</text><text class="label" x="-54" y="31">b</text>':''}${output(62,0)}</g>`+(selected?corners(x,y,-49,kind==='sub'?49:53,kind==='sub'?-20:-35,kind==='sub'?20:39):'');
+  }
+  function render(){
+    width=paper.clientWidth||736;const sx=width*.43,rx=width*.77,y=166,mid=(sx+rx)/2;
+    root.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===state.view)));
+    root.querySelector('.study-states').innerHTML=settings[state.view].map(([id,label])=>`<button class="cursor-interaction" data-phase="${id}" aria-pressed="${state.phase===id}">${label}</button>`).join('');
+    svg.setAttribute('viewBox',`0 0 ${width} 350`);
+    const p={x:sx-62,y:y-16},q={x:sx-62,y:y+16},a={x:91,y:96},b={x:91,y:261};
+    let drawing='<defs><path id="ux-relu-axis" d="M0 0 H64 L128 -64" fill="none"/></defs>';
+    if(state.view==='connect'){
+      if(state.phase==='occupied')drawing+=wire(a,p)+wire(b,{x:p.x-22,y:p.y+12},'ghost');
+      else drawing+=wire(b,q)+wire(a,p,state.phase==='complete'?'wire':'ghost');
+    }else drawing+=wire(a,p)+wire(b,q);
+    const removed=state.view==='menu'?state.removed:state.view==='undo'&&!state.restored;
+    if(!removed&&!(state.view==='connect'&&state.phase!=='complete'))drawing+=wire({x:sx+62,y},{x:rx-62,y});
+    drawing+=source('a',3,60,96)+source('b',1,60,261)+gate('sub',sx,y,state.view==='selection')+gate('relu',rx,y,state.view==='selection'||state.view==='undo'&&state.restored,!removed&&!(state.view==='connect'&&state.phase!=='complete'));
+    if(state.view==='connect'&&state.phase!=='complete')drawing+=`<rect x="${p.x-11}" y="${p.y-11}" width="22" height="22" rx="3" fill="none" stroke="${state.phase==='occupied'?'#c94735':'#141519'}" stroke-width="1.3"/>`;
+    if(state.view==='selection'&&state.phase==='copy')drawing+=`<g opacity=".34">${wire({x:sx+86,y:y+72},{x:rx-38,y:y+72})}${gate('sub',sx+24,y+72)}${gate('relu',rx+24,y+72,false,false)}</g>`;
+    if(state.view==='menu'&&!state.removed){drawing+=`<path d="M${sx+62} ${y} H${rx-62}" fill="none" stroke="#141519" stroke-width="3.8"/><path d="M${sx+62} ${y} H${rx-62}" fill="none" stroke="#f7f7f3" stroke-width=".8"/><text x="${mid}" y="${y-15}">2</text>`;if(state.knot)drawing+=`<circle cx="${mid}" cy="${y}" r="3.5" fill="#f7f7f3" stroke="#141519" stroke-width="1.25"/>`;}
+    svg.innerHTML=drawing;svg.setAttribute('aria-label',`${labels[state.view]}: ${settings[state.view].find(s=>s[0]===state.phase)?.[1]||''}`);
+    menu.hidden=state.view!=='menu'||!state.menuOpen||state.removed;menu.style.left=Math.max(8,Math.min(width-196,mid-100))+'px';menu.style.top=(y+18)+'px';
+    reason.hidden=state.view!=='connect'||state.phase!=='occupied';reason.style.left=Math.max(4,p.x-95)+'px';reason.style.top=(p.y-50)+'px';
+    root.querySelector('.undo').disabled=!(state.removed||state.view==='undo'&&!state.restored);
+    root.querySelector('.notice').hidden=!(state.view==='menu'&&state.removed);
+  }
+  function change(){render();save();live.textContent=labels[state.view]+' 상태 변경';}
+  root.addEventListener('click',event=>{
+    const button=event.target.closest('button');if(!button){if(state.view==='menu'&&state.menuOpen&&paper.contains(event.target)&&!menu.contains(event.target)){state.menuOpen=false;change();}return;}if(button.disabled)return;
+    if(button.dataset.view){state={...defaults,view:button.dataset.view,phase:settings[button.dataset.view][0]?.[0]||'open'};change();return;}
+    if(button.dataset.phase){state.phase=button.dataset.phase;state.menuOpen=true;state.restored=state.phase==='restored';state.removed=false;change();return;}
+    if(button.dataset.action==='point'){state.knot=true;state.menuOpen=false;}
+    if(button.dataset.action==='delete'){state.removed=true;state.menuOpen=false;}
+    if(button.dataset.action==='undo'){state.removed=false;state.restored=true;if(state.view==='undo')state.phase='restored';}
+    change();
+  });
+  paper.addEventListener('contextmenu',event=>{if(state.view!=='menu')return;event.preventDefault();if(!state.removed){state.menuOpen=true;render();menu.querySelector('button').focus();save();}});
+  menu.addEventListener('keydown',event=>{const items=[...menu.querySelectorAll('button')],index=items.indexOf(document.activeElement);if(['ArrowUp','ArrowDown'].includes(event.key)){event.preventDefault();items[(index+(event.key==='ArrowDown'?1:-1)+items.length)%items.length].focus();}if(event.key==='Escape'||event.key==='Tab'){if(event.key==='Escape')event.preventDefault();state.menuOpen=false;render();root.querySelector('[data-view="menu"]').focus();save();}});
+  root.addEventListener('keydown',event=>{if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='z'&&!root.querySelector('.undo').disabled){event.preventDefault();state.removed=false;state.restored=true;if(state.view==='undo')state.phase='restored';change();}});
+  new ResizeObserver(render).observe(paper);
+  globalThis.addEventListener('openai:set_globals',event=>{const incoming=event.detail?.globals?.widgetState?.privateContent;if(incoming?.type==='nnc-ux-study'){state=read(incoming);render();}});
+  render();
+  if(globalThis.Tweak){const tweak=new Tweak({container:menu,onChange:()=>root.style.setProperty('--menu-opacity',theme.menuOpacity)});tweak.addSlider(theme,'menuOpacity',{label:'메뉴 불투명도',min:.85,max:1,step:.01});}
+})();
+</script>

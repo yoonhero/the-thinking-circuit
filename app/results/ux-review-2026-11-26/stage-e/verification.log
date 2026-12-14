@@ -1,0 +1,114 @@
+NN Complete / reported Stage E native binary / macOS 27.2 on M3 Pro / Retina window 1440 x 900 pt
+
+SHA-256 fad8f8cba24544d0bd9a8d474db973a3770418e402f348f0539c7fc2737a2d56
+
+Test project /Users/ysh/Documents/ChatGPT/nn-complete/app/build
+    Start 1: gates_test
+1/5 Test #1: gates_test .......................   Passed    0.00 sec
+    Start 2: editor_test
+2/5 Test #2: editor_test ......................   Passed    0.03 sec
+    Start 3: gate_art_test
+3/5 Test #3: gate_art_test ....................   Passed    0.34 sec
+    Start 4: graph_test
+4/5 Test #4: graph_test .......................   Passed    0.02 sec
+    Start 5: judge_test
+5/5 Test #5: judge_test .......................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =   0.40 sec
+
+[check] passed=4/6 first_cx=5 edges=10 parts=5
+[case] 5 selected_edge=10 value=0
+[case] 4 selected_edge=10 value=4
+[case] 5 selected_edge=10 value=0
+[check] passed=6/6 first_cx=0 edges=9 parts=4
+
+Pointer sweep and OS file-dialog cancellation (partial run):
+enter logical bounds (400, 284, 1040, 704) black handle coverage [1.0, 1.0, 1.0, 1.0]
+moved logical bounds (455, 253, 1095, 673) black handle coverage [1.0, 1.0, 1.0, 1.0]
+top-left logical bounds (431, 236, 1095, 673) black handle coverage [1.0, 1.0, 1.0, 1.0]
+top-right logical bounds (431, 223, 1131, 673) black handle coverage [1.0, 1.0, 1.0, 1.0]
+bottom-right logical bounds (431, 223, 1151, 708) black handle coverage [1.0, 1.0, 1.0, 1.0]
+bottom-left logical bounds (410, 223, 1151, 718) black handle coverage [1.0, 1.0, 1.0, 1.0]
+new-region logical bounds (290, 210, 856, 536) black handle coverage [1.0, 1.0, 1.0, 1.0]
+Enter on first Tab: opened OS save sheet False
+NSSavePanel cancel 0 sheet: ; button: button Cancel (CancelButton)
+cancel-retained logical bounds (290, 210, 856, 536) black handle coverage [1.0, 1.0, 1.0, 1.0]
+
+success
+bounds 152 122 1440 932
+success-region logical bounds (290, 210, 856, 536) black handle coverage [1.0, 1.0, 1.0, 1.0]
+opened file picker for success (1132, 652)
+NSSavePanel save 0 sheet: ; button: button Cancel (CancelButton)
+button Save (OKButton)
+actual exported pixel size (1132, 652) fraction within 2/channel 0.9961385462507316 grid pixels 80 80 mismatch 0
+success-retained logical bounds (290, 210, 856, 536) black handle coverage [1.0, 1.0, 1.0, 1.0]
+
+geometry
+bounds 153 122 1440 932
+geometry-region logical bounds (290, 210, 856, 536) black handle coverage [1.0, 1.0, 1.0, 1.0]
+bottom-edge logical bounds (515, 574, 1081, 900) black handle coverage [1.0, 1.0, 1.0, 1.0]
+bottom-edge save/close rows y 912 946 outside height 900
+minimum-drag logical bounds (225, 170, 265, 210) black handle coverage [1.0, 1.0, 1.0, 1.0]
+selected-entry logical bounds (400, 284, 1040, 704) black handle coverage [1.0, 1.0, 1.0, 1.0]
+
+failure
+bounds 153 122 1440 932
+failure-region logical bounds (290, 210, 856, 536) black handle coverage [1.0, 1.0, 1.0, 1.0]
+opened file picker for failure (1132, 652)
+NSSavePanel save 0 sheet: ; button: button Cancel (CancelButton)
+button Save (OKButton)
+failed save output count 0
+failure-retained logical bounds (290, 210, 856, 536) black handle coverage [1.0, 1.0, 1.0, 1.0]
+NSSavePanel save 0 sheet: ; button: button Cancel (CancelButton)
+button Save (OKButton)
+retry succeeded (1132, 652)
+
+edge
+bounds 152 122 1440 932
+outside click then Save, process status -11
+
+partial
+bounds 153 122 1440 932
+before pass, two connected gates, Cmd+G: {'AXRole': 'AXTextField', 'AXValue': 'compare_swap', 'AXSelectedText': 'compare_swap'}
+typed {'AXRole': 'AXTextField', 'AXValue': '5678', 'AXSelectedText': ''}
+Save click on unchecked graph: library [('5678', 5)] graph intact True focus {'AXRole': 'AXWindow'}
+source operations 2 camera [0.0, 0.0, 1.35]
+saved port names [(0, 'in1'), (0, 'in2'), (1, 'out1')]
+bounds 153 122 1440 932
+reopen state on disk 1 screen focus {'AXRole': 'AXWindow'}
+after restart requested case 3 persisted case 3 autosave alive True
+partial chip placed after restart
+
+fold
+bounds 153 122 1440 932
+before checking fold {'AXRole': 'AXTextField', 'AXValue': '1234', 'AXSelectedText': ''}
+after checking fold {'AXRole': 'AXTextField', 'AXValue': '1234', 'AXSelectedText': ''}
+saved as 1234 [('1234', '2-2')] camera [106.66665716171269, 39.4416593551636, 1.15]
+
+focus2
+bounds 152 122 1440 932
+settings-mouse {'AXRole': 'AXGroup'}
+settings-tab1 {'AXRole': 'AXButton'}
+settings-tab2 {'AXRole': 'AXButton'}
+settings-backtab {'AXRole': 'AXButton'}
+display {'AXRole': 'AXGroup'}
+save-name {'AXRole': 'AXTextField', 'AXValue': 'compare_swap', 'AXSelectedText': 'compare_swap'}
+save-caret {'AXRole': 'AXTextField', 'AXValue': 'compare_swap', 'AXSelectedText': ''}
+bounds 153 122 1440 932
+wheel on normal board [0, 0, 1.35] [0.0, 162.0, 1.35]
+wheel positive control True
+capture wheel, Space, Delete camera [0.0, 162.0, 1.35] graph unchanged True
+bounds 153 122 1440 932
+constant-selected {'AXRole': 'AXTextField', 'AXValue': '1.5', 'AXSelectedText': '1.5'}
+constant-caret {'AXRole': 'AXTextField', 'AXValue': '1.5', 'AXSelectedText': ''}
+
+macOS crash report: workbench / EXC_BAD_ACCESS / SIGSEGV
+AGX::BlitContext<AGX::G15::Encoders, AGX::G15::Classes, AGX::G15::ObjClasses, AGX::G15::CommandEncoding>::copyTextureToBuffer(IOGPUMetalResource const*, unsigned long, unsigned long, unsigned long, AGXG15XFamilyTexture*, unsigned int, unsigned int, MTLOrigin, MTLSize, unsigned long)
+std::__1::__function::__func<-[AGXG15XFamilyBlitContext copyFromTexture:sourceSlice:sourceLevel:sourceOrigin:sourceSize:toBuffer:destinationOffset:destinationBytesPerRow:destinationBytesPerImage:]::$_9, void (AGX::BlitContext<AGX::G15::Encoders, AGX::G15::Classes, AGX::G15::ObjClasses, AGX::G15::CommandEncoding>*&)>::operator()(AGX::BlitContext<AGX::G15::Encoders, AGX::G15::Classes, AGX::G15::ObjClasses, AGX::G15::CommandEncoding>*&)
+-[AGXG15XFamilyBlitContext copyFromTexture:sourceSlice:sourceLevel:sourceOrigin:sourceSize:toBuffer:destinationOffset:destinationBytesPerRow:destinationBytesPerImage:]
+nnc::(anonymous namespace)::MetalDraw::capture_board(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&, float, float, float, float)
+nnc::Editor::render(nnc::Draw&)
+main
+start

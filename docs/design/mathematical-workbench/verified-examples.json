@@ -1,0 +1,491 @@
+{
+  "affine": [
+    {
+      "x": -3,
+      "top": -4,
+      "bottom": -4
+    },
+    {
+      "x": -1,
+      "top": 0,
+      "bottom": 0
+    },
+    {
+      "x": 0,
+      "top": 2,
+      "bottom": 2
+    },
+    {
+      "x": 0.5,
+      "top": 3,
+      "bottom": 3
+    },
+    {
+      "x": 2,
+      "top": 6,
+      "bottom": 6
+    },
+    {
+      "x": 3,
+      "top": 8,
+      "bottom": 8
+    }
+  ],
+  "noncommutative": {
+    "x": 3,
+    "doubleAfterShift": 8,
+    "shiftAfterDouble": 7
+  },
+  "symmetry": [
+    {
+      "x": -3,
+      "square": 9,
+      "reflectedSquare": 9,
+      "relu": 0,
+      "reflectedRelu": 3
+    },
+    {
+      "x": -1,
+      "square": 1,
+      "reflectedSquare": 1,
+      "relu": 0,
+      "reflectedRelu": 1
+    },
+    {
+      "x": 0,
+      "square": 0,
+      "reflectedSquare": 0,
+      "relu": 0,
+      "reflectedRelu": 0
+    },
+    {
+      "x": 0.5,
+      "square": 0.25,
+      "reflectedSquare": 0.25,
+      "relu": 0.5,
+      "reflectedRelu": 0
+    },
+    {
+      "x": 2,
+      "square": 4,
+      "reflectedSquare": 4,
+      "relu": 2,
+      "reflectedRelu": 0
+    },
+    {
+      "x": 3,
+      "square": 9,
+      "reflectedSquare": 9,
+      "relu": 3,
+      "reflectedRelu": 0
+    }
+  ],
+  "group": {
+    "convention": "table[row g][column f] = g after f; diagram edges are left multiplication",
+    "names": [
+      "e",
+      "r",
+      "r²",
+      "r³",
+      "s",
+      "sr",
+      "sr²",
+      "sr³"
+    ],
+    "elements": [
+      [
+        0,
+        1,
+        2,
+        3
+      ],
+      [
+        1,
+        2,
+        3,
+        0
+      ],
+      [
+        2,
+        3,
+        0,
+        1
+      ],
+      [
+        3,
+        0,
+        1,
+        2
+      ],
+      [
+        1,
+        0,
+        3,
+        2
+      ],
+      [
+        0,
+        3,
+        2,
+        1
+      ],
+      [
+        3,
+        2,
+        1,
+        0
+      ],
+      [
+        2,
+        1,
+        0,
+        3
+      ]
+    ],
+    "table": [
+      [
+        "e",
+        "r",
+        "r²",
+        "r³",
+        "s",
+        "sr",
+        "sr²",
+        "sr³"
+      ],
+      [
+        "r",
+        "r²",
+        "r³",
+        "e",
+        "sr³",
+        "s",
+        "sr",
+        "sr²"
+      ],
+      [
+        "r²",
+        "r³",
+        "e",
+        "r",
+        "sr²",
+        "sr³",
+        "s",
+        "sr"
+      ],
+      [
+        "r³",
+        "e",
+        "r",
+        "r²",
+        "sr",
+        "sr²",
+        "sr³",
+        "s"
+      ],
+      [
+        "s",
+        "sr",
+        "sr²",
+        "sr³",
+        "e",
+        "r",
+        "r²",
+        "r³"
+      ],
+      [
+        "sr",
+        "sr²",
+        "sr³",
+        "s",
+        "r³",
+        "e",
+        "r",
+        "r²"
+      ],
+      [
+        "sr²",
+        "sr³",
+        "s",
+        "sr",
+        "r²",
+        "r³",
+        "e",
+        "r"
+      ],
+      [
+        "sr³",
+        "s",
+        "sr",
+        "sr²",
+        "r",
+        "r²",
+        "r³",
+        "e"
+      ]
+    ],
+    "edges": [
+      {
+        "from": "e",
+        "to": "r",
+        "generator": "r"
+      },
+      {
+        "from": "e",
+        "to": "s",
+        "generator": "s"
+      },
+      {
+        "from": "r",
+        "to": "r²",
+        "generator": "r"
+      },
+      {
+        "from": "r",
+        "to": "sr",
+        "generator": "s"
+      },
+      {
+        "from": "r²",
+        "to": "r³",
+        "generator": "r"
+      },
+      {
+        "from": "r²",
+        "to": "sr²",
+        "generator": "s"
+      },
+      {
+        "from": "r³",
+        "to": "e",
+        "generator": "r"
+      },
+      {
+        "from": "r³",
+        "to": "sr³",
+        "generator": "s"
+      },
+      {
+        "from": "s",
+        "to": "sr³",
+        "generator": "r"
+      },
+      {
+        "from": "s",
+        "to": "e",
+        "generator": "s"
+      },
+      {
+        "from": "sr",
+        "to": "s",
+        "generator": "r"
+      },
+      {
+        "from": "sr",
+        "to": "r",
+        "generator": "s"
+      },
+      {
+        "from": "sr²",
+        "to": "sr",
+        "generator": "r"
+      },
+      {
+        "from": "sr²",
+        "to": "r²",
+        "generator": "s"
+      },
+      {
+        "from": "sr³",
+        "to": "sr²",
+        "generator": "r"
+      },
+      {
+        "from": "sr³",
+        "to": "r³",
+        "generator": "s"
+      }
+    ],
+    "actionExample": {
+      "input": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          "c",
+          "d"
+        ]
+      ],
+      "rotationAfterReflection": [
+        [
+          "d",
+          "b"
+        ],
+        [
+          "c",
+          "a"
+        ]
+      ],
+      "reflectionAfterRotation": [
+        [
+          "a",
+          "c"
+        ],
+        [
+          "b",
+          "d"
+        ]
+      ]
+    }
+  },
+  "turing": {
+    "rules": {
+      "right": {
+        "0": [
+          "0",
+          1,
+          "right"
+        ],
+        "1": [
+          "1",
+          1,
+          "right"
+        ],
+        "_": [
+          "_",
+          -1,
+          "carry"
+        ]
+      },
+      "carry": {
+        "0": [
+          "1",
+          -1,
+          "done"
+        ],
+        "1": [
+          "0",
+          -1,
+          "carry"
+        ],
+        "_": [
+          "1",
+          -1,
+          "done"
+        ]
+      },
+      "done": {}
+    },
+    "snapshots": [
+      {
+        "step": 0,
+        "state": "right",
+        "head": 0,
+        "read": "1",
+        "tape": "1011",
+        "next": [
+          "1",
+          1,
+          "right"
+        ]
+      },
+      {
+        "step": 1,
+        "state": "right",
+        "head": 1,
+        "read": "0",
+        "tape": "1011",
+        "next": [
+          "0",
+          1,
+          "right"
+        ]
+      },
+      {
+        "step": 2,
+        "state": "right",
+        "head": 2,
+        "read": "1",
+        "tape": "1011",
+        "next": [
+          "1",
+          1,
+          "right"
+        ]
+      },
+      {
+        "step": 3,
+        "state": "right",
+        "head": 3,
+        "read": "1",
+        "tape": "1011",
+        "next": [
+          "1",
+          1,
+          "right"
+        ]
+      },
+      {
+        "step": 4,
+        "state": "right",
+        "head": 4,
+        "read": "_",
+        "tape": "1011",
+        "next": [
+          "_",
+          -1,
+          "carry"
+        ]
+      },
+      {
+        "step": 5,
+        "state": "carry",
+        "head": 3,
+        "read": "1",
+        "tape": "1011",
+        "next": [
+          "0",
+          -1,
+          "carry"
+        ]
+      },
+      {
+        "step": 6,
+        "state": "carry",
+        "head": 2,
+        "read": "1",
+        "tape": "1010",
+        "next": [
+          "0",
+          -1,
+          "carry"
+        ]
+      },
+      {
+        "step": 7,
+        "state": "carry",
+        "head": 1,
+        "read": "0",
+        "tape": "1000",
+        "next": [
+          "1",
+          -1,
+          "done"
+        ]
+      },
+      {
+        "step": 8,
+        "state": "done",
+        "head": 0,
+        "read": "1",
+        "tape": "1100",
+        "next": null
+      }
+    ]
+  },
+  "floatingPointCounterexample": {
+    "left": 1,
+    "right": 0
+  }
+}

@@ -1,0 +1,74 @@
+macOS M3 Pro / 27.2 / native OS event follow-up
+
+c8cd2da0de771299122e52431320187debce6d0c66d6e4cfffa874acd895a84d
+
+ctest.log
+Test project /Users/ysh/Documents/ChatGPT/nn-complete/app/build
+    Start 1: gates_test
+1/5 Test #1: gates_test .......................   Passed    0.00 sec
+    Start 2: editor_test
+2/5 Test #2: editor_test ......................   Passed    0.01 sec
+    Start 3: gate_art_test
+3/5 Test #3: gate_art_test ....................   Passed    0.27 sec
+    Start 4: graph_test
+4/5 Test #4: graph_test .......................   Passed    0.00 sec
+    Start 5: judge_test
+5/5 Test #5: judge_test .......................   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =   0.29 sec
+
+partial-strict.log
+bounds 152 122 1440 932
+before pass, two connected gates, Cmd+G: {'AXRole': 'AXTextField', 'AXValue': 'compare_swap', 'AXSelectedText': 'compare_swap'}
+typed {'AXRole': 'AXTextField', 'AXValue': '5678', 'AXSelectedText': ''}
+Save click on unchecked graph: library [('5678', 5)] graph intact True focus {'AXRole': 'AXWindow'}
+source operations 2 camera [0.0, 0.0, 1.35]
+saved port names [(0, 'in1'), (0, 'in2'), (1, 'out1')]
+bounds 153 122 1440 932
+reopen state on disk 1 screen focus {'AXRole': 'AXWindow'}
+after restart requested case 3 persisted case 1 autosave alive False
+saved file retained with partial definition, current session failed to save the case change
+
+smoke.log
+bounds 152 122 1440 932
+mouse case 2 then Space 5 checked True
+pointer and keyboard rejected additional ReLU with no graph change
+lower-left selection tool click {'AXRole': 'AXTextField', 'AXValue': 'compare_swap', 'AXSelectedText': 'compare_swap'}
+
+fold.log
+bounds 153 122 1440 932
+before checking fold {'AXRole': 'AXTextField', 'AXValue': '1234', 'AXSelectedText': ''}
+after checking fold {'AXRole': 'AXTextField', 'AXValue': 'compare_swap', 'AXSelectedText': ''}
+saved as compare_swap [('compare_swap', '2-2')] camera [106.66665716171269, 39.4416593551636, 1.15]
+
+style.log
+bounds 153 122 1440 932
+board-pointer {'AXRole': 'AXWindow'}
+board-tab {'AXRole': 'AXWindow'}
+board-tab-camera {'AXRole': 'AXWindow'}
+settings-pointer {'AXRole': 'AXButton'}
+settings-tab-sound {'AXRole': 'AXButton'}
+sound {'AXRole': 'AXButton'}
+puzzles-pointer {'AXRole': 'AXButton'}
+puzzles-tab {'AXRole': 'AXButton'}
+name-pointer {'AXRole': 'AXTextField', 'AXValue': 'compare_swap', 'AXSelectedText': 'compare_swap'}
+name-caret {'AXRole': 'AXTextField', 'AXValue': 'compare_swap', 'AXSelectedText': ''}
+name-tab {'AXRole': 'AXButton'}
+capture-pointer {'AXRole': 'AXButton'}
+capture-tab {'AXRole': 'AXButton'}
+bounds 153 122 1440 932
+inline-selected {'AXRole': 'AXTextField', 'AXValue': '1.5', 'AXSelectedText': '1.5'}
+inline-caret {'AXRole': 'AXTextField', 'AXValue': '1.5', 'AXSelectedText': ''}
+inline-closed {'AXRole': 'AXWindow'}
+
+grid.log
+bounds 153 122 1440 932
+on grid pixels screen/PNG 384 384 coordinate differences 0 png (2880, 1624) camera [0.0, 0.0, 1.35]
+bounds 153 122 1440 932
+camera fit then pan [106.66665716171269, 25.739623260498075, 1.15] [143.6666571617127, 48.739623260498064, 1.15]
+moved grid pixels screen/PNG 560 560 coordinate differences 0 png (2880, 1624) camera [143.6666571617127, 48.739623260498064, 1.15]
+bounds 153 122 1440 932
+grid coordinates changed after camera move 944
+off grid pixels screen/PNG 0 0 coordinate differences 0 png (2880, 1624) camera [143.6666571617127, 48.739623260498064, 1.15]

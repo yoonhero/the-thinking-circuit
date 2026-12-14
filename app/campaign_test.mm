@@ -1,0 +1,556 @@
+#import <AppKit/AppKit.h>
+#include "editor.hpp"
+#include <SDL3_ttf/SDL_ttf.h>
+#include <algorithm>
+#include <iostream>
+#include <stdexcept>
+using namespace nnc;
+namespace fs = std::filesystem;
+namespace {
+void require(bool condition, const char* reason) {
+  if (!condition) throw std::runtime_error(reason);
+}
+void slots(const fs::path& root) {
+  Session s;
+  s.start(sort2(), 1440, 812);
+  auto g = s.history.now();
+  auto add = add_node(g, Kind::Sub, 330, 170);
+  s.history.apply(add);
+  s.inspect();
+  s.camera = {23, 41, .84};
+  s.sample = 3;
+  s.drawer = true;
+  s.guide = false;
+  auto visit = [&](std::string id, int i, OpenMode mode = OpenMode::Resume) {
+    require(s.open(id, i, mode, 1440, 812), "slot transition");
+  };
+  visit("2-2", 1, OpenMode::Duplicate);
+  require(!s.history.can_undo() && s.current() && s.sample == 3 && s.drawer && !s.guide, "copy lost state");
+  s.history.apply(move_node(s.history.now(), add.id, 400, 270));
+  s.sample = 2;
+  s.drawer = false;
+  require(!s.open("2-2", 0, OpenMode::Duplicate, 1440, 812), "copy overwrote A");
+  visit("1-3", 2);
+  s.history.apply(add_node(s.history.now(), Kind::Relu, 190, 90));
+  visit("2-2", 0);
+  require(s.history.now() == add.graph && s.history.undo() && s.history.now() == g, "undo A");
+  visit("2-2", 1);
+  require(s.history.now().find(add.id)->x == 400 && s.history.can_undo() && s.sample == 2 && !s.drawer,
+          "A changed B");
+  visit("2-2", 0);
+  require(s.history.redo() && s.current() && s.camera.x == 23 && s.camera.z == .84, "redo A");
+  visit("1-3", 2);
+  std::string error;
+  require(write_session(root, s, false, error), "campaign write");
+  Session back;
+  require(read_session(root, back, false, error), "campaign read");
+  require(back.puzzle.id == "1-3" && back.last_slot("1-3") == 2 && back.history.now() == s.history.now() &&
+              !back.history.can_undo() && back.last_slot("2-2") == 0,
+          "wrong restored board");
+  auto* a = back.workspace("2-2", 0);
+  auto* b = back.workspace("2-2", 1);
+  require(a && b && a->current() && b->current() && !b->history.can_undo() && !a->history.can_undo() &&
+              a->sample == 3 && b->sample == 2 && a->drawer && !b->drawer && !a->guide &&
+              back.empty_slot("2-2") == 2 && !back.workspace("2-2", 2),
+          "bad inactive slots");
+  require(back.open("2-2", 1, OpenMode::Resume, 1440, 812) && back.open("2-2", 1, OpenMode::Restart, 1440, 812) &&
+              !back.current() && back.history.now() == g && back.workspace("2-2", 0)->current(),
+          "restart leaked");
+  require(back.open("2-2", 2, OpenMode::Duplicate, 1440, 812) && back.empty_slot("2-2") < 0 &&
+              !back.open("2-2", 3, OpenMode::Resume, 1440, 812),
+          "fourth slot");
+
+  Editor e;
+  e.directory = root;
+  e.s = s;
+  e.s.history.apply(add_node(e.graph(), Kind::MulConst, 240, 100));
+  // A file cannot be used as a save directory. The pending edit must survive a retry.
+  e.directory /= "campaign.json";
+  e.action("puzzles");
+  e.action("slot-2-2-A");
+  require(e.page == Page::Puzzles && e.s.puzzle.id == "1-3" && e.graph().operation_count() == 2,
+          "failed write lost active edit");
+  require(read_session(root, back, false, error) && back.history.now() == s.history.now() &&
+              back.workspace("2-2", 1)->history.now() == s.workspace("2-2", 1)->history.now(),
+          "disk changed after failure");
+  e.directory = root;
+  e.action("slot-2-2-A");
+  require(e.page == Page::None && e.graph() == add.graph &&
+              e.s.workspace("1-3", 2)->history.now().operation_count() == 2,
+          "retry failed");
+}
+
+void reroute_subtraction() {
+  Editor e;
+  e.workspace_writable = false;
+  e.s.start(puzzle_for("2-1"), e.w, e.h - 88);
+  auto graph = e.graph();
+  auto& a = graph.edges[0];
+  auto& b = graph.edges[1];
+  a.bends = {{120, 180, true}, {150, 205}};
+  b.bends = {{210, 375}};
+  b.axis = true;
+  e.s.history = History(graph);
+  e.draft = Draft{a.from, 0, {}};
+  require(e.wire_rejection(b.to), "new wire overwrote occupied input");
+  e.draft = Draft{a.from, a.id, a.bends};
+  require(e.wire_rejection(graph.edges[3].to), "accepted swap with a different gate");
+  require(e.finish_wire(b.to), "cannot reroute subtractor");
+  std::swap(a.to, b.to);
+  require(e.graph() == graph, "swapping changed routes or edge identities");
+  // Carry the symmetric a + ReLU(b − a) solution into sorting.
+  graph.edges[3].from = a.from;
+  auto relu = graph.edges[2].to.node, add = graph.edges[3].to.node;
+  auto wire = connect(graph, {relu, Side::Out, 0}, {add, Side::In, 0});
+  require(wire.ok(), "symmetric maximum");
+  e.s.history = History(wire.graph);
+  e.s.inspect();
+  require(e.s.passed() && e.s.open("2-2", 0, OpenMode::Extend, e.w, e.h - 88) && e.comparison_case() == 1,
+          "symmetric maximum lost the comparison");
+  auto changed = e.graph();
+  changed.edges[3].from = b.from;
+  e.s.history = History(changed);
+  require(e.comparison_case() == -1, "unrelated wiring claimed the maximum hint");
+}
+
+void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
+  Editor e;
+  e.directory = dir;
+  e.w = keyboard ? 1440 : 1100;
+  e.h = keyboard ? 900 : 720;
+  e.s.start(campaign().front(), e.w, e.h - 88);
+  e.s.settings.reduced = !keyboard;
+  std::unique_ptr<Draw> draw(Draw::offscreen(e.w, e.h, 2));
+  auto pointer = [&](SDL_EventType type, Pt pos) {
+    SDL_Event ev{};
+    ev.type = type;
+    ev.common.timestamp = SDL_GetTicksNS();
+    if (type == SDL_EVENT_MOUSE_MOTION) {
+      ev.motion.x = pos.x;
+      ev.motion.y = pos.y;
+    } else {
+      ev.button.button = SDL_BUTTON_LEFT;
+      ev.button.x = pos.x;
+      ev.button.y = pos.y;
+    }
+    require(dispatch_input(e, ev, SDL_KMOD_NONE), "pointer quit");
+  };
+  auto drag = [&](Pt from, Pt to) {
+    pointer(SDL_EVENT_MOUSE_BUTTON_DOWN, from);
+    pointer(SDL_EVENT_MOUSE_MOTION, to);
+    pointer(SDL_EVENT_MOUSE_BUTTON_UP, to);
+  };
+  auto click = [&](Pt p) {
+    pointer(SDL_EVENT_MOUSE_BUTTON_DOWN, p);
+    pointer(SDL_EVENT_MOUSE_BUTTON_UP, p);
+  };
+  auto key = [&](SDL_Keycode k, SDL_Keymod mods = SDL_KMOD_NONE) {
+    SDL_Event ev{};
+    ev.type = SDL_EVENT_KEY_DOWN;
+    ev.key.timestamp = SDL_GetTicksNS();
+    ev.key.key = k;
+    ev.key.mod = mods;
+    require(dispatch_input(e, ev, mods), "key quit");
+  };
+  auto ctrl = [&](std::string name) {
+    e.setup_controls();
+    for (auto& c : e.controls)
+      if (c.id == name && c.enabled) return c.box.center();
+    throw std::runtime_error("Missing " + name + " in " + e.s.puzzle.id);
+  };
+  auto press = [&](std::string name) {
+    auto p = ctrl(name);
+    if (!keyboard) {
+      click(p);
+      return;
+    }
+    for (size_t i = 0; i <= e.controls.size() + 1 && e.focus != name; ++i) key(SDLK_TAB);
+    require(e.focus == name, "missing keyboard target");
+    key(SDLK_RETURN);
+  };
+  auto frame = [&](std::string name) {
+    require(draw->acquire(), "no draw");
+    e.render(*draw);
+    if (!shots.empty()) {
+      auto file = shots / ((keyboard ? "keys-" : "") + name + ".png");
+      draw->capture_board(file.string(), 0, 0, e.w, e.h);
+    }
+    draw->present({});
+    if (!shots.empty()) require(draw->capture_written(), "frame missing");
+  };
+  auto place = [&](std::string control, Pt pos, SDL_Keycode shortcut, int dx, int dy) {
+    auto id = e.graph().next_node;
+    if (keyboard) {
+      key(shortcut);
+      for (int i = 0; i < std::abs(dx); ++i) key(dx < 0 ? SDLK_LEFT : SDLK_RIGHT, SDL_KMOD_SHIFT);
+      for (int i = 0; i < std::abs(dy); ++i) key(dy < 0 ? SDLK_UP : SDLK_DOWN, SDL_KMOD_SHIFT);
+      key(SDLK_RETURN);
+    } else
+      drag(ctrl(control), pos);
+    if (!e.graph().find(id)) throw std::runtime_error("placement " + control + " " + e.notice);
+    return id;
+  };
+  auto pin = [&](PortRef port) {
+    for (size_t i = 0; i <= e.graph().nodes.size() && e.board_node != port.node; ++i) key(SDLK_RIGHT);
+    for (int i = 0; i < 6 && e.board_pin() != port; ++i) key(SDLK_DOWN);
+    require(e.board_pin() == port, "unreachable keyboard pin");
+    key(SDLK_RETURN);
+  };
+  auto wire = [&](NodeId a, NodeId b, int input = 0, int output = 0) {
+    if (keyboard) {
+      key(SDLK_W);
+      pin({a, Side::Out, output});
+      pin({b, Side::In, input});
+    } else
+      drag(e.screen(port(*e.graph().find(a), Side::Out, output)),
+           e.screen(port(*e.graph().find(b), Side::In, input)));
+    auto edge = e.graph().edge_into({b, Side::In, input});
+    if (!edge || edge->from != PortRef{a, Side::Out, output})
+      throw std::runtime_error("wire " + std::to_string(a) + " to " + std::to_string(b) + " " + e.notice);
+  };
+  auto check = [&](int passed) {
+    if (keyboard) key(SDLK_SPACE);
+    else
+      press("check");
+    require(e.s.current() && e.s.verdict->passed == passed && e.s.verdict->limit_errors.empty(), "bad check");
+  };
+  auto io = [&](std::string name) { return io_node(e.graph(), name); };
+  auto gate = [&](Kind k) {
+    for (auto& n : e.graph().nodes)
+      if (n.kind == k) return n.id;
+    throw std::runtime_error("missing gate");
+  };
+  auto undo = [&] { key(SDLK_Z, SDL_KMOD_GUI); };
+  auto has = [&](const std::string& name) {
+    e.setup_controls();
+    return std::any_of(e.controls.begin(), e.controls.end(), [&](const auto& c) { return c.id == name; });
+  };
+  auto socket = [&](NodeId n, int i) { return e.screen(port(*e.graph().find(n), Side::In, i)); };
+  frame("01-start");
+  require(!has("guide-compare"), "comparison before the signal arrives");
+  if (!keyboard) {
+    Graph clean = e.graph();
+    drag(e.screen(anchor(*clean.find(io("x")))), e.screen(anchor(*clean.find(io("y")))));
+    require(e.graph() == clean && !e.s.history.can_undo() && !e.notice.empty(), "stacked first terminals");
+    frame("01-recover");
+    drag(socket(io("y"), 0), e.screen(port(*clean.find(io("x")), Side::Out)));
+    require(!e.draft && !e.notice.empty() && e.graph() == clean, "reverse start");
+    press("guide-close");
+    require(!e.s.guide && has("guide-open") && !has("guide-hint"), "hide guide");
+    frame("01-closed");
+    press("guide-open");
+    press("guide-title");
+    require(!e.s.guide, "title did not fold guide");
+    press("guide-title");
+    require(e.s.guide, "reopen guide");
+    check(0);
+    drag(e.screen(port(*clean.find(io("x")), Side::Out)), e.screen(anchor(*clean.find(io("y")))));
+    require(!e.draft && e.graph().edges.size() == 1, "drop on the result field missed");
+    undo();
+    require(e.graph() == clean, "field drop cannot undo");
+    wire(io("x"), io("y"));
+  } else {
+    key(SDLK_W);
+    require(e.board_pin() == PortRef{io("x"), Side::Out, 0}, "W missed first signal");
+    key(SDLK_RETURN);
+    require(e.draft && e.board_pin() == PortRef{io("y"), Side::In, 0}, "missing first keyboard target");
+    frame("01-enter");
+    key(SDLK_RETURN);
+  }
+  frame("01-wired");
+  check(3);
+  key(SDLK_SPACE);
+  require(e.page == Page::None && e.s.puzzle.id == "1-1" && e.s.passed(), "second Space opened a dialog");
+  frame("02-signal");
+  if (keyboard) require(e.focus == "next-puzzle", "Enter should reach the next exercise");
+  else {
+    press("guide-compare");
+    require(e.s.sample == 1 && e.s.passed(), "zero example lost the result");
+    frame("02-zero");
+  }
+  press("next-puzzle");
+  require(e.s.puzzle.id == "1-2" && !e.last_check && !e.cascade, "first switch");
+  require(!has("guide-compare"), "comparison before placing minus");
+  frame("03-tray");
+  if (!keyboard) {
+    wire(io("a"), io("d"));
+    check(0);
+    frame("03-bypass");
+  }
+  auto sub = place("part-0", {520, 360}, SDLK_1, 0, 0);
+  frame("03-difference");
+  if (!keyboard) {
+    auto direct = e.graph().edge_into({io("d"), Side::In, 0})->id;
+    drag(socket(io("d"), 0), socket(sub, 1));
+    require(e.graph().edges.size() == 1 && e.graph().edge_into({sub, Side::In, 1}) &&
+                e.graph().edge_into({sub, Side::In, 1})->id == direct,
+            "lost bypass wire");
+    wire(io("b"), sub);
+    wire(sub, io("d"));
+    check(1);
+    frame("04-reversed");
+    auto crossed = e.graph();
+    auto swap = [&] {
+      pointer(SDL_EVENT_MOUSE_BUTTON_DOWN, socket(sub, 0));
+      pointer(SDL_EVENT_MOUSE_MOTION, socket(sub, 1));
+    };
+    swap();
+    frame("04-preview");
+    require(e.swap_partner({sub, Side::In, 1}) && e.graph() == crossed, "destructive swap preview");
+    key(SDLK_ESCAPE);
+    pointer(SDL_EVENT_MOUSE_BUTTON_UP, socket(sub, 1));
+    require(e.graph() == crossed && !e.draft && e.s.current(), "swap cancellation changed the circuit");
+    swap();
+    pointer(SDL_EVENT_MOUSE_BUTTON_UP, socket(sub, 1));
+    require(!e.s.current() && !e.draft && e.graph().edges.size() == 3, "swap did not invalidate the check");
+    auto corrected = e.graph();
+    undo();
+    require(e.graph() == crossed && e.s.current(), "swap must undo in one edit");
+    key(SDLK_Z, SDL_KMOD_GUI | SDL_KMOD_SHIFT);
+    require(e.graph() == corrected, "swap redo");
+  } else {
+    wire(io("a"), sub);
+    wire(io("b"), sub, 1);
+    frame("04-last-wire");
+    wire(sub, io("d"));
+  }
+  check(3);
+  require(has("guide-compare"), "lost sign comparison after success");
+  if (!keyboard) {
+    press("guide-compare");
+    require(e.s.sample == 1 && e.s.passed() && e.s.verdict->cases[1].outputs.at("d").actual == -2,
+            "sign comparison");
+    frame("04-sign");
+    press("check");
+    require(e.page == Page::None && e.s.passed(), "repeat check opened a save dialog");
+  }
+  press("next-puzzle");
+  require(e.s.puzzle.id == "2-1" && e.graph().edges.size() == 5 && !e.s.history.can_undo(), "maximum seed");
+  sub = gate(Kind::Sub);
+  auto relu = gate(Kind::Relu), add = gate(Kind::Add);
+  frame("05-positive");
+  if (!keyboard) {
+    const auto before = e.graph();
+    key(SDLK_TAB);
+    for (size_t i = 0; i < e.controls.size() && e.focus != "guide-compare"; ++i) key(SDLK_TAB);
+    require(e.focus == "guide-compare", "compare is not reachable");
+    key(SDLK_TAB);
+    require(e.focus == "guide-hint", "hint is out of tab order");
+    key(SDLK_TAB);
+    require(e.focus == "guide-close", "guide fold is out of tab order");
+    key(SDLK_RETURN);
+    require(!e.s.guide && e.focus == "guide-open", "focus lost on guide collapse");
+    frame("05-closed");
+    key(SDLK_RETURN);
+    require(e.s.guide && e.focus == "guide-close" && e.graph() == before, "focus lost on guide reopen");
+    press("guide-compare");
+    auto tr = evaluate(e.graph(), e.s.puzzle.cases.at(e.s.sample).inputs);
+    require(tr.node.at(sub) == -2 && tr.node.at(relu) == 0 && !tr.output.at("hi"),
+            "switch examples before check");
+    frame("06-compare");
+    wire(sub, add);
+    check(3);
+    frame("07-direct");
+    undo();
+    require(e.graph().edges.size() == 5, "one undo");
+  }
+  wire(relu, add);
+  check(6);
+  auto solved = e.graph();
+  if (keyboard) require(e.focus == "next-puzzle", "maximum lost keyboard progression");
+  frame("08-max");
+  press("next-puzzle");
+  require(e.s.puzzle.id == "2-2" && !e.s.checked && e.graph().edges == solved.edges &&
+              e.s.workspace("2-1", 0)->passed(),
+          "extension lost the source");
+  frame("09-extend");
+  if (!keyboard) {
+    pointer(SDL_EVENT_MOUSE_MOTION, ctrl("part-0"));
+    frame("09-hover");
+    pointer(SDL_EVENT_MOUSE_BUTTON_DOWN, ctrl("part-0"));
+    pointer(SDL_EVENT_MOUSE_MOTION, {805, 195});
+    frame("09-lift");
+    key(SDLK_ESCAPE);
+    pointer(SDL_EVENT_MOUSE_BUTTON_UP, {805, 195});
+    require(!e.armed && e.graph().operation_count() == 3, "cancel changed the parts on the bench");
+    wire(io("a"), io("lo"));
+    check(4);
+    frame("09-almost");
+    undo();
+    press("guide-hint");
+    frame("09-branch");
+    press("guide-compare");
+    require(e.s.sample == 1 && e.showing_hint && e.graph().edges == solved.edges, "lost branch exploration");
+    frame("09-branch-zero");
+    press("guide-compare");
+    press("guide-hint");
+  }
+  auto small = place("part-0", {810, 190}, SDLK_1, 6, -4);
+  wire(io("a"), small);
+  wire(relu, small, 1);
+  frame("09-last-wire");
+  wire(small, io("lo"));
+  check(6);
+  require(is_compare_swap(e.graph()), "sorter bindings");
+  frame("10-sort");
+  require(!has("next-puzzle") && (!keyboard || e.focus == "check"), "save before proceeding");
+  auto inspection = ctrl("check");
+  auto trace = ctrl("trace");
+  press("check");
+  require(e.composer && e.composer->all, "whole save");
+  require(e.composer->name == "정렬기 1", "unrecognizable default sorter");
+  e.action("save", "차곡차곡");
+  require(e.saved_sorter(true).has_value(), "stored sorter");
+  require(ctrl("check").x == inspection.x && ctrl("check").y == inspection.y &&
+              ctrl("trace").x == trace.x && ctrl("trace").y == trace.y, "drawer moved the inspection tools");
+  frame("10-stored");
+  press("next-puzzle");
+  require(e.s.puzzle.id == "3-1" && e.s.sample == 1 && e.tray_kinds().size() == 1, "xor start");
+  frame("11-reuse");
+  require(!has("guide-compare"), "comparison before using the sorter");
+  auto chip = place("reuse-chip", {345, 385}, SDLK_1, -4, 0);
+  require(e.graph().find(chip)->name == "차곡차곡", "wrong definition");
+  wire(io("x"), chip);
+  require(!has("guide-compare"), "comparison before both inputs arrived");
+  wire(io("y"), chip, 1);
+  frame("12-pair");
+  if (keyboard) {
+    // Use the autosave itself, with the output still missing. Resume in a fresh editor.
+    Editor resumed;
+    resumed.directory = dir;
+    std::string error;
+    require(read_session(dir, resumed.s, false, error) && resumed.s.puzzle.id == "3-1" &&
+                encode_selection(resumed.graph(), "") == encode_selection(e.graph(), "") &&
+                !resumed.s.history.can_undo() && !resumed.s.checked && resumed.s.sample == 1 &&
+                resumed.s.tray_sorter_id == e.s.tray_sorter_id,
+            "unfinished XOR did not survive reload");
+    e = std::move(resumed);
+    if (!shots.empty()) {
+      fs::create_directories(shots / "resume");
+      fs::copy_file(dir / "campaign.json", shots / "resume" / "campaign.json",
+                    fs::copy_options::overwrite_existing);
+    }
+  }
+  if (!keyboard) {
+    press("guide-compare");
+    require(e.s.sample == 3 && !e.s.checked, "compare before checking");
+    frame("13-equal");
+    wire(chip, io("out"), 0, 1);
+    check(3);
+    frame("13-one-output");
+    press("guide-compare");
+    require(e.s.sample == 1 && e.s.current(), "could not compare a partial XOR solution");
+    frame("13-contrast");
+    press("guide-compare");
+    press("trace");
+    click(e.screen(anchor(*e.graph().find(chip))));
+    require(e.playback && e.playback->step == 1 && e.playback->node == chip, "chip layer");
+    frame("14-probe");
+    key(SDLK_LEFT);
+    require(e.probe_formula(*e.graph().find(chip)).find("…") != std::string::npos, "future value");
+    frame("15-rewind");
+    key(SDLK_ESCAPE);
+  }
+  sub = place("part-0", {724, 385}, SDLK_2, 4, 0);
+  if (!keyboard) {
+    frame("15-reroute");
+    drag(socket(io("out"), 0), socket(sub, 1));
+    require(!e.graph().edge_into({io("out"), Side::In, 0}) && e.graph().edge_into({sub, Side::In, 1}),
+            "output wire did not move to subtraction");
+    wire(chip, sub);
+    wire(sub, io("out"));
+    check(2);
+    frame("15-reversed");
+    drag(socket(sub, 1), socket(sub, 0));
+  } else {
+    wire(chip, sub, 0, 1);
+    wire(chip, sub, 1);
+    wire(sub, io("out"));
+  }
+  check(4);
+  require(e.s.passed() && e.s.verdict->edges == 10, "xor cost");
+  frame("16-xor");
+  if (!keyboard) {
+    press("guide-hint");
+    frame("17-why");
+    auto solved_xor = e.graph();
+    press("check");
+    e.action("fold-toggle");
+    e.action("save", "다름");
+    require(e.page == Page::Name && e.graph() == solved_xor, "XOR folded despite stock restrictions");
+    e.action("fold-toggle");
+    e.action("save", "다름");
+    require(e.s.library.size() == 2 && e.s.passed(), "save without folding");
+    press("slots");
+    e.action("copy-to-B");
+    require(e.s.passed() && !e.s.history.can_undo(), "did not copy a passed slot");
+    e.action("restart");
+    e.action("confirm-restart");
+    e.arm(1, true);
+    require(e.armed && !e.place_shortfall().empty(), "finished XOR chip allowed");
+    e.cancel();
+    Graph fragment;
+    fragment = add_node(fragment, Kind::Relu, 100, 100).graph;
+    e.paste = Editor::PastePreview{fragment, {}, {}};
+    require(!e.paste_shortfall().empty(), "paste bypassed XOR stock");
+    e.cancel();
+    press("slots");
+    e.action("slot-3-1-A");
+    require(e.s.passed() && e.graph() == solved_xor && e.s.history.can_undo(), "other slot changed A");
+    auto changed = e.s;
+    changed.library[0].graph = make_board(sort2());
+    ++changed.library[0].revision;
+    auto review = review_revision(changed, {chip});
+    require(review && !review->error.empty(), "broken sorter revision accepted");
+    e.action("forget-0");
+    e.action("delete");
+    e.action("open-2-2");
+    e.action("open-3-1");
+    require(!e.saved_sorter() && e.s.passed() && e.graph() == solved_xor, "deleted definition damaged snapshot");
+  } else {
+    const auto solved_xor = e.graph();
+    key(SDLK_W);
+    pin({sub, Side::In, 0});
+    require(e.draft && e.board_pin() == PortRef{sub, Side::In, 1}, "keyboard missed second socket");
+    frame("16-swap");
+    key(SDLK_ESCAPE);
+    require(!e.draft && e.board_pin() == PortRef{sub, Side::In, 0} && e.graph() == solved_xor,
+            "cancel did not return to original socket");
+    key(SDLK_RETURN);
+    key(SDLK_RETURN);
+    require(!e.s.current() && e.graph().edge_into({sub, Side::In, 0})->from.index == 0, "keyboard swap");
+    undo();
+    require(e.s.passed() && e.graph() == solved_xor, "keyboard swap undo");
+  }
+  Session reopened;
+  std::string error;
+  require(read_session(dir, reopened, false, error) && reopened.puzzle.id == "3-1" && reopened.passed(),
+          "reload");
+  for (auto& p : campaign())
+    if (!p.next.empty()) require(reopened.completed(p.id), "lost passed board");
+}
+}  // namespace
+int main(int argc, char** argv) {
+  @autoreleasepool {
+    try {
+      fs::path root = fs::temp_directory_path() / NSUUID.UUID.UUIDString.UTF8String;
+      fs::path shots = argc == 3 && std::string(argv[1]) == "--shots" ? argv[2] : "";
+      if (!shots.empty()) fs::create_directories(shots);
+      require(SDL_Init(SDL_INIT_EVENTS) && TTF_Init(), "SDL init");
+      slots(root);
+      reroute_subtraction();
+      journey(root / "mouse", shots, false);
+      journey(root / "keys", shots, true);
+      require(
+          !SDL_WasInit(SDL_INIT_VIDEO) && !NSApp.windows.count && !NSRunningApplication.currentApplication.active,
+          "unwanted UI");
+      TTF_Quit();
+      SDL_Quit();
+      fs::remove_all(root);
+      return 0;
+    } catch (const std::exception& e) {
+      std::cerr << e.what() << '\n';
+      return 1;
+    }
+  }
+}

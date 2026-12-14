@@ -1,0 +1,72 @@
+{
+  "date": "2026-11-26",
+  "label": "실측(MacBook Pro / Apple M3 Pro / macOS 27.2)",
+  "artifact": "desktop browser UI prototype",
+  "nativeGameTest": false,
+  "mobileInScope": false,
+  "designVersion": "ver0.1",
+  "reviewStatus": "approved by user",
+  "sourceSha256": "378d46bede42e006130defc6353a22f0f8196bf232bf1dba0dfe6d98da3ee945",
+  "regression": [
+    "smoke.js",
+    "dock-smoke.js",
+    "wire-smoke.js"
+  ],
+  "checks": {
+    "header": [
+      "capture",
+      "fullscreen",
+      "settings"
+    ],
+    "settings": "full-surface overlay; three categories in one column; Arrow keys/Enter; button toggles, volume, persistence, Esc/back",
+    "theme": "paper and ink; translucent settings overlay and newly designed floating dock",
+    "delete": "small neutral circle above each selected block's actual upper-right body corner; red on hover/focus; undo restores operation and connections; no wire delete button",
+    "toolbarAlignment": "three global actions align with the header's 28 px right inset",
+    "wireRouting": "free angle by default; Shift constrains each authored segment to x/y; blank-canvas clicks add draft waypoints; drag and native double-click edit completed wires",
+    "wireEditing": "Shift drags a waypoint on one axis; Delete/Alt click remove the selected wire or just the selected waypoint; Backspace removes the last draft point; Escape/right click cancel; aborted replug keeps the original edge",
+    "wireGeometryIndependence": "waypoint edits, undo/redo and reload preserve 6 of 6 verdict and flattened wire cost 9",
+    "wireInteractionFixes": "decorative draft path does not intercept input ports; pointer ownership uses the original event path; pressed wire remains in DOM through native click/double-click dispatch",
+    "baseline": "empty → 5 operations / 10 wires / 4 of 6 → repair → 4 operations / 9 wires / 6 of 6",
+    "constants": "neuron 4 of 4; signed decimals, partial input, Escape and undo",
+    "dock": "expand/collapse; drag a saved circuit as a placed component; rename; delete/cancel; no library modal",
+    "composite": "two separately connected outputs; 6 of 6; primitive inventory and flattened wire cost 9 retained",
+    "nestedComposite": "re-save and drag a composite-containing circuit; 6 of 6 and wire cost 9",
+    "definitionOwnership": "deleting saved definition leaves already placed circuit functional",
+    "capture": "PNG generated and downloaded in standalone preview, 2816 × 1280; selection controls excluded",
+    "fullscreen": "actual DOM fullscreen entry/exit in standalone preview; controls remain visible after return",
+    "desktop": "1440 × 900 and 1100 × 720; full-surface settings fit; no mobile work",
+    "console": {
+      "errors": 0,
+      "warnings": 0
+    },
+    "syntax": "all inline scripts parsed by Node new Function",
+    "reluGeometry": "shared M0 0 H64 L128 -64; identical geometry and 12-unit end trim"
+  },
+  "standaloneExport": {
+    "sandbox": "allow-scripts allow-downloads",
+    "allow": "fullscreen",
+    "note": "Renderer default iframe attributes amended only in index.html; embedded host permissions are controlled by the host."
+  },
+  "referenceReview": {
+    "source": "https://www.minecraft.net/en-us/article/minecraft-controls",
+    "observed": "options navigation and restore defaults described in official documentation",
+    "design": "Three stacked categories and visual transparency follow the user request, not a claim of exact Minecraft menu fidelity."
+  },
+  "limits": [
+    "No native SDL/Metal integration or performance claim",
+    "No OS IME verification",
+    "No user playtest or Steam integration",
+    "Browser prototype currently covers two puzzles"
+  ],
+  "approval": {
+    "date": "2026-11-26",
+    "basis": "User explicitly approved the current UI as ver0.1 and requested implementation documentation",
+    "nextStage": "Add and validate diverse UX elements on the approved baseline"
+  },
+  "documentationFreeze": {
+    "date": "2026-11-26",
+    "sourceUnchangedSinceValidation": true,
+    "nativeImplementationComplete": false,
+    "note": "Approval and documentation only; no new native build, browser rerun, or user playtest claimed."
+  }
+}

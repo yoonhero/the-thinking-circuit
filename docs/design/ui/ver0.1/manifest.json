@@ -1,0 +1,131 @@
+{
+  "designVersion": "ver0.1",
+  "approvedOn": "2026-11-26",
+  "timezone": "Asia/Seoul",
+  "status": "user-approved",
+  "sourceSha256": "378d46bede42e006130defc6353a22f0f8196bf232bf1dba0dfe6d98da3ee945",
+  "nativeImplementationComplete": false,
+  "policy": "Preserve this directory; make subsequent UX changes in the working copy.",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 32068,
+      "sha256": "f133519e962c92be7e69ad97aaa34dfb5f76c27331011a16cb2b8478a25d0483",
+      "source": "new implementation specification"
+    },
+    {
+      "path": "index.html",
+      "bytes": 183518,
+      "sha256": "f51948169b6b68df4f22fca172fe3c5202d6fe2ec55c097acc0f85de594b0cc4",
+      "source": "docs/design/ui/index.html"
+    },
+    {
+      "path": "preview.html",
+      "bytes": 81310,
+      "sha256": "378d46bede42e006130defc6353a22f0f8196bf232bf1dba0dfe6d98da3ee945",
+      "source": "docs/design/ui/preview.html"
+    },
+    {
+      "path": "references/arithmetic.png",
+      "bytes": 1337372,
+      "sha256": "f833b8b0fd2bc8382b10650aa6ba99ebd123482bcf7b1250ca7a9ee56b136400",
+      "source": "docs/design/gate-redesign/arithmetic.png"
+    },
+    {
+      "path": "references/nonlinear-flow.png",
+      "bytes": 1316453,
+      "sha256": "ef69acab89cd3b551501c1f969da0ae229a94c26edcc857582166ead717afefa",
+      "source": "docs/design/gate-redesign/nonlinear-flow.png"
+    },
+    {
+      "path": "references/relu-geometry.svg",
+      "bytes": 2308,
+      "sha256": "a174d89fad079b9f4747990c7f1adf853f783dcca2c5300548cd05f9c1aadf45",
+      "source": "docs/design/gate-redesign/relu-geometry.svg"
+    },
+    {
+      "path": "screenshots/block-close-hover.png",
+      "bytes": 27877,
+      "sha256": "785a4db7a37ef02d5c5c20b7f125693cc137b2caf31f10f5ba0460e7d2f438cb",
+      "source": "output/playwright/close-hover.png"
+    },
+    {
+      "path": "screenshots/block-close.png",
+      "bytes": 27886,
+      "sha256": "7101e80d792d6f18f39f873ba112909616a0e436d4d54769d3191fe8a36af3ef",
+      "source": "output/playwright/close-subtraction.png"
+    },
+    {
+      "path": "screenshots/constants.png",
+      "bytes": 28652,
+      "sha256": "b3b21491d89a50ddcca887c639d70e07ec010b3483e13dcb8c25c3012e5df651",
+      "source": "output/playwright/direct-constants.png"
+    },
+    {
+      "path": "screenshots/controls.png",
+      "bytes": 62617,
+      "sha256": "8588f61db5745ed9043f9471903e128918c5694d9d34714a519b1bc32be9a374",
+      "source": "docs/design/ui/wire-controls.png"
+    },
+    {
+      "path": "screenshots/dock.png",
+      "bytes": 36910,
+      "sha256": "78625f553703193d4a4124652d37fc3bff368084188b306d1a9276a2bb80c422",
+      "source": "output/playwright/dock-expanded.png"
+    },
+    {
+      "path": "screenshots/empty-dock.png",
+      "bytes": 29218,
+      "sha256": "68d2f518db3ecf55b18d102f7942cdd066962236cb3ac5df252010d8554bb5f7",
+      "source": "output/playwright/empty-circuit-dock.png"
+    },
+    {
+      "path": "screenshots/naming.png",
+      "bytes": 92522,
+      "sha256": "a748f621512d44eb2c101f16d77f2f19b2dc8ad8db32f01e7d06b22e337bf33d",
+      "source": "output/playwright/direct-naming.png"
+    },
+    {
+      "path": "screenshots/settings.png",
+      "bytes": 54511,
+      "sha256": "31fcc564bbcb209b3c95650ce9f74ecd1c9ca2b735c6007206746fdba1f51713",
+      "source": "output/playwright/dock-settings.png"
+    },
+    {
+      "path": "screenshots/wire-routing.png",
+      "bytes": 35997,
+      "sha256": "d1126565a9e50104b89034bbe19258db1c9f896c6d248e10bb5c8331803b66af",
+      "source": "docs/design/ui/wire-routing.png"
+    },
+    {
+      "path": "screenshots/workbench.png",
+      "bytes": 37995,
+      "sha256": "011a6658d0df18e477878968aa4a5db026252414bf7c798cf8b195145447e687",
+      "source": "output/playwright/direct-pass.png"
+    },
+    {
+      "path": "tests/dock-smoke.js",
+      "bytes": 8053,
+      "sha256": "a6ce71de18306f149b6524edc030a0145d56d9527d4ee72208381e5a081b3ae5",
+      "source": "docs/design/ui/dock-smoke.js"
+    },
+    {
+      "path": "tests/smoke.js",
+      "bytes": 9668,
+      "sha256": "e084f7b0f34e596467b49b501cefd69fb6578af3d39a94bfb11512928915bbec",
+      "source": "docs/design/ui/smoke.js"
+    },
+    {
+      "path": "tests/wire-smoke.js",
+      "bytes": 9684,
+      "sha256": "5764dd154d48cf46602af7c7e7caf9c7f43d82676aad723d026c9395c0fd7add",
+      "source": "docs/design/ui/wire-smoke.js"
+    },
+    {
+      "path": "validation.json",
+      "bytes": 4182,
+      "sha256": "93f520064b55bb8d8e56702e46304984786ff98bb8eda5ebb6a782c337569f81",
+      "source": "docs/design/ui/validation.json"
+    }
+  ]
+}

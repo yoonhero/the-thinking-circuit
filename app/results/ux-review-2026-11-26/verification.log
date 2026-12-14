@@ -1,0 +1,40 @@
+NN Complete native macOS UX audit / 2026-11-26 KST
+M3 Pro / macOS 27.2 / native window 1440x900 pt / 120 Hz
+74c5f05b01bb5606446bc613a84df6216f960d0a3ac5882b20d1d578e0a05028
+Test project /Users/ysh/Documents/ChatGPT/nn-complete/app/build
+    Start 1: gates_test
+1/5 Test #1: gates_test .......................   Passed    0.00 sec
+    Start 2: editor_test
+2/5 Test #2: editor_test ......................   Passed    0.01 sec
+    Start 3: gate_art_test
+3/5 Test #3: gate_art_test ....................   Passed    0.24 sec
+    Start 4: graph_test
+4/5 Test #4: graph_test .......................   Passed    0.00 sec
+    Start 5: judge_test
+5/5 Test #5: judge_test .......................   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =   0.25 sec
+bounds 152 122 1440 932
+mouse selects case 2 / Space 2 False
+bounds 152 122 1440 932
+disk failure kept draft {'AXRole': 'AXTextField', 'AXValue': 'Retry draft', 'AXSelectedText': ''} and file True
+retry 1 Retry draft
+bounds 152 122 1440 932
+saved circuit returned from disk, four external wires, checked 4
+bounds 152 122 1440 932
+after Cmd G, focus {'AXRole': 'AXWindow'} library 1
+bounds 152 122 1440 932
+shift moved [5, 6] undo restored True edges True camera [0.0, 0.0, 1.35]
+bounds 152 122 1440 932
+all moved [5, 6, 7, 8] undo restored True edges True camera [0.0, 0.0, 1.35]
+pointer 0 motion events 2044, duration 20.00
+ 
+samples 2006 latency p50/p95 [28.2865415 32.534677 ] interval p50/p95 [8.333291 8.333583]
+Name saved: UX-audit / camera zoom before 1.35, after 1.15 / reopened
+[check] passed=4/6 first_cx=5 edges=10 parts=5
+[check] passed=6/6 first_cx=0 edges=9 parts=4
+[check] passed=6/6 first_cx=0 edges=9 parts=4
+[check] passed=4/6 first_cx=5 edges=10 parts=5
+Exported PNG 2880 x 1624 / identical to game-generated PNG: True

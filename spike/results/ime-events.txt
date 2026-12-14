@@ -1,0 +1,38 @@
+갑 입력
+[load] ""
+[key] D composing=0
+[commit] "ㅇ"
+[edit] "ㅏ" start=1 len=0
+[edit] "ㅏ" start=1 len=0
+[edit] "" start=0 len=0
+[commit] "ㅏ"
+[edit] "" start=0 len=0
+[edit] "ㄱ" start=1 len=0
+[edit] "가" start=1 len=0
+[edit] "갑" start=1 len=0
+
+Backspace
+[edit] "가" start=1 len=0
+
+겹받침 닭 입력
+[edit] "갇" start=1 len=0
+[edit] "가" start=1 len=0
+[edit] "" start=0 len=0
+[commit] "가"
+[edit] "" start=0 len=0
+[edit] "다" start=1 len=0
+[edit] "달" start=1 len=0
+[edit] "닭" start=1 len=0
+
+첫 Enter
+[edit] "닭" start=1 len=0
+[edit] "" start=0 len=0
+[commit] "닭"
+[edit] "" start=0 len=0
+
+두 번째 Enter
+[key] Return composing=0
+[save] "ㅇㅏ가닭"
+
+다시 열기
+[load] "ㅇㅏ가닭"

@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NN Complete · 첫 신호부터 내 정렬기까지</title>
+<style>
+:root{--paper:#f9faf5;--ink:#17191b;--muted:#5d665f;--line:#cdd2c8;--green:#006b58;--red:#b43820;--wash:#e4f1e8}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:0 4vw 30px;max-width:1300px;background:var(--paper);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+header,nav,.row,footer,.actions,.cases,#tray,#save{display:flex;align-items:center;gap:10px}
+header,.row,footer{justify-content:space-between}
+header{min-height:74px;border-bottom:1px solid var(--line)}
+header strong{font-size:18px;letter-spacing:-.6px}
+mark{font-size:12px;letter-spacing:.02em;margin-left:9px;padding:3px 7px;color:var(--muted);border:1px solid var(--line);border-radius:4px;background:transparent;vertical-align:2px}
+button,input{font:inherit;color:inherit;border-radius:8px;border:1px solid var(--line);background:var(--paper);padding:8px 14px}
+button{cursor:pointer;font-size:15px;font-weight:550;white-space:nowrap;touch-action:none}
+button:disabled{opacity:.45;cursor:default}
+button:enabled:hover{border-color:var(--green);color:var(--green);background:var(--wash)}
+button:enabled:active{transform:translateY(1px)}
+button:focus-visible,input:focus-visible{outline:3px solid #4188bb;outline-offset:3px}
+nav{gap:4px}
+nav button{font-size:14px;border:none;color:var(--muted);padding:9px 11px}
+nav b{font:13px Menlo,monospace;margin-right:7px;color:var(--green)}
+nav [aria-current=step],button[aria-pressed=true]{color:var(--green);background:var(--wash);font-weight:650}
+h1{font-size:clamp(24px,2.25vw,32px);letter-spacing:-.04em;margin:0;line-height:1.3}
+main{margin-top:clamp(24px,5vh,66px)}
+#guide{margin:9px 0 0;color:var(--muted);min-height:27px}
+#guide.good{color:var(--green);font-weight:600}
+#guide.bad{color:var(--red)}
+#board{margin:24px 0 18px;position:relative;padding:6px 0;border-block:1px solid var(--line);background:radial-gradient(circle,#ced5c8 1px,transparent 1.2px) center / 20px 20px}
+svg{display:block;width:100%;overflow:visible;touch-action:none;user-select:none;-webkit-user-select:none}
+svg text{font:500 22px Menlo,monospace;fill:var(--ink);text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--paper);stroke-width:6px;stroke-linejoin:round;pointer-events:none}
+svg .note,svg .name{font:15px -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;fill:var(--muted)}
+svg .name{fill:white;stroke:none;font-weight:600}
+svg .em{fill:var(--green);font-weight:650}
+svg .bad{fill:var(--red)}
+svg image{pointer-events:none}
+.pin,.readout{cursor:pointer;outline:none}
+.pin .halo{stroke:transparent;stroke-width:2;fill:transparent}
+.pin.hot .halo,.pin:hover .halo,.pin:focus-visible .halo,.pin.near .halo{stroke:var(--green);fill:#d7ece0a8}
+.pin.near .halo{stroke-width:4}
+.readout:focus-visible rect,.readout:hover rect{stroke:var(--green);stroke-dasharray:4 5;stroke-width:2}
+.edge{fill:none;stroke:#44463f;stroke-width:4;stroke-linejoin:round;stroke-linecap:round}
+.cut{fill:none;stroke:transparent;stroke-width:18;cursor:pointer}
+.cable:has(.cut:hover) .edge{stroke:var(--red)}
+#draft{pointer-events:none;stroke:var(--green);stroke-width:3;stroke-linecap:round;stroke-dasharray:6 7}
+#draft:not([x1]){display:none}
+#tray{position:absolute;bottom:11px;left:12px}
+#tray button{border-color:#83877e;background:var(--paper);box-shadow:0 3px 0 #d7dacd;cursor:grab;padding:7px 15px}
+#tray b{font:700 18px Menlo,monospace;margin-right:9px;vertical-align:-1px}
+#ghost{position:fixed;pointer-events:none;padding:7px 16px;background:var(--ink);border-radius:7px;color:white;box-shadow:0 9px 16px #16191028;z-index:2}
+.cases{gap:6px;flex-wrap:wrap}
+.cases button{font:15px Menlo,monospace;min-height:42px;min-width:52px;padding:8px 11px;position:relative}
+.cases button[aria-pressed=true]{border-color:var(--green);background:var(--wash);box-shadow:inset 0 0 0 .6px var(--green);color:var(--green)}
+.cases button.wrong[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 .6px var(--red);background:#fff2ec;color:var(--red)}
+.cases span{color:var(--muted);font-size:14px;margin-right:6px}
+.cases .wrong{color:var(--red)}
+.cases .right{color:var(--green)}
+#score{font-size:15px;font-variant-numeric:tabular-nums;font-weight:600;color:var(--green)}
+#score.bad{color:var(--red)}
+#primary{background:var(--ink);border-color:var(--ink);color:white;font-size:16px;padding:11px 18px;min-width:135px}
+#primary:enabled:hover,#primary.next{background:var(--green);border-color:var(--green);color:white}
+kbd{font:12px Menlo,monospace;opacity:.75;border:1px solid #aaa;border-radius:4px;padding:2px 4px;margin-left:8px}
+#save input{width:155px}
+#save label{font-size:14px}
+small{color:var(--muted);font-size:13px}
+aside{margin-top:24px;min-height:24px}
+[hidden]{display:none!important}
+@keyframes arrive{0%{transform:scale(.8)}55%{transform:scale(1.13)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:no-preference){.fresh{animation:arrive .27s ease-out;transform-box:fill-box;transform-origin:center}}
+@media(max-width:1200px){footer{flex-wrap:wrap;gap:12px}.cases button{padding-inline:8px}.cases{gap:4px}}
+@media(max-width:1040px){header{flex-wrap:wrap;gap:12px;padding:8px 0}body{padding-inline:3vw}nav button{padding-inline:6px}#tray{bottom:5px}#tray button{padding:5px 10px}}
+@media(max-height:760px){header{min-height:58px}main{margin-top:23px}#board{margin-top:12px}aside{margin-top:14px}svg{max-height:52vh}}
+@media(max-height:700px){main{margin-top:14px}#guide{margin-top:5px}#board{margin:8px 0 12px}aside{margin-top:8px}body{padding-bottom:12px}}
+</style>
+<header>
+  <div><strong>NN Complete</strong><mark>튜토리얼 시안</mark></div>
+  <nav aria-label="문제 선택"></nav>
+</header>
+<main>
+  <div class="row">
+    <h1></h1>
+    <div class="actions">
+      <button id="undo" title="⌘Z">↶ 실행 취소</button>
+      <button id="hint" aria-pressed="false">힌트</button>
+    </div>
+  </div>
+  <p id="guide" aria-live="polite"></p>
+  <section id="board" aria-label="회로 작업대">
+    <svg viewBox="0 0 1060 378" aria-label="작은 원과 네모를 잇는 회로" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="tray" aria-label="조각"></div>
+  </section>
+  <div id="ghost" hidden></div>
+  <footer>
+    <div class="cases" role="group" aria-label="입력 바꾸기"></div>
+    <div class="actions">
+      <span id="score" role="status"></span>
+      <div id="save" hidden><label for="name">회로 이름</label><input id="name" maxlength="10" value="나의 정렬기"></div>
+      <button id="primary"></button>
+    </div>
+  </footer>
+  <aside><small id="keys"></small></aside>
+</main>
+<script>
+'use strict';
+// 이 시안은 조작 순서와 문제별 발견을 검토한다. 부품의 위치는 고정하고 확정한 배선만 계산한다.
+const $ = selector => document.querySelector(selector)
+const svg = $('svg')
+// 오프라인 검토용으로 app/build/art 에서 가져온 원화.
+const art = {
+  "sub": `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-104 -80 208 160" width="208" height="160">
+  <path d="M-62 -16 H-47 V-8 H-40 M-62 16 H-47 V8 H-40 M40 0 H62" fill="none" stroke="#141519" stroke-width="4"/>
+  <defs>
+    <path id="body" d="M-39 -10.8 H39 Q44 -10.8 44 -5.8 V5.8 Q44 10.8 39 10.8 H-39 Q-44 10.8 -44 5.8 V-5.8 Q-44 -10.8 -39 -10.8Z"/>
+    <clipPath id="inside"><use xlink:href="#body"/></clipPath>
+  </defs>
+  <use xlink:href="#body" fill="#141519"/>
+  <g clip-path="url(#inside)" fill="none" stroke-linejoin="round">
+    <use xlink:href="#body" stroke="#54565c" stroke-width="4.5"/>
+    <use xlink:href="#body" stroke="#141519" stroke-width="2.8"/>
+  </g>
+  <path d="M-38 -4 V4 M-35.4 -4 V4 M35.4 -4 V4 M38 -4 V4" fill="none" stroke="#e9e9e2" stroke-width=".9"/>
+</svg>`,
+  "add": `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-104 -80 208 160" width="208" height="160">
+  <path d="M-62 -16 H-44 V-8 H-38 M-62 16 H-44 V8 H-38 M38 0 H62" fill="none" stroke="#141519" stroke-width="4"/>
+  <defs>
+    <path id="body" d="M-8.5 -43 H8.5 Q13 -43 13 -38.5 V-15 Q13 -12 16 -12 H35.8 Q41 -12 41 -6.8 V7.3 Q41 12.7 35.8 12.7 H16 Q13 12.7 13 16 V36 Q13 41 8.5 41 H-8.5 Q-13 41 -13 36 V16 Q-13 12.7 -16 12.7 H-36 Q-41 12.7 -41 7.3 V-6.8 Q-41 -12 -36 -12 H-16 Q-13 -12 -13 -15 V-38.5 Q-13 -43 -8.5 -43 Z"/>
+    <clipPath id="inside"><use xlink:href="#body"/></clipPath>
+  </defs>
+  <use xlink:href="#body" fill="#141519"/>
+  <g clip-path="url(#inside)" fill="none" stroke-linejoin="round">
+    <use xlink:href="#body" stroke="#54565c" stroke-width="4.5"/>
+    <use xlink:href="#body" stroke="#141519" stroke-width="2.8"/>
+  </g>
+  <path d="M-4.3 -36.3 H4.3 M-4.3 -33.6 H4.3 M-35 -4.2 V4.2 M-32.3 -4.2 V4.2 M32.3 -4.2 V4.2 M35 -4.2 V4.2 M-4.3 31.6 H4.3 M-4.3 34.3 H4.3" fill="none" stroke="#e9e9e2" stroke-width=".9"/>
+</svg>`,
+  "chip": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-104 -80 208 160" width="208" height="160">
+<path d="" fill="none" stroke="#141519" stroke-width="3.6"/>
+<path d="M-82 -38 H68 L82 -24 V38 H-82Z" fill="#141519"/><path d="M-77 -33 H65 L77 -21 V33 H-77Z" fill="none" stroke="#54565c"/>
+<path d="" fill="none" stroke="#e9e9e2" stroke-width="1"/>
+
+</svg>`,
+  "pin-in": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-7 -7 14 14" width="14" height="14">
+  <rect x="-5.5" y="-5.5" width="11" height="11" rx="1.6" fill="#141519"/>
+  <rect x="-3.3" y="-3.3" width="6.6" height="6.6" rx=".55" fill="#f7f7f3"/>
+  <rect x="-1.7" y="-1.7" width="3.4" height="3.4" fill="#141519"/>
+</svg>`,
+  "pin-out": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-7 -7 14 14" width="14" height="14">
+  <circle r="5.5" fill="#141519"/>
+  <circle r="3.6" fill="#f7f7f3"/>
+  <circle r="2" fill="#141519"/>
+  <circle r=".8" fill="#f7f7f3"/>
+</svg>`,
+  "relu": `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-104 -80 208 160" width="208" height="160">
+  <defs><path id="axis" d="M0 0 H64 L128 -64" fill="none"/></defs>
+
+  <g transform="translate(-36.8 0) scale(.504)" stroke-linejoin="round" stroke-linecap="butt">
+    <path d="M-50 0 H0 M128 -64 H168 V0 H196" fill="none" stroke="#141519" stroke-width="6"/>
+    <use xlink:href="#axis" stroke="#141519" stroke-width="48"/>
+    <use xlink:href="#axis" stroke="#54565c" stroke-width="44"/>
+    <use xlink:href="#axis" stroke="#141519" stroke-width="42"/>
+    <path d="M4 -6 V6 M8 -6 V6 M120.928932 -65.414214 L129.414214 -56.928932 M118.100505 -62.585786 L126.585786 -54.100505" fill="none" stroke="#e9e9e2" stroke-width="1.1"/>
+    <use xlink:href="#axis" opacity="0" stroke="#f7f7f3" stroke-width="2" stroke-dasharray="130.509667991878 24" stroke-dashoffset="-12"/>
+  </g>
+</svg>`,
+  "relu-on": `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-104 -80 208 160" width="208" height="160">
+  <defs><path id="axis" d="M0 0 H64 L128 -64" fill="none"/></defs>
+
+  <g transform="translate(-36.8 0) scale(.504)" stroke-linejoin="round" stroke-linecap="butt">
+    <path d="M-50 0 H0 M128 -64 H168 V0 H196" fill="none" stroke="#141519" stroke-width="6"/>
+    <use xlink:href="#axis" stroke="#141519" stroke-width="48"/>
+    <use xlink:href="#axis" stroke="#54565c" stroke-width="44"/>
+    <use xlink:href="#axis" stroke="#141519" stroke-width="42"/>
+    <path d="M4 -6 V6 M8 -6 V6 M120.928932 -65.414214 L129.414214 -56.928932 M118.100505 -62.585786 L126.585786 -54.100505" fill="none" stroke="#e9e9e2" stroke-width="1.1"/>
+    <use xlink:href="#axis" opacity="1" stroke="#f7f7f3" stroke-width="2" stroke-dasharray="130.509667991878 24" stroke-dashoffset="-12"/>
+  </g>
+</svg>`
+}
+for(const k in art)art[k]="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(art[k])
+const labels = ['첫 신호','두 수의 차이','큰 값만','두 수 정렬','서로 다르면 1']
+const goals = ['왼쪽 수를 그대로 보내세요.','위의 수에서 아래 수를 빼세요.','둘 중 큰 수를 보내세요.','작은 수는 위로, 큰 수는 아래로 보내세요.','두 수가 다를 때만 1을 보내세요.']
+const pairs = [[3,1],[1,3],[2,2],[-1,4],[-3,-1],[0.5,-2]]
+const examples = [[[3],[0],[-2]],pairs.slice(0,3),pairs,pairs,[[0,0],[0,1],[1,0],[1,1]]]
+const target = [
+  a=>[a], (a,b)=>[a-b], (a,b)=>[Math.max(a,b)], (a,b)=>[Math.min(a,b),Math.max(a,b)], (a,b)=>[a^b]
+]
+const initial = {top:'a',bottom:'b',bend:'diff',base:'b',high:'sum'}
+const boards = []
+let level, state, selection='', drag, notice='', hint=false, read='', saved, ports
+const fmt = n => n==null ? '—' : String(n).replace('-','−')
+const safe = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const name = () => (state.chip||saved)?.name || ''
+function enter(n){
+  if(n===4&&!saved)return
+  level=n
+  const links = n===2 ? {...initial} : n===3 ? {...(boards[2]?.pass ? boards[2].links : {...initial,extra:'rect'})} : {}
+  state = boards[n] ??= {links, parts:[], history:[], sample:n===4?1:0, checked:false,pass:false}
+  clearTools()
+  render()
+}
+function clearTools(){
+  drag=null
+  selection=read=notice=''
+  hint=false
+  $('#ghost').hidden=true
+}
+function edit(links,parts=state.parts,chip=state.chip){
+  state.history.push({links:state.links,parts:state.parts,chip:state.chip,checked:state.checked,pass:state.pass})
+  Object.assign(state,{links,parts,chip,checked:false,pass:false})
+  clearTools()
+  render(true)
+}
+function undo(){
+  if(!state.history.length)return
+  Object.assign(state,state.history.pop())
+  clearTools()
+  render()
+}
+// 고정 장면의 가능한 배선은 왼쪽에서 오른쪽 순서다. 보관한 회로도 실제로 만든 연결로 계산한다.
+function values(n,w,[a,b]){
+  const v={a,b}
+  const at = key => v[w[key]]
+  const binary = (u,t,op) => at(u)==null||at(t)==null ? undefined : op(at(u),at(t))
+  v.diff=binary('top','bottom',(x,y)=>x-y)
+  v.rect=at('bend')==null ? undefined : Math.max(0,at('bend'))
+  v.sum=binary('extra','base',(x,y)=>x+y)
+  v.small=binary('from','take',(x,y)=>x-y)
+  if(n===4 && at('x')!=null && at('y')!=null){
+    const pair=values(3,state.chip.links,[at('x'),at('y')])
+    v.lo=pair.out[0]
+    v.hi=pair.out[1]
+  }
+  v.delta=binary('first','second',(x,y)=>x-y)
+  v.out=n===3?[at('low'),at('high')]:[at(n===2?'high':'end')]
+  return v
+}
+function result(i){
+  const args=examples[level][i], v=values(level,state.links,args)
+  const goal=target[level](...args)
+  const matches=v.out.every((x,j)=>x===goal[j])
+  return {args,v,goal,matches}
+}
+const cases = () => examples[level].map((_,i)=>result(i))
+function checkAll(){
+  clearTools()
+  const miss=cases().findIndex(c=>!c.matches)
+  state.checked=true
+  state.pass=miss<0
+  if(miss>=0)state.sample=miss
+  render(true)
+}
+
+// 작업대의 원화, 단자 간격과 입력 순서를 그대로 쓴다.
+function text(x,y,s,c=''){
+  return `<text x="${x}" y="${y}" class="${c}">${safe(s)}</text>`
+}
+function glyph(key,x,y,width,height=width){
+  return `<image href="${art[key]}" x="${x-width/2}" y="${y-height/2}" width="${width}" height="${height}"/>`
+}
+function layout({v,goal},fresh){
+  let paper='', pins='', lines=''
+  ports={}
+  const w=state.links
+  function pin(id,x,y,out,label,hot=false){
+    ports[id]={x,y,out,label}
+    const active = selection ? id===selection || (!out&&!w[id]&&ports[selection]&&ports[selection].x<x) : hot
+    pins+=`<g role="button" tabindex="0" aria-label="${label}" data-pin="${id}" transform="translate(${x} ${y})" class="pin${active?' hot':''}">
+        ${out?'<circle r="18" class="halo"/>':'<rect x="-17" y="-17" width="34" height="34" rx="5" class="halo"/>'}${glyph(out?'pin-out':'pin-in',0,0,22)}</g>`
+  }
+  function source(k,x,y){
+    paper+=`<path d="M${x+25} ${y}h20" stroke="#151619" stroke-width="3"/>
+      <circle cx="${x}" cy="${y}" r="26" stroke="#161719" stroke-width="1.7" fill="#f8f9f5"/>
+      <circle cx="${x}" cy="${y}" r="23" stroke="#161719" fill="none"/>`
+    paper+=text(x,y,fmt(v[k]))+text(x,y-43,level===0?'입력':k==='a'?'위':'아래','note')
+    pin(k,x+45,y,true,k==='a'?'첫 번째 수 출력':'두 번째 수 출력',!level&&!w.end)
+  }
+  function sink(key,x,y,label,i){
+    const actual=v.out[i], wrong=state.checked && actual!=null && actual!==goal[i]
+    const color=wrong?'#b43820':state.pass?'#006b58':'#17191b'
+    paper+=`<path d="M${x-45} ${y}h17m6 -23h-6v46h6m44 0h6v-46h-6" stroke="${color}" stroke-width="2" fill="none"/>`
+    paper+=text(x,y-44,label,'note')+text(x,y,fmt(actual),(wrong?'bad':state.pass?'em':'')+(fresh?' fresh':''))
+    if(actual!==goal[i])paper+=text(x,y+42,'목표 '+fmt(goal[i]),'note')
+    pin(key,x-45,y,false,label==='출력'?'결과를 받을 네모':label+' 입력',!level&&!w.end)
+  }
+  function binary(kind,id,x,y,upper,lower,title){
+    paper+=glyph(kind,x,y,291.2,224)
+    pin(upper,x-86.8,y-22.4,false,title+' 위 입력',upper==='extra'&&level===2&&!w.extra)
+    pin(lower,x-86.8,y+22.4,false,title+' 아래 입력')
+    pin(id,x+86.8,y,true,title+' 출력')
+    if(level===1)paper+=text(x,y-47,'위 − 아래','note')
+  }
+  const has = k=>state.parts.includes(k)
+  if(level===0){
+    source('a',246,185)
+    sink('end',814,185,'출력',0)
+    if(!w.end)paper+=text(291,232,selection?'':'여기서 시작','note em')
+  }else{
+    source('a',70,level===1?98:72)
+    source('b',70,level===1?270:291)
+    if(level===1 && has('sub'))binary('sub','diff',530,184,'top','bottom','빼기')
+    if(level===2||level===3){
+      binary('sub','diff',286,194,'top','bottom','빼기')
+      paper+=glyph(v.rect>0?'relu-on':'relu',525,157,291.2,224)
+      pin('bend',438.2,157,false,'ReLU 입력')
+      pin('rect',611.8,157,true,'ReLU 출력')
+      binary('add','sum',800,252,'extra','base','더하기')
+      if(level===2||hint||read==='relu'){
+        paper+=text(371,158,fmt(v.diff),'em')+text(613,121,fmt(v.rect),'em')
+      }
+      paper+=`<g class="readout" role="button" aria-label="꺾인 조각 살펴보기" tabindex="0" data-read="relu"><rect x="460" y="92" width="130" height="85" rx="10" fill="transparent"/></g>`
+      if(level===2&&!w.extra)paper+=text(800,146,fmt(v.b)+' + □ = '+fmt(goal[0]),'note')
+      if(level===3){
+        if(has('sub'))binary('sub','small',800,73,'from','take','두 번째 빼기')
+        sink('low',990,73,'작은 수',0)
+      }
+      sink('high',990,252,'큰 수',level===3?1:0)
+    }else{
+      if(level===4 && has('chip')){
+        paper+=`<path d="M272 166h22m-22 36h22m150 0h24m-24 -36h24" stroke="#141519" stroke-width="4"/>`
+        paper+=glyph('chip',370,184,208,160)+text(370,184,name(),'name')
+        paper+=`<g class="readout" role="button" aria-label="보관한 회로 살펴보기" tabindex="0" data-read="chip"><rect x="286" y="144" width="168" height="80" rx="7" fill="transparent"/></g>`
+        pin('x',272,166,false,'정렬기 위 입력')
+        pin('y',272,202,false,'정렬기 아래 입력')
+        pin('lo',468,166,true,'작은 값 출력')
+        pin('hi',468,202,true,'큰 값 출력')
+        paper+=text(468,126,'작은 값  '+fmt(v.lo),'note em')+text(468,242,'큰 값  '+fmt(v.hi),'note em')
+      }
+      if(level===4&&has('sub'))binary('sub','delta',710,184,'first','second','빼기')
+      sink('end',990,184,'출력',0)
+    }
+  }
+  const used=new Set()
+  for(const [to,from] of Object.entries(w)){
+    const a=ports[from],b=ports[to]
+    const d=`M${a.x} ${a.y}h19L${b.x-19} ${b.y}h19`
+    const removable=level<2||level===4||!(to in initial || level===3&&to==='extra')
+    lines+=`<g class="cable"><path d="${d}" stroke="#f9faf5" fill="none" stroke-width="9"/>
+      <path class="edge" d="${d}"/>${removable?'<path class="cut" data-wire="'+to+'" d="'+d+'"/>':''}</g>`
+    if(used.has(from))lines+=`<circle cx="${a.x+19}" cy="${a.y}" r="4" fill="#161719"/>`
+    used.add(from)
+  }
+  svg.innerHTML=lines+paper+pins+'<line id="draft" />'
+}
+
+// 한 번에 다음 행동 또는 현재 반례 한 가지만 설명한다.
+function guide({v,goal,matches}){
+  const w=state.links
+  if(notice)return notice
+  if(selection)return '연결할 네모를 고르세요. Esc를 누르면 취소됩니다.'
+  if(read==='relu')return `${fmt(v.diff)} → ${fmt(v.rect)}　이 조각은 음수만 0으로 바꿔요. 입력을 바꿔 보세요.`
+  if(read==='chip')return v.hi==null ? '두 입력을 이으면 내가 만든 회로의 두 출력이 보입니다.' :
+    `작은 값은 ${v.lo}, 큰 값은 ${v.hi}입니다. 입력을 바꿔 두 값을 비교해 보세요.`
+  if(state.pass){
+    if(hint&&level===4)return '더하기만 쓰면 1 + 1 = 2입니다. 어떤 ax + by + c도 (0,0)과 (1,1)의 출력 합은 (0,1)과 (1,0)의 출력 합과 같아요. XOR에서는 각각 0과 2입니다.'
+    return ['0도 선을 따라 도착합니다. 아래에서 입력을 바꿔 볼 수 있어요.',
+      '입력의 순서를 바꾸면 차이의 부호가 바뀝니다.',
+      '음수만 0으로 바꾸는 조각을 ReLU라고 합니다. 이제 작은 수도 구해 볼까요?',
+      '두 수를 정렬했습니다. 이름을 붙이면 다음 문제에서 한 조각으로 쓸 수 있어요.',
+      '두 수가 다를 때만 1이 되는 연산을 XOR이라고 합니다. 정렬한 두 수의 차이로 만들었어요.'][level]
+  }
+  if(hint)return [
+    '숫자 옆의 작은 원에서 시작하세요. 연결한 다음에는 Space로 모두 검사할 수 있어요.',
+    '빼기 조각은 위쪽 네모에 들어온 수에서 아래쪽 네모의 수를 뺍니다.',
+    '꺾인 조각은 음수만 0으로 바꿉니다. 아래 수가 이미 더 크다면 얼마를 더해야 할까요?',
+    '아래 수에 더한 만큼을 위의 수에서 빼면 어떻게 될까요?',
+    !state.chip?'보관한 정렬기를 놓고 왼쪽의 두 수를 연결하세요.':
+    w.end==='delta'&&w.first==='lo'&&w.second==='hi'?'작은 수에서 큰 수를 빼면 음수가 됩니다. 두 선의 순서를 확인하세요.':
+      '입력 (0, 1)과 (1, 1)을 오가며 두 출력을 살펴보세요. 어느 쪽이 달라지나요?'
+  ][level]
+  if(state.checked&&!matches){
+    if(level===0)return '숫자 옆의 작은 원에서 오른쪽 네모까지 끌어 보세요.'
+    if(level===1&&!state.parts.length)return w.end?'지금은 한 수만 보내고 있어요. 선을 지우고 빼기 조각을 놓으세요.':'아래에서 빼기 조각을 먼저 꺼내 보세요.'
+    if(level===4&&!state.chip)return '보관한 ‘'+name()+'’ 조각을 놓고 두 수를 연결해 보세요.'
+    if(v.out.includes(undefined))return '아직 값이 도착하지 않았어요. 빈 네모에 선을 이어 보세요.'
+    if(level===1&&w.top==='b'&&w.bottom==='a'&&w.end==='diff')
+      return `${fmt(v.b)} − ${fmt(v.a)} = ${fmt(v.diff)}입니다. 두 입력선을 눌러 지우고 순서를 바꿔 보세요.`
+    if(level===2&&w.extra==='diff')return `${fmt(v.b)} + (${fmt(v.diff)}) = ${fmt(v.sum)}　목표는 ${fmt(goal[0])}입니다. 실행 취소로 마지막 선을 빼고 다시 골라 보세요.`
+    if(level===4&&w.end==='hi'&&v.a===1&&v.b===1)return '두 수가 모두 1이면 큰 값도 1이에요. (0, 1)일 때와 작은 값을 비교해 보세요.'
+    if(level===4&&w.end==='delta'&&w.first==='lo'&&w.second==='hi'&&v.delta===-1)return '목표는 1인데 −1이 나왔어요. 빼기 조각에 들어간 두 수의 순서를 살펴보세요.'
+    return '목표와 다른 값이 나왔어요. 직접 이은 선을 누르면 지울 수 있어요.'
+  }
+  if(state.checked)return '이 입력은 맞아요. ×가 표시된 입력을 골라 보세요.'
+  if(!v.out.includes(undefined))return '다른 입력에서도 맞는지 전체 검사로 확인하세요.'
+  if(level===0)return '숫자 옆의 작은 원에서 오른쪽 네모까지 끌어 보세요.'
+  if(level===1){
+    if(!state.parts.length)return '아래에서 빼기 조각을 집어 작업대에 놓으세요.'
+    if(w.top&&w.bottom)return '빼기 조각의 작은 원에서 오른쪽 출력까지 이으세요.'
+    if(!w.top&&!w.bottom)return '위쪽 수를 빼기 조각의 위쪽 네모에 연결하세요.'
+    return '나머지 수도 빼기 조각에 연결하세요.'
+  }
+  if(level===2)return state.sample===0?'아래에서 (1, 3)을 눌러 보세요. 두 조각에서 나오는 값이 어떻게 바뀌나요?':'더하기의 빈 네모에 어떤 값을 보내면 큰 수가 나올까요?'
+  if(level===3)return state.parts.length?'이미 선이 나온 작은 원에서 새 선을 시작할 수 있어요.':'큰 수는 이미 맞아요. 위쪽 출력에 보낼 작은 수를 만들어 보세요.'
+  if(!state.parts.includes('chip'))return '방금 보관한 ‘'+name()+'’ 조각을 꺼내 보세요.'
+  return v.hi==null?'두 입력을 내가 만든 정렬기에 연결하세요.':'두 출력이 보입니다. 입력을 바꿔도 목표에 맞도록 연결하세요.'
+}
+function render(fresh=false){
+  const {sample,checked,pass,parts}=state, cur=result(sample)
+  const focus=document.activeElement
+  const focusKey=focus.matches(':focus-visible') && (focus.dataset.pin || focus.dataset.read || focus.dataset.case)
+  $('nav').innerHTML=labels.map((s,i)=>`<button data-level="${i}" ${i===level?'aria-current="step"':''}
+    ${i===4&&!saved?'disabled title="정렬기를 보관하면 열립니다"':''}><b>${boards[i]?.pass?'✓':'0'+(i+1)}</b>${s}</button>`).join('')
+  $('h1').textContent=goals[level]
+  $('#guide').textContent=guide(cur)
+  $('#guide').className=pass?'good':checked&&!cur.matches?'bad':''
+  $('#hint').hidden=pass&&level!==4
+  $('#hint').textContent=hint?'힌트 닫기':pass?'왜 선형으로는 안 될까?':'힌트'
+  $('#hint').setAttribute('aria-pressed',hint)
+  $('#undo').disabled=!state.history.length
+  layout(cur,fresh)
+  const stock = [[],['sub'],[],['sub'],['chip','sub']][level]
+  $('#tray').innerHTML=stock.filter(k=>!parts.includes(k)).map(k=>
+    `<button data-part="${k}">${k==='chip'?safe(name()):'<b>−</b>빼기'}</button>`).join('')
+  const list=cases()
+  $('.cases').innerHTML='<span>입력</span>'+list.map(({args,matches},i)=>
+    `<button aria-pressed="${i===sample}" data-case="${i}" class="${checked?(matches?'right':'wrong'):''}">${checked?(matches?'✓ ':'× '):''}${args.map(fmt).join(', ')}</button>`).join('')
+  $('#score').textContent=checked?`${list.filter(c=>c.matches).length} / ${list.length}${pass?' 통과':''}`:''
+  $('#score').className=pass?'':'bad'
+  $('#save').hidden=!(pass&&level===3)
+  $('#primary').className=pass?'next':''
+  $('#primary').hidden=pass&&level===4
+  $('#primary').innerHTML=!pass?'전체 검사 <kbd>Space</kbd>':level===3?'보관하고 다음으로 →':'다음 문제 →'
+  $('aside').hidden=pass&&level!==4
+  $('#keys').textContent=pass?'끝까지 풀었습니다. 위에서 다시 살펴볼 문제를 고르세요.':
+    svg.querySelector('[data-wire]')?'직접 이은 선을 누르면 지워집니다.':'두 단자를 차례로 눌러도 연결됩니다.'
+  if(focusKey)svg.querySelector('[data-pin="'+focusKey+'"],[data-read="'+focusKey+'"]')?.focus({preventScroll:true})
+  if(focusKey&&focus.dataset.case)document.querySelector('[data-case="'+focusKey+'"]')?.focus({preventScroll:true})
+}
+function activate(id){
+  const pin=ports[id]
+  if(pin.out){
+    selection=selection===id?'':id
+    read=notice=''
+    hint=false
+  }else if(!selection){
+    notice='숫자나 조각 오른쪽의 작은 원에서 시작하세요.'
+  }else if(state.links[id]){
+    notice='이 네모에는 이미 선이 있어요. 다른 네모를 고르거나 실행 취소를 누르세요.'
+  }else if(ports[selection].x>=pin.x){
+    notice='선은 왼쪽에서 오른쪽으로 이어 주세요.'
+  }else{
+    edit({...state.links,[id]:selection})
+    return
+  }
+  render()
+}
+function inspect(id){
+  const previous=read
+  clearTools()
+  read=previous===id?'':id
+  render()
+}
+function removeWire(to){
+  const w={...state.links}
+  delete w[to]
+  edit(w)
+}
+function chooseCase(i){
+  state.sample=i
+  notice=selection=''
+  render()
+}
+function primary(){
+  if(!state.pass)return checkAll()
+  if(level===3){
+    const title=$('#name').value.trim()
+    if(!title){
+      $('#name').focus()
+      $('#guide').textContent='다음 문제에서 찾을 수 있도록 회로 이름을 써 주세요.'
+      return
+    }
+    saved={name:title,links:{...state.links}}
+  }
+  if(level<4)enter(level+1)
+}
+$('#primary').onclick=primary
+$('#undo').onclick=undo
+$('#hint').onclick=()=>{
+  const showing=hint
+  clearTools()
+  hint=!showing
+  render()
+}
+$('nav').onclick=e=>{
+  const b=e.target.closest('[data-level]')
+  if(b)enter(Number(b.dataset.level))
+}
+$('.cases').onclick=e=>{
+  const b=e.target.closest('[data-case]')
+  if(b)chooseCase(Number(b.dataset.case))
+}
+function place(k){
+  if(!state.parts.includes(k))edit(state.links,[...state.parts,k],k==='chip'?saved:state.chip)
+}
+$('#tray').onclick=e=>{
+  const b=e.target.closest('[data-part]')
+  if(b)place(b.dataset.part)
+}
+svg.addEventListener('click',e=>{
+  const b=e.target.closest('[data-read]')
+  if(b)inspect(b.dataset.read)
+  else if(e.target.dataset.wire)removeWire(e.target.dataset.wire)
+  else if(e.target===svg && selection){clearTools();render()}
+})
+document.addEventListener('pointerdown',e=>{
+  if(e.button!==0 || !e.isPrimary)return
+  const node=e.target.closest('[data-pin],[data-part]')
+  if(!node)return
+  const {pin,part}=node.dataset
+  drag={pin,part,x:e.clientX,y:e.clientY}
+  if(part)$('#ghost').textContent=node.textContent
+})
+function point(e){
+  return new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse())
+}
+function nearby(e){
+  const p=point(e)
+  let nearest='', distance=23
+  for(const [k,pin] of Object.entries(ports)){
+    if(pin.out)continue
+    const d=Math.hypot(p.x-pin.x,p.y-pin.y)
+    if(d<distance){nearest=k;distance=d}
+  }
+  return nearest
+}
+document.addEventListener('pointermove',e=>{
+  if(!drag||!e.isPrimary)return
+  if(!drag.moved && Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4)return
+  drag.moved=true
+  if(drag.part){
+    const el=$('#ghost')
+    el.hidden=false
+    el.style.left=(e.clientX+12)+'px'
+    el.style.top=(e.clientY-24)+'px'
+  }else if(ports[drag.pin].out){
+    const a=ports[drag.pin], id=nearby(e), dest=ports[id]||point(e)
+    const draft=$('#draft')
+    for(const [key,value] of Object.entries({x1:a.x,y1:a.y,x2:dest.x,y2:dest.y}))draft.setAttribute(key,value)
+    for(const el of svg.querySelectorAll('.pin')){
+      const k=el.dataset.pin
+      el.classList.toggle('near',k===id&&!state.links[k]&&ports[k].x>a.x)
+    }
+  }
+})
+document.addEventListener('pointerup',e=>{
+  if(!drag||!e.isPrimary)return
+  const {pin,part,moved}=drag
+  drag=null
+  $('#ghost').hidden=true
+  if(part){
+    if(moved&&svg.contains(e.target))place(part)
+    return
+  }
+  if(!moved || !ports[pin].out)return activate(pin)
+  const input=nearby(e)
+  clearTools()
+  if(input){
+    selection=pin
+    activate(input)
+  }else render()
+})
+function cancel(){
+  if(drag||selection||read||notice||hint){clearTools();render()}
+}
+window.addEventListener('blur',cancel)
+document.addEventListener('pointercancel',cancel)
+document.addEventListener('keydown',e=>{
+  if(e.isComposing||e.repeat)return
+  if(e.target.tagName==='INPUT'){
+    if(e.key==='Enter')primary()
+    return
+  }
+  if(e.key==='Escape')cancel()
+  else if(e.key==='Enter'&&e.target.dataset.pin)activate(e.target.dataset.pin)
+  else if(e.key==='Enter'&&e.target.dataset.read)inspect(e.target.dataset.read)
+  else if(e.code==='Space'){e.preventDefault();checkAll()}
+  else if((e.metaKey||e.ctrlKey)&&e.code==='KeyZ'){e.preventDefault();undo()}
+  else if(e.key==='['||e.key===']'){
+    const count=examples[level].length
+    chooseCase((state.sample+count+(e.key==='['?-1:1))%count)
+  }
+})
+enter(0)
+</script>
+</html>

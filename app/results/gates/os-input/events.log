@@ -1,0 +1,5 @@
+[check] passed=4/6 first_cx=5 edges=10
+[reveal] case=5 edge=10 predicted=-1 actual=0
+[check] passed=6/6 first_cx=0 edges=9
+[check] passed=4/6 first_cx=1 edges=9
+[reveal] case=1 skip (no probe)

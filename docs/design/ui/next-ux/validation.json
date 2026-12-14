@@ -1,0 +1,23 @@
+{
+  "date": "2026-11-26",
+  "artifact": "interaction-state design study",
+  "status": "proposal; not a new approved UI version",
+  "sourceSha256": "76564c81cb67008b311dbe98289dde1e837e8a467e5b9803e17de720221ec954",
+  "checks": {
+    "stateSwitching": true,
+    "connectionAvailableOccupiedComplete": true,
+    "contextMenuPointDeleteUndo": true,
+    "menuArrowKeysAndEscape": true,
+    "reviewStateRestores": true,
+    "horizontalOverflow": false,
+    "consoleErrors": 0,
+    "consoleWarnings": 0,
+    "reviewViewport": "800 x 650 desktop; fragment width 768"
+  },
+  "scopeLimits": [
+    "No complete graph editor",
+    "No live marquee, group drag, clipboard or disk-save implementation",
+    "No native game test or new user playtest"
+  ],
+  "approvedBaselineFilesUnchanged": 20
+}

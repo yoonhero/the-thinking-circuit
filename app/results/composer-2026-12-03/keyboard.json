@@ -1,0 +1,159 @@
+{
+  "system": "Apple M3 Pro / macOS 27.2.1 (26B131)",
+  "input": "macOS menu item 2-Set Korean, Quartz HID key codes with no assigned Unicode string",
+  "controlTextEdit": [
+    {
+      "key": "r",
+      "source": "com.apple.inputmethod.Korean.2SetKorean",
+      "value": "ㄱ"
+    },
+    {
+      "key": "k",
+      "source": "com.apple.inputmethod.Korean.2SetKorean",
+      "value": "가"
+    },
+    {
+      "key": "q",
+      "source": "com.apple.inputmethod.Korean.2SetKorean",
+      "value": "갑"
+    },
+    {
+      "key": "backspace",
+      "source": "com.apple.inputmethod.Korean.2SetKorean",
+      "value": "가"
+    },
+    {
+      "key": "q",
+      "source": "com.apple.inputmethod.Korean.2SetKorean",
+      "value": "갑"
+    }
+  ],
+  "workbench": [
+    {
+      "workbenchSHA256": "c9e6dc450b08c985f80e3ba613cc856c1a1997f718f338f38079f858e137f639",
+      "firstSyllableByKey": [
+        {
+          "key": "r",
+          "value": "ㄱ"
+        },
+        {
+          "key": "k",
+          "value": "가"
+        },
+        {
+          "key": "q",
+          "value": "갑"
+        }
+      ],
+      "tabTransitions": [
+        {
+          "key": "Tab",
+          "before": "회로 이름",
+          "after": "입력 1 라벨",
+          "syllablesBefore": "갑",
+          "sourceValueAfter": "갑",
+          "hasMarkedTextBefore": false,
+          "markedRangeLengthBefore": 0,
+          "source": "com.apple.inputmethod.Korean.2SetKorean"
+        },
+        {
+          "key": "Shift+Tab",
+          "before": "입력 1 라벨",
+          "after": "회로 이름",
+          "syllablesBefore": "아갑",
+          "sourceValueAfter": "아갑",
+          "hasMarkedTextBefore": false,
+          "markedRangeLengthBefore": 0,
+          "source": "com.apple.inputmethod.Korean.2SetKorean"
+        },
+        {
+          "key": "Shift+Tab",
+          "before": "회로 이름",
+          "after": "저장",
+          "syllablesBefore": "아갑",
+          "sourceValueAfter": "아갑",
+          "hasMarkedTextBefore": false,
+          "markedRangeLengthBefore": 0,
+          "source": "com.apple.inputmethod.Korean.2SetKorean"
+        },
+        {
+          "key": "Tab",
+          "before": "입력 1 라벨",
+          "after": "입력 2 라벨",
+          "syllablesBefore": "닭",
+          "sourceValueAfter": "닭",
+          "hasMarkedTextBefore": false,
+          "markedRangeLengthBefore": 0,
+          "source": "com.apple.inputmethod.Korean.2SetKorean"
+        }
+      ]
+    },
+    {
+      "workbenchSHA256": "1997bcad6131a0ffce3826d9f38ec872c3fa278121965a6c1021a66bf4818029",
+      "firstSyllableByKey": [
+        {
+          "key": "r",
+          "value": "ㄱ"
+        },
+        {
+          "key": "k",
+          "value": "가"
+        },
+        {
+          "key": "q",
+          "value": "갑"
+        }
+      ],
+      "tabTransitions": [
+        {
+          "key": "Tab",
+          "before": "회로 이름",
+          "after": "입력 1 라벨",
+          "syllablesBefore": "갑",
+          "sourceValueAfter": "갑",
+          "hasMarkedTextBefore": false,
+          "markedRangeLengthBefore": 0,
+          "source": "com.apple.inputmethod.Korean.2SetKorean"
+        },
+        {
+          "key": "Shift+Tab",
+          "before": "입력 1 라벨",
+          "after": "회로 이름",
+          "syllablesBefore": "아갑",
+          "sourceValueAfter": "아갑",
+          "hasMarkedTextBefore": false,
+          "markedRangeLengthBefore": 0,
+          "source": "com.apple.inputmethod.Korean.2SetKorean"
+        },
+        {
+          "key": "Shift+Tab",
+          "before": "회로 이름",
+          "after": "저장",
+          "syllablesBefore": "아갑",
+          "sourceValueAfter": "아갑",
+          "hasMarkedTextBefore": false,
+          "markedRangeLengthBefore": 0,
+          "source": "com.apple.inputmethod.Korean.2SetKorean"
+        },
+        {
+          "key": "Tab",
+          "before": "입력 1 라벨",
+          "after": "입력 2 라벨",
+          "syllablesBefore": "닭",
+          "sourceValueAfter": "닭",
+          "hasMarkedTextBefore": false,
+          "markedRangeLengthBefore": 0,
+          "source": "com.apple.inputmethod.Korean.2SetKorean"
+        }
+      ],
+      "savedInIsolatedLibrary": {
+        "name": "아갑",
+        "firstInputLabel": "닭"
+      }
+    }
+  ],
+  "menuSelection": {
+    "textEdit": "2-Set Korean",
+    "workbench": "2-Set Korean"
+  }
+}

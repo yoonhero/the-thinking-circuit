@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="240" viewBox="-270 -90 540 240" role="img" aria-labelledby="title description">
+  <title id="title">두 입력 뺄셈</title>
+  <desc id="description">더하기 표시가 새겨진 위 단자의 값에서 빼기 표시가 새겨진 아래 단자의 값을 뺀다. 결과는 오른쪽 동심원 단자로 나간다.</desc>
+  <defs>
+    <g id="input-collar">
+      <path d="M-27 -20L-20 -27H20L27 -20V20L20 27H-20L-27 20Z" fill="#121217"/>
+      <rect x="-20" y="-20" width="40" height="40" rx="3" fill="none" stroke="#cccfc8" stroke-width="1.8"/>
+    </g>
+    <rect id="minus" x="-122" y="-36" width="256" height="72" rx="8"/>
+  </defs>
+
+  <!-- The first operand and the output share one straight rail. -->
+  <path d="M-240 0H240 M-240 95H-167Q-162 95 -158 91L-98 30" fill="none" stroke="#121217" stroke-width="18" stroke-linejoin="round"/>
+  <use href="#minus" transform="translate(2 4)" fill="#c8c9c1"/>
+  <use href="#minus" fill="#121217"/>
+  <rect x="-116" y="-30" width="244" height="60" rx="5" fill="none" stroke="#686a70" stroke-width="1.5"/>
+  <path d="M-102 -10V10M-95 -10V10 M107 -10V10M114 -10V10" stroke="#d4d4ce" stroke-width="2"/>
+
+  <g id="start-port" transform="translate(-240 0)">
+    <use href="#input-collar"/>
+    <path d="M-12 0H12M0 -12V12" stroke="#f7f7f3" stroke-width="5.5"/>
+  </g>
+  <g id="subtract-port" transform="translate(-240 95)">
+    <use href="#input-collar"/>
+    <path d="M-12 0H12" stroke="#f7f7f3" stroke-width="5.5"/>
+  </g>
+  <g id="output-port" transform="translate(240 0)">
+    <circle cy="2" r="23" fill="#bfc0b9"/>
+    <circle r="22" fill="#121217"/>
+    <circle r="17" fill="#f7f7f3" stroke="#121217" stroke-width="2"/>
+    <circle r="11" fill="#121217"/>
+    <circle r="7" fill="#f7f7f3"/>
+    <path d="M-2 -23H2V-17H-2Z" fill="#121217"/>
+  </g>
+</svg>

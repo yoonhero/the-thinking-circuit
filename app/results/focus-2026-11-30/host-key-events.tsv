@@ -1,0 +1,31 @@
+event	phase	keyCode	modifierFlags	field	value	hasMarkedText
+2	before	48	0			false
+2	after	48	0	회로 이름	compare_swap	false
+3	before	48	0	회로 이름	compare_swap	false
+3	after	48	0	입력 1 라벨	in1	false
+4	before	48	0	입력 1 라벨	in1	false
+4	after	48	0	입력 2 라벨	in2	false
+5	before	48	0	입력 2 라벨	in2	false
+5	after	48	0	출력 1 라벨	out1	false
+6	before	48	0	출력 1 라벨	out1	false
+6	after	48	0	출력 2 라벨	out2	false
+7	before	48	131072	출력 2 라벨	out2	false
+7	after	48	131072	출력 1 라벨	out1	false
+8	before	48	131072	출력 1 라벨	out1	false
+8	after	48	131072	입력 2 라벨	in2	false
+9	before	48	131072	입력 2 라벨	in2	false
+9	after	48	131072	입력 1 라벨	in1	false
+10	before	48	131072	입력 1 라벨	in1	false
+10	after	48	131072	회로 이름	compare_swap	false
+11	before	15	0	회로 이름	compare_swap	false
+11	after	15	0	회로 이름	ㄱ	false
+12	before	40	0	회로 이름	ㄱ	false
+12	after	40	0	회로 이름	ㄱㅏ	false
+13	before	12	0	회로 이름	ㄱㅏ	false
+13	after	12	0	회로 이름	ㄱㅏㅂ	false
+17	before	15	0	회로 이름		false
+17	after	15	0	회로 이름	r	false
+18	before	40	0	회로 이름	r	false
+18	after	40	0	회로 이름	rk	false
+19	before	12	0	회로 이름	rk	false
+19	after	12	0	회로 이름	rkq	false

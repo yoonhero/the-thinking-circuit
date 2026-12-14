@@ -1,0 +1,211 @@
+{
+  "baselineId": "native-ui-2026-11-26",
+  "capturedOn": "2026-11-26",
+  "timezone": "Asia/Seoul",
+  "status": "user-reviewed-implementation-baseline",
+  "versionPolicy": "Dated implementation baseline; no new numeric UI version. Preserve this bundle as the comparison reference.",
+  "sourceDirectory": "docs/design/ui/circuit-studio",
+  "sourcePreviewSha256": "f70b360a5a8f1175e48a203940332c72870c7a519a1366f55da144348dae310e",
+  "nativeImplementationComplete": false,
+  "validationProvenance": "Copied existing browser validation without rerunning it during documentation. Model/fluid/transaction checks precede the spatial changes; spatial checks cover the latest shadow and grid.",
+  "pathNote": "Paths inside the copied validation record retain their original circuit-studio context. Screenshot locations in this bundle are listed below.",
+  "handoff": {
+    "path": "../opus-5.5-handoff.md",
+    "sha256AtHandoff": "7f495c73500286fbd6c45f62c72c6939838f201c7f714f1f258ea56de6b2b366"
+  },
+  "previousBaseline": {
+    "path": "../ver0.1/manifest.json",
+    "checked": 20,
+    "matching": 19,
+    "mismatches": [
+      {
+        "path": "README.md",
+        "expectedSha256": "f133519e962c92be7e69ad97aaa34dfb5f76c27331011a16cb2b8478a25d0483",
+        "actualSha256": "55e39b1c6075bc6f49c776571ae831b62e4afa72c6ebbb843cd790325179a903",
+        "matches": false
+      }
+    ],
+    "note": "README-only change was present before this documentation task. No ver0.1 files were modified or restored by this task."
+  },
+  "files": [
+    {
+      "path": "README.md",
+      "source": "implementation specification authored 2026-11-26",
+      "bytes": 21964,
+      "sha256": "6e8027785daf7c98e8c8fd48ac04f0d78ebba1b73882d002dd38ecea1dd074ae",
+      "role": "implementation-specification"
+    },
+    {
+      "path": "acceptance.md",
+      "source": "implementation specification authored 2026-11-26",
+      "bytes": 8696,
+      "sha256": "a420b42c26276a9d9883aa224e55c92ff42c9c0cac232c77a18635ecb34e9616",
+      "role": "implementation-specification"
+    },
+    {
+      "path": "motion.md",
+      "source": "implementation specification authored 2026-11-26",
+      "bytes": 9736,
+      "sha256": "69af86f778ffdc2e557dfc81712ee53bd0a2169f29332949dd854e1bf122578e",
+      "role": "implementation-specification"
+    },
+    {
+      "path": "reference-map.md",
+      "source": "implementation specification authored 2026-11-26",
+      "bytes": 5553,
+      "sha256": "5c93f99374f304a0f1117b3654cdb1d745ae69e6eac1c7c2f079fde601fac18a",
+      "role": "implementation-specification"
+    },
+    {
+      "path": "reference/composer.js",
+      "source": "docs/design/ui/circuit-studio/composer.js",
+      "bytes": 11729,
+      "sha256": "21e5a3100c7ba6543e232893fc2d7d49605b558ed90cab42410feb1290d1ca23",
+      "role": "frozen-prototype-reference"
+    },
+    {
+      "path": "reference/fluid-smoke.js",
+      "source": "docs/design/ui/circuit-studio/fluid-smoke.js",
+      "bytes": 6405,
+      "sha256": "912d35ec1a2c3d0fe1b4791ff333f18fbb2818a9d412a59bd16188da5f31d2e0",
+      "role": "frozen-prototype-reference"
+    },
+    {
+      "path": "reference/index.html",
+      "source": "docs/design/ui/circuit-studio/index.html",
+      "bytes": 257953,
+      "sha256": "9b1754890cafff5d1120597bb4000d34b18a2ffd481069ee7d359d2971f53d66",
+      "role": "frozen-prototype-reference"
+    },
+    {
+      "path": "reference/interactions.js",
+      "source": "docs/design/ui/circuit-studio/interactions.js",
+      "bytes": 11067,
+      "sha256": "3989722c162cffd86a0fa8f59fdc4872be161d28f5d5e5fa2f0f0b9b06cf3a17",
+      "role": "frozen-prototype-reference"
+    },
+    {
+      "path": "reference/model.js",
+      "source": "docs/design/ui/circuit-studio/model.js",
+      "bytes": 8201,
+      "sha256": "44cd29944479555b3bec7b74e7a950247567ec8d028273576c1a759675872a28",
+      "role": "frozen-prototype-reference"
+    },
+    {
+      "path": "reference/model.test.cjs",
+      "source": "docs/design/ui/circuit-studio/model.test.cjs",
+      "bytes": 4323,
+      "sha256": "d9e71fc0108b7f5ea2fe2e601f42b1fb3754b05217477dfbb0ee8f673bb84e2d",
+      "role": "frozen-prototype-reference"
+    },
+    {
+      "path": "reference/motion-ui.css",
+      "source": "docs/design/ui/circuit-studio/motion-ui.css",
+      "bytes": 20462,
+      "sha256": "40d7fb39dc052280d7abc785ef3ffba4c3dd1e3b29b9eab72e83071876d2f4e4",
+      "role": "frozen-prototype-reference"
+    },
+    {
+      "path": "reference/preview.html",
+      "source": "docs/design/ui/circuit-studio/preview.html",
+      "bytes": 147073,
+      "sha256": "f70b360a5a8f1175e48a203940332c72870c7a519a1366f55da144348dae310e",
+      "role": "frozen-prototype-reference"
+    },
+    {
+      "path": "reference/spatial-smoke.js",
+      "source": "docs/design/ui/circuit-studio/spatial-smoke.js",
+      "bytes": 4779,
+      "sha256": "21da6338619d6e32cd61b2b20f8b3762008892d12cee6c541240868d99205ac6",
+      "role": "frozen-prototype-reference"
+    },
+    {
+      "path": "reference/studio.js",
+      "source": "docs/design/ui/circuit-studio/studio.js",
+      "bytes": 11712,
+      "sha256": "a6a7ea29d66b80003800396c56ba3b81605722b67a7655a0de3c1ab74a6592c0",
+      "role": "frozen-prototype-reference"
+    },
+    {
+      "path": "reference/surfaces.js",
+      "source": "docs/design/ui/circuit-studio/surfaces.js",
+      "bytes": 15701,
+      "sha256": "918df3daf5d36a11d928137d88130af267451a91ad99e94ac9dec232ba94639b",
+      "role": "frozen-prototype-reference"
+    },
+    {
+      "path": "reference/transaction-smoke.js",
+      "source": "docs/design/ui/circuit-studio/transaction-smoke.js",
+      "bytes": 3663,
+      "sha256": "a621f89dd38d4bbc3c6bc7f63b0e37b43d3296c5cfb1b4de5413a02cb1d221e9",
+      "role": "frozen-prototype-reference"
+    },
+    {
+      "path": "reference/validation.json",
+      "source": "docs/design/ui/circuit-studio/validation.json",
+      "bytes": 3552,
+      "sha256": "84f771cbc2f66f2587d034ece42f688cba6158afff000d5bc1328c8733a68b5b",
+      "role": "frozen-prototype-reference"
+    },
+    {
+      "path": "screenshots/capture-result.png",
+      "source": "docs/design/ui/circuit-studio/screenshots/capture-result.png",
+      "bytes": 141063,
+      "sha256": "3347872d858d545360325c70084bd72b016840549abb21a08244e7070586772f",
+      "role": "screenshot"
+    },
+    {
+      "path": "screenshots/capture.png",
+      "source": "docs/design/ui/circuit-studio/screenshots/capture.png",
+      "bytes": 39752,
+      "sha256": "af65b16f3f086c88ebac2ddddce76812aff8f388186a62604956de9f1fd31c33",
+      "role": "screenshot"
+    },
+    {
+      "path": "screenshots/composer-1100.png",
+      "source": "docs/design/ui/circuit-studio/screenshots/composer-1100.png",
+      "bytes": 57544,
+      "sha256": "a69fdd7bae43b98ed17322639f3b9f1d9332a785650b593c31401d64062797d4",
+      "role": "screenshot"
+    },
+    {
+      "path": "screenshots/composer.png",
+      "source": "docs/design/ui/circuit-studio/screenshots/composer.png",
+      "bytes": 83422,
+      "sha256": "cab39fadd39c727663c92da2e5c476fd69d52212def89be65dd346a17981eb52",
+      "role": "screenshot"
+    },
+    {
+      "path": "screenshots/settings.png",
+      "source": "docs/design/ui/circuit-studio/screenshots/settings.png",
+      "bytes": 64288,
+      "sha256": "c62b125f194b9373de1c687f85a2e645021f927e7d23407eb220254c6c6a3981",
+      "role": "screenshot"
+    },
+    {
+      "path": "screenshots/spatial-capture.png",
+      "source": "docs/design/ui/circuit-studio/screenshots/spatial-capture.png",
+      "bytes": 251367,
+      "sha256": "348d8422c4b85113d98173db93c0fa4d219cfef5673b701cb523c0feaff1108e",
+      "role": "screenshot"
+    },
+    {
+      "path": "screenshots/spatial-drag.png",
+      "source": "docs/design/ui/circuit-studio/screenshots/spatial-drag.png",
+      "bytes": 79107,
+      "sha256": "ec99c0c7ccdb0b77d1ea80cfd3d734fd6d24058de293dcaaa1617082547f56de",
+      "role": "screenshot"
+    }
+  ],
+  "documentationValidation": {
+    "date": "2026-11-26",
+    "snapshotFilesVerified": 24,
+    "markdownFilesChecked": 11,
+    "localLinksChecked": 266,
+    "nativeSourcePathsChecked": 10,
+    "errors": 0,
+    "nativeBuildOrTestRun": false,
+    "browserTestsRerun": false,
+    "scope": "Snapshot SHA-256 and byte-for-byte source equality, local markdown link existence, referenced native source existence, and handoff SHA-256."
+  }
+}

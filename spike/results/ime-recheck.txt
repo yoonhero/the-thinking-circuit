@@ -1,0 +1,48 @@
+SDL 두벌식 · 빈 창에서 갑 입력
+[load] ""
+[focus] gained, restart text input
+[key] R composing=0
+[commit] "ㄱ"
+[save] "ㄱ"
+[edit] "ㅏ" start=1 len=0
+[edit] "ㅏ" start=1 len=0
+[edit] "" start=0 len=0
+[commit] "ㅏ"
+[edit] "" start=0 len=0
+[edit] "ㅂ" start=1 len=0
+Enter 1회, 종료 전
+[edit] "ㅂ" start=1 len=0
+[edit] "" start=0 len=0
+[commit] "ㅂ"
+[edit] "" start=0 len=0
+[save] "ㄱㅏㅂ"
+재실행
+[load] "ㄱㅏㅂ"
+macOS NSTextField · 같은 키 입력
+[change] ㄱ marked=0
+[change] 가 marked=0
+[change] 갑 marked=0
+[change] 갑 marked=0
+[end] 갑
+
+SDL 두벌식 · 빈 창에서 아 입력
+[load] ""
+[focus] gained, restart text input
+[key] D composing=0
+[commit] "ㅇ"
+[save] "ㅇ"
+[edit] "ㅏ" start=1 len=0
+Enter 1회, 종료 전
+[edit] "ㅏ" start=1 len=0
+[edit] "" start=0 len=0
+[commit] "ㅏ"
+[edit] "" start=0 len=0
+[save] "ㅇㅏ"
+재실행
+[load] "ㅇㅏ"
+macOS NSTextField · 같은 키 입력
+[change] ㅇ marked=0
+[change] 아 marked=0
+[change] 아 marked=0
+[end] 아
+

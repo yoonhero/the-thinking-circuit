@@ -1,0 +1,103 @@
+요청한 패치 빌드 · 갑 입력
+[load] ""
+[focus] gained, restart text input
+[key] R composing=0
+[commit] "ㄱ"
+[save] "ㄱ"
+[edit] "ㅏ" start=1 len=0
+[edit] "ㅏ" start=1 len=0
+[edit] "" start=0 len=0
+[commit] "ㅏ"
+[edit] "ㅂ" start=1 len=0
+[edit] "ㅂ" start=1 len=0
+[edit] "" start=0 len=0
+[commit] "ㅂ"
+[save] "ㄱㅏㅂ"
+[save] "ㄱㅏㅂ"
+Enter 후 파일 내용: ㄱㅏㅂ
+
+요청한 패치 빌드 · 아 입력
+[load] ""
+[focus] gained, restart text input
+[key] D composing=0
+[commit] "ㅇ"
+[save] "ㅇ"
+[edit] "ㅏ" start=1 len=0
+[edit] "ㅏ" start=1 len=0
+[edit] "" start=0 len=0
+[commit] "ㅏ"
+[save] "ㅇㅏ"
+[save] "ㅇㅏ"
+Enter 후 파일 내용: ㅇㅏ
+
+원본 대조 빌드 · 갑 입력
+[load] ""
+[focus] gained, restart text input
+[key] R composing=0
+[commit] "ㄱ"
+[save] "ㄱ"
+[edit] "ㅏ" start=1 len=0
+[edit] "ㅏ" start=1 len=0
+[edit] "" start=0 len=0
+[commit] "ㅏ"
+[edit] "" start=0 len=0
+[edit] "ㅂ" start=1 len=0
+[edit] "ㅂ" start=1 len=0
+[edit] "" start=0 len=0
+[commit] "ㅂ"
+[edit] "" start=0 len=0
+[save] "ㄱㅏㅂ"
+[save] "ㄱㅏㅂ"
+Enter 후 파일 내용: ㄱㅏㅂ
+
+원본 대조 빌드 · 아 입력
+[load] ""
+[focus] gained, restart text input
+[key] D composing=0
+[commit] "ㅇ"
+[save] "ㅇ"
+[edit] "ㅏ" start=1 len=0
+[edit] "ㅏ" start=1 len=0
+[edit] "" start=0 len=0
+[commit] "ㅏ"
+[edit] "" start=0 len=0
+[save] "ㅇㅏ"
+[save] "ㅇㅏ"
+Enter 후 파일 내용: ㅇㅏ
+
+진단 빌드 · 갑의 첫 자음
+[trace] begin key=15
+[trace] selectedRange={0, 0}
+[trace] selectedRange={0, 0}
+[trace] selectedRange={0, 0}
+[trace] selectedRange={0, 0}
+[trace] selectedRange={0, 0}
+[trace] hasMarkedText
+[trace] validAttributesForMarkedText
+[trace] validAttributesForMarkedText
+[trace] validAttributesForMarkedText
+[trace] validAttributesForMarkedText
+[trace] insertText text=ㄱ replace={9223372036854775807, 0}
+[trace] hasMarkedText
+[trace] selectedRange={0, 0}
+[trace] selectedRange={0, 0}
+[trace] end key=15
+
+진단 빌드 · 아의 첫 자음
+[trace] begin key=2
+[trace] selectedRange={0, 0}
+[trace] selectedRange={0, 0}
+[trace] selectedRange={0, 0}
+[trace] selectedRange={0, 0}
+[trace] selectedRange={0, 0}
+[trace] hasMarkedText
+[trace] validAttributesForMarkedText
+[trace] validAttributesForMarkedText
+[trace] validAttributesForMarkedText
+[trace] validAttributesForMarkedText
+[trace] insertText text=ㅇ replace={9223372036854775807, 0}
+[trace] hasMarkedText
+[trace] selectedRange={0, 0}
+[trace] selectedRange={0, 0}
+[trace] end key=2
+

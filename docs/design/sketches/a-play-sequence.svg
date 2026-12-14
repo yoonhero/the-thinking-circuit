@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="680" font-family="Menlo, 'Apple SD Gothic Neo', monospace"><rect width="100%" height="100%" fill="#f7f7f3"/>
+<text x="20" y="34" font-size="20" fill="#121217" font-weight="700">추천 시안 A · 한 번의 플레이 (퍼즐 2-2, 오답 hi = R(a−b) + R(b))</text>
+<g transform="translate(20,60)"><rect x="0" y="0" width="420" height="280" fill="#f7f7f3" stroke="#121217" stroke-width="1.2"/>
+<text x="14" y="26" font-size="15" fill="#121217" font-weight="700">1 부품 놓기</text><text x="14" y="264" font-size="12" fill="#55555c">빼기를 끌어 놓음. 놓일 자리에 점선 윤곽</text>
+<circle cx="150" cy="150" r="20" fill="#f7f7f3" stroke="#121217" stroke-width="2" stroke-dasharray="4 4"/><text x="150" y="157" text-anchor="middle" font-size="18" fill="#121217">−</text>
+</g>
+<g transform="translate(460,60)"><rect x="0" y="0" width="420" height="280" fill="#f7f7f3" stroke="#121217" stroke-width="1.2"/>
+<text x="14" y="26" font-size="15" fill="#121217" font-weight="700">2 연결</text><text x="14" y="264" font-size="12" fill="#55555c">○에서 □로 끌기. 연결되면 값 −2가 선 옆에</text>
+<path d="M172,150 L238,150" stroke="#121217" stroke-width="2" fill="none"/><text x="205.0" y="142.0" font-size="12" fill="#55555c" text-anchor="middle">−2</text>
+<circle cx="150" cy="150" r="20" fill="#f7f7f3" stroke="#121217" stroke-width="2"/><text x="150" y="157" text-anchor="middle" font-size="18" fill="#121217">−</text>
+<rect x="242" y="132" width="36" height="36" fill="#f7f7f3" stroke="#121217" stroke-width="2"/><path d="M248,160 L260,160 L272,140" fill="none" stroke="#121217" stroke-width="2"/>
+</g>
+<g transform="translate(900,60)"><rect x="0" y="0" width="420" height="280" fill="#f7f7f3" stroke="#121217" stroke-width="1.2"/>
+<text x="14" y="26" font-size="15" fill="#121217" font-weight="700">3 전체 검사</text><text x="14" y="264" font-size="12" fill="#55555c">▶ 누름. 50 ms 안에 4/6·사례 5로 이동. 선 값은 가림</text>
+<path d="M142,150 L188,150" stroke="#121217" stroke-width="2" fill="none"/><text x="165.0" y="142.0" font-size="12" fill="#55555c" text-anchor="middle">?</text>
+<path d="M232,150 L288,150" stroke="#121217" stroke-width="2" fill="none"/><text x="260.0" y="142.0" font-size="12" fill="#55555c" text-anchor="middle">?</text>
+<circle cx="120" cy="150" r="20" fill="#f7f7f3" stroke="#121217" stroke-width="2"/><text x="120" y="157" text-anchor="middle" font-size="18" fill="#121217">−</text>
+<rect x="192" y="132" width="36" height="36" fill="#f7f7f3" stroke="#121217" stroke-width="2"/><path d="M198,160 L210,160 L222,140" fill="none" stroke="#121217" stroke-width="2"/>
+<circle cx="310" cy="150" r="20" fill="#f7f7f3" stroke="#121217" stroke-width="2"/><text x="310" y="157" text-anchor="middle" font-size="18" fill="#121217">+</text>
+<rect x="240" y="40" width="170" height="30" fill="#f7f7f3" stroke="#121217" stroke-width="2"/><text x="250" y="60" font-size="12" fill="#121217">사례 5 · 목표 hi −1</text>
+<text x="14" y="240" font-size="14" fill="#121217">4/6 · 사례 5: a −3, b −1 · 내 출력 ?</text>
+</g>
+<g transform="translate(20,360)"><rect x="0" y="0" width="420" height="280" fill="#f7f7f3" stroke="#121217" stroke-width="1.2"/>
+<text x="14" y="26" font-size="15" fill="#121217" font-weight="700">4 예측 → 공개</text><text x="14" y="264" font-size="12" fill="#55555c">R(b) 선을 고르고 예측 −1 제출 → 그 직후 선 값 공개</text>
+<path d="M172,200 L288,138" stroke="#e94735" stroke-width="3.5" fill="none"/><text x="230.0" y="161.0" font-size="12" fill="#55555c" text-anchor="middle">0</text>
+<rect x="132" y="182" width="36" height="36" fill="#f7f7f3" stroke="#121217" stroke-width="2"/><path d="M138,210 L150,210 L162,190" fill="none" stroke="#121217" stroke-width="2"/>
+<circle cx="310" cy="130" r="20" fill="#f7f7f3" stroke="#121217" stroke-width="2"/><text x="310" y="137" text-anchor="middle" font-size="18" fill="#121217">+</text>
+<rect x="200" y="214" width="150" height="24" fill="#f7f7f3" stroke="#e94735" stroke-width="1.5"/><text x="210" y="231" font-size="12" fill="#e94735">예측 −1 · 실제 0</text>
+<rect x="240" y="40" width="170" height="30" fill="#f7f7f3" stroke="#e94735" stroke-width="2"/><text x="250" y="60" font-size="12" fill="#e94735">hi 0 / −1 ◇</text>
+<text x="14" y="240" font-size="14" fill="#121217">◆◆◆◆[◇]◇</text>
+</g>
+<g transform="translate(460,360)"><rect x="0" y="0" width="420" height="280" fill="#f7f7f3" stroke="#121217" stroke-width="1.2"/>
+<text x="14" y="26" font-size="15" fill="#121217" font-weight="700">5 수정</text><text x="14" y="264" font-size="12" fill="#55555c">R(b) 선을 지우고 b를 더하기에 바로 연결</text>
+<path d="M60,130 L288,130" stroke="#121217" stroke-width="2" fill="none"/><text x="174.0" y="122.0" font-size="12" fill="#55555c" text-anchor="middle">−1</text>
+<rect x="132" y="182" width="36" height="36" fill="#f7f7f3" stroke="#121217" stroke-width="2" stroke-dasharray="4 4"/><path d="M138,210 L150,210 L162,190" fill="none" stroke="#121217" stroke-width="2"/>
+<circle cx="310" cy="130" r="20" fill="#f7f7f3" stroke="#121217" stroke-width="2"/><text x="310" y="137" text-anchor="middle" font-size="18" fill="#121217">+</text>
+<rect x="240" y="40" width="170" height="30" fill="#f7f7f3" stroke="#121217" stroke-width="2"/><text x="250" y="60" font-size="12" fill="#121217">hi −1 / −1 ◆</text>
+<text x="14" y="240" font-size="14" fill="#121217">◆◆◆◆◆◆ (전체 검사 전)</text>
+</g>
+<g transform="translate(900,360)"><rect x="0" y="0" width="420" height="280" fill="#f7f7f3" stroke="#121217" stroke-width="1.2"/>
+<text x="14" y="26" font-size="15" fill="#121217" font-weight="700">6 재실행·통과</text><text x="14" y="264" font-size="12" fill="#55555c">▶ 6/6. 실선 원과 화음, 이름 붙이기 창</text>
+<circle cx="220" cy="150" r="20" fill="#f7f7f3" stroke="#121217" stroke-width="2"/><text x="220" y="157" text-anchor="middle" font-size="18" fill="#121217">+</text>
+<rect x="240" y="40" width="170" height="30" fill="#f7f7f3" stroke="#121217" stroke-width="2"/><text x="250" y="60" font-size="12" fill="#121217">compare_swap 이름 붙이기</text>
+<text x="14" y="240" font-size="14" fill="#121217">◆◆◆◆◆◆</text>
+<circle cx="220" cy="150" r="34" fill="none" stroke="#121217" stroke-width="3"/>
+</g>
+<text x="20" y="666" font-size="11" fill="#8a8a90">설계 스케치, 실행 화면 아님 · 3컷은 공개 전(값 가림), 4컷은 예측 제출 또는 건너뛰기 직후. 빨간 선은 플레이어가 고른 탐침 선</text></svg>

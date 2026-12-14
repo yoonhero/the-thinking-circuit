@@ -1,0 +1,9 @@
+.DS_Store
+.kiro/
+.playwright-cli/
+/output/playwright/
+__pycache__/
+*.pyc
+.env
+.env.*
+/docs/research/sources/**/*.pdf

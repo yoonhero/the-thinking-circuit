@@ -1,0 +1,266 @@
+{
+  "date": "2026-11-27",
+  "host": "Apple M3 Pro / macOS 27.2",
+  "guest": {
+    "os": "macOS 27.2 (26B123)",
+    "metal": "Apple Paravirtual device",
+    "logicalDisplay": [
+      1440,
+      900
+    ],
+    "framebufferPixels": [
+      2880,
+      1800
+    ],
+    "tartVersion": "2.42.0",
+    "image": "ghcr.io/cirruslabs/macos-golden-gate-vanilla@sha256:b35695ce30453bcc1db961a476740be72a44c2a2e464b73ece1ff0fcac12a873",
+    "isolation": "separate macOS login and WindowServer, Tart --no-graphics --no-clipboard --no-audio --net-host",
+    "hostTartForegroundObservations": 0
+  },
+  "initialRelease": "25029eecbe809617f80e428d21a317762735d0f93be7ff73b2d2ed47b3ca752a",
+  "finalRelease": "5a41145943f227653811fccb76d50acb49864c6957714b50a5af937915e04206",
+  "ime": {
+    "source": "com.apple.inputmethod.Korean.2SetKorean",
+    "input": "guest Input menu selection and Quartz virtual keycode down/up; AX value and real framebuffer; no injected text",
+    "controlObservation": "Changing TIS from another process alone left both TextEdit and workbench receiving ASCII. Switching via the guest input menu activated composition.",
+    "cases": [
+      {
+        "name": "갑",
+        "freshProcess": true,
+        "keyboardTransitions": [
+          "r (virtual 15, flags 0x0) down/up, AXRole=AXTextField AXValue=ㄱ",
+          "k (virtual 40, flags 0x0) down/up, AXRole=AXTextField AXValue=가",
+          "q (virtual 12, flags 0x0) down/up, AXRole=AXTextField AXValue=갑",
+          "backspace (virtual 51, flags 0x0) down/up, AXRole=AXTextField AXValue=가",
+          "q (virtual 12, flags 0x0) down/up, AXRole=AXTextField AXValue=갑",
+          "enter (virtual 36, flags 0x0) down/up, AXRole=AXGroup AXValue=<unavailable>"
+        ],
+        "afterReturn": "composer still open, library empty",
+        "afterExplicitSaveAndFreshRelaunch": "same name in session JSON and library accessibility button"
+      },
+      {
+        "name": "아",
+        "freshProcess": true,
+        "keyboardTransitions": [
+          "d (virtual 2, flags 0x0) down/up, AXRole=AXTextField AXValue=ㅇ",
+          "k (virtual 40, flags 0x0) down/up, AXRole=AXTextField AXValue=아",
+          "enter (virtual 36, flags 0x0) down/up, AXRole=AXGroup AXValue=<unavailable>"
+        ],
+        "afterReturn": "composer still open, library empty",
+        "afterExplicitSaveAndFreshRelaunch": "same name in session JSON and library accessibility button"
+      }
+    ]
+  },
+  "initialCapture": {
+    "requestedPoints": [
+      400,
+      210
+    ],
+    "exportPixels": [
+      798,
+      418
+    ],
+    "firstClickAfterCancel": "activated the non-key workbench window and did not reopen the sheet",
+    "tracing": "SDL posted release with the penultimate position during native left-dragged, before the physical AppKit release."
+  },
+  "filePanel": {
+    "type": "NSSavePanel observed as a real macOS AXSheet",
+    "input": "VNC pointer down/up to real controls",
+    "trials": [
+      {
+        "cropPoints": [
+          400,
+          210
+        ],
+        "releasedAtScreenPt": [
+          677.984375,
+          524.9921875
+        ],
+        "sheetCancelTargetAbsent": true,
+        "workingWindowKeyAfterSheet": true,
+        "clicksToReopen": 1,
+        "exportSizePixels": [
+          800,
+          420
+        ],
+        "exportSHA256": "4a96fdc1bb01f35a6556865e563f951ffba5786d96ffcf4b8b5ec64b639e7c90",
+        "unchangedFrameStripsScreenPx": [
+          [
+            546,
+            620,
+            570,
+            1060
+          ],
+          [
+            546,
+            620,
+            1366,
+            643
+          ],
+          [
+            547,
+            1038,
+            585,
+            1060
+          ]
+        ],
+        "screenComparisonBoxPx": [
+          574,
+          670,
+          1056,
+          930
+        ],
+        "exportComparisonBoxPx": [
+          18,
+          40,
+          500,
+          300
+        ],
+        "identicalRGBPixels": 125320
+      },
+      {
+        "cropPoints": [
+          400,
+          210
+        ],
+        "releasedAtScreenPt": [
+          677.984375,
+          524.9921875
+        ],
+        "sheetCancelTargetAbsent": true,
+        "workingWindowKeyAfterSheet": true,
+        "clicksToReopen": 1,
+        "exportSizePixels": [
+          800,
+          420
+        ],
+        "exportSHA256": "503c02b3439473c26886e4389854a429ae3e2eb2ebc5c579dba267509fda6704",
+        "unchangedFrameStripsScreenPx": [
+          [
+            546,
+            620,
+            570,
+            1060
+          ],
+          [
+            546,
+            620,
+            1366,
+            643
+          ],
+          [
+            547,
+            1038,
+            585,
+            1060
+          ]
+        ],
+        "screenComparisonBoxPx": [
+          574,
+          670,
+          1056,
+          930
+        ],
+        "exportComparisonBoxPx": [
+          18,
+          40,
+          500,
+          300
+        ],
+        "identicalRGBPixels": 125320
+      }
+    ]
+  },
+  "fullscreen": {
+    "input": "game header button clicked through guest framebuffer; AXFullScreen and window frame observed",
+    "cycles": [
+      [
+        {
+          "full": false,
+          "origin": [
+            0,
+            30
+          ],
+          "size": [
+            1440,
+            783
+          ]
+        },
+        {
+          "full": true,
+          "origin": [
+            0,
+            0
+          ],
+          "size": [
+            1440,
+            900
+          ]
+        },
+        {
+          "full": false,
+          "origin": [
+            0,
+            30
+          ],
+          "size": [
+            1440,
+            783
+          ]
+        }
+      ],
+      [
+        {
+          "full": false,
+          "origin": [
+            0,
+            30
+          ],
+          "size": [
+            1440,
+            783
+          ]
+        },
+        {
+          "full": true,
+          "origin": [
+            0,
+            0
+          ],
+          "size": [
+            1440,
+            900
+          ]
+        },
+        {
+          "full": false,
+          "origin": [
+            0,
+            30
+          ],
+          "size": [
+            1440,
+            783
+          ]
+        }
+      ]
+    ]
+  },
+  "localRegression": {
+    "ctestCases": 13,
+    "repetitions": 3,
+    "passedExecutions": 39
+  },
+  "artifacts": {
+    "ime-gap.png": "8c103d9334c27d34ac824a7f32f91b1146e9b7ff9f165f13545ba511095784e0",
+    "ime-a.png": "c83d6e3d35700f3da7911f77f5c45c2b6a72be09c86dbef11d3cca6e274fb4f5",
+    "gap-reopened.png": "098a874b9a47643af8fa9fc70513adbf785ebe1bf73bd9c252971a170585eb11",
+    "a-reopened.png": "3667b81ef4932b93eae97efe19350223a3437c62ffdf2deff9bba6319929f83f",
+    "save-sheet.png": "5d5144b4f362a1d4788439622af71d7c8016f8bf3f7968b6c3b86b80e0d9ea71",
+    "crop-before.png": "1647385d53f682e25f286a9897bbd0bffba6ba68805f004254e81fcd2579041e",
+    "crop-after-cancel.png": "1647385d53f682e25f286a9897bbd0bffba6ba68805f004254e81fcd2579041e",
+    "saved-crop.png": "4a96fdc1bb01f35a6556865e563f951ffba5786d96ffcf4b8b5ec64b639e7c90",
+    "fullscreen.png": "7e9df3793e749532ddc4b1e77e2371d32cea24a208e78ad6202a6ca742ba2cb2",
+    "restored-window.png": "065877fc7461a237ccf73f8fa8d36b1e87e7ccea29ae5a39401210f9eac45e9f"
+  }
+}

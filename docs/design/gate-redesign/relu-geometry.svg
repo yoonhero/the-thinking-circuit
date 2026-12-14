@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="290" viewBox="0 0 820 290">
+<title>ReLU 활성선 기하 기준</title>
+<desc>몸체와 활성선이 하나의 기준 경로를 공유한다. 왼쪽은 비활성, 오른쪽은 활성. 설계 좌표의 몸체 폭은 48, 활성선 폭은 2, 양끝 여백은 경로를 따라 각각 12다.</desc>
+<rect width="820" height="290" fill="#f7f7f3"/>
+<defs>
+  <path id="relu-axis" d="M 0 0 H 64 L 128 -64" fill="none"/>
+  <g id="inlet">
+    <rect x="-8" y="-8" width="16" height="16" rx="2" fill="#121217"/>
+    <rect x="-5" y="-5" width="10" height="10" rx=".5" fill="#f7f7f3"/>
+    <rect x="-3" y="-3" width="6" height="6" fill="#121217"/>
+  </g>
+  <g id="outlet">
+    <circle r="8" fill="#121217"/><circle r="5.7" fill="#f7f7f3"/>
+    <circle r="3.5" fill="#121217"/><circle r="1.6" fill="#f7f7f3"/>
+  </g>
+  <g id="relu-body" stroke-linejoin="round" stroke-linecap="butt">
+    <path d="M -50 0 H 0 M 128 -64 H 168 V 0 H 196" fill="none" stroke="#121217" stroke-width="6"/>
+    <use href="#relu-axis" stroke="#121217" stroke-width="48"/>
+    <use href="#relu-axis" stroke="#52545a" stroke-width="44"/>
+    <use href="#relu-axis" stroke="#121217" stroke-width="42"/>
+    <path d="M 4 -6 V 6 M 8 -6 V 6 M 120.928932 -65.414214 L 129.414214 -56.928932 M 118.100505 -62.585786 L 126.585786 -54.100505" fill="none" stroke="#e9e9e2" stroke-width="1.1"/>
+    <use href="#inlet" x="-50"/><use href="#outlet" x="196"/>
+  </g>
+</defs>
+<g fill="#121217" font-family="Arial, 'Apple SD Gothic Neo', sans-serif">
+  <text x="30" y="35" font-size="20" font-weight="700">ReLU · 기하 기준</text>
+  <path d="M 30 52 H 790" stroke="#999b96" stroke-width="1"/>
+</g>
+<g transform="translate(110 180) scale(1.35)"><use href="#relu-body"/></g>
+<g transform="translate(480 180) scale(1.35)">
+  <use href="#relu-body"/>
+  <!-- Same path, not a traced copy. Trim 12 design units at each end. -->
+  <use href="#relu-axis" stroke="#f7f7f3" stroke-width="2" stroke-linejoin="round" stroke-linecap="butt"
+       stroke-dasharray="130.509667991878 24" stroke-dashoffset="-12"/>
+</g>
+<g fill="#515650" font-family="Arial, 'Apple SD Gothic Neo', sans-serif" font-size="16" text-anchor="middle">
+  <text x="205" y="251">비활성</text><text x="575" y="251">활성</text>
+</g>
+</svg>

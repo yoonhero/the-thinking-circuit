@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-104 -80 208 160" width="208" height="160">
+  <path d="M-62 0 H-43 V-10.5 H-24 M24 -10.5 H42 V0 H62" fill="none" stroke="#141519" stroke-width="4"/>
+  <defs>
+    <path id="body" d="M-37.2 -26.6 L-24.5 -39.3 Q-21.5 -42.3 -18.4 -39.2 L-1.7 -22.6 Q.2 -20.7 2.1 -22.7 L18.3 -39.1 Q21.7 -42.6 25 -39.3 L36.6 -27.4 Q40.4 -23.7 37 -20.3 L19 -2.3 Q17.4 -.5 19.2 1.5 L35.7 19.1 Q37.6 21.1 41 22 Q47.3 24 47.7 30.7 Q48.6 40.8 40 41.1 H17 Q11.3 41.1 9.5 37 L1.4 20.2 Q.3 17.7 -1.8 19.9 L-19.2 37 Q-22.5 40.3 -26 36.8 L-38.3 24.3 Q-41.5 21.1 -38.2 17.7 L-19.6 .6 Q-17.8 -1.2 -19.6 -3 L-37.4 -20.9 Q-40.2 -23.7 -37.2 -26.6 Z"/>
+    <clipPath id="inside"><use xlink:href="#body"/></clipPath>
+  </defs>
+  <use xlink:href="#body" fill="#141519"/>
+  <g clip-path="url(#inside)" fill="none" stroke-linejoin="round">
+    <use xlink:href="#body" stroke="#54565c" stroke-width="4.5"/>
+    <use xlink:href="#body" stroke="#141519" stroke-width="2.8"/>
+  </g>
+  <path d="M-30.5 -24.5 L-24.7 -30.3 M-28.7 -22.6 L-22.6 -28.7 M22.9 -29.2 L28.9 -23.2 M24.8 -31.1 L30.8 -25.1 M-29.3 23.6 L-23.3 29.6 M-27.5 21.8 L-21.4 28" fill="none" stroke="#e9e9e2" stroke-width=".9"/>
+  <rect x="15" y="25.5" width="28" height="12.5" rx="6.25" fill="#f7f7f3"/>
+</svg>

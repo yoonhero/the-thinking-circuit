@@ -1,0 +1,60 @@
+NN Complete / 94 x 27 / M3 Pro / macOS 27.2
+
+GUI binary SHA-256 a50758e542a8692b7ced974bd54f197535a65ce03cb64a90b613e4110e894c5e
+
+addc.svg 619bc875086a57f39261d89595eb3eefeac59dcc56396d420a69b8e53350e3f7
+
+mulc.svg 30e65a10bbe707512ddd561fc0abde93bd42ccfe9310271b21b85732ad79d08c
+
+start 055 camera [453.25, 210.99999999999997, 0.55] window 152 122 1440 932 {3: (657.3, 507.175), 4: (805.25, 509.375)}
+all captures OK 055
+
+start 100 camera [235.0, 40.0, 1.0] window 152 122 1440 932 {3: (606.0, 506.5), 4: (875.0, 510.5)}
+Tab 3 {'AXRole': 'AXWindow'}
+click blur 3 {'AXRole': 'AXWindow'}
+direct transfer 3 4 {'AXRole': 'AXTextField', 'AXValue': '−2', 'AXSelectedText': '−2'}
+precision/enter/tab/blur/transfer/undo/valid and incomplete Esc pass 3
+Tab 4 {'AXRole': 'AXWindow'}
+click blur 4 {'AXRole': 'AXWindow'}
+direct transfer 4 3 {'AXRole': 'AXTextField', 'AXValue': '1.5', 'AXSelectedText': '1.5'}
+precision/enter/tab/blur/transfer/undo/valid and incomplete Esc pass 4
+U+2212 incomplete / Esc and click restored 3
+U+2212 incomplete / Esc and click restored 4
+all captures OK 100
+start 180 camera [-153.0, -264.0, 1.8] window 152 122 1440 932 {3: (514.8000000000001, 505.30000000000007), 4: (999.0, 512.5)}
+all captures OK 180
+
+start 100 camera [0, 0, 1] window 152 122 1440 932 {}
+tray, held drags, placements, four ports connected, neuron checked
+
+Retina pixel counts: changed (>30/channel) in rim / blue pixels outside pill. Columns are short selection, short caret, long selection, long caret.
+055 mulc [(0, 0), (0, 0), (0, 0), (0, 0)]
+055 addc [(0, 0), (0, 0), (0, 0), (0, 0)]
+100 mulc [(0, 0), (0, 0), (0, 0), (0, 0)]
+100 addc [(0, 0), (0, 0), (0, 0), (0, 0)]
+180 mulc [(0, 0), (0, 0), (0, 0), (0, 0)]
+180 addc [(0, 0), (0, 0), (0, 0), (0, 0)]
+
+Earlier Release (before caret clipping) SHA-256 d7c15e1457ea652dd8d0290ca0c9e193b902c98fcf83a113591edde84db2eb31
+
+Test project /Users/ysh/Documents/ChatGPT/nn-complete/app/build
+    Start 1: gates_test
+1/5 Test #1: gates_test .......................   Passed    0.42 sec
+    Start 2: editor_test
+2/5 Test #2: editor_test ......................   Passed    0.40 sec
+    Start 3: gate_art_test
+3/5 Test #3: gate_art_test ....................   Passed    0.92 sec
+    Start 4: graph_test
+4/5 Test #4: graph_test .......................   Passed    0.01 sec
+    Start 5: judge_test
+5/5 Test #5: judge_test .......................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =   1.75 sec
+
+[check] passed=4/6 first_cx=5 edges=10 parts=5
+[case] 5 selected_edge=10 value=0
+[case] 4 selected_edge=10 value=4
+[case] 5 selected_edge=10 value=0
+[check] passed=6/6 first_cx=0 edges=9 parts=4

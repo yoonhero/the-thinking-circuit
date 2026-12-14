@@ -1,0 +1,90 @@
+{
+  "date": "2026-11-26",
+  "status": "review-prototype",
+  "nativeGameChanged": false,
+  "environment": {
+    "os": "macOS 27.2",
+    "chip": "Apple M3 Pro",
+    "browser": "Playwright Chromium",
+    "viewportChecks": [
+      [
+        1440,
+        1050
+      ],
+      [
+        1100,
+        1000
+      ]
+    ],
+    "humanPlaytest": false,
+    "nativeLatencyMeasurement": false
+  },
+  "sourceSha256": "f70b360a5a8f1175e48a203940332c72870c7a519a1366f55da144348dae310e",
+  "frozenBaselineFilesVerified": 20,
+  "frozenBaselineFilesMatching": 19,
+  "frozenBaselineMismatches": [
+    {
+      "path": "README.md",
+      "expected": "f133519e962c92be7e69ad97aaa34dfb5f76c27331011a16cb2b8478a25d0483",
+      "actual": "55e39b1c6075bc6f49c776571ae831b62e4afa72c6ebbb843cd790325179a903"
+    }
+  ],
+  "baselineNote": "README.md changed during concurrent work; this task did not edit or restore it. Approved executable previews and reference images remain unchanged.",
+  "checks": [
+    {
+      "script": "model.test.cjs",
+      "passed": 9,
+      "verifiedBeforeSpatialChange": true,
+      "scope": "boundary extraction, fanout, missing inputs, fold evaluation and budgets, cycle refusal, stable pin remap, deleted pin atomic refusal, nested costs, port validation"
+    },
+    {
+      "script": "fluid-smoke.js",
+      "passed": 21,
+      "verifiedBeforeSpatialChange": true,
+      "scope": "animated dock shrink and cancel restore, inline name/label, local shape/color, removed duplicate edit action, library direct edit, search, settings, direct capture resize and actual PNG download, reload, desktop fit"
+    },
+    {
+      "script": "transaction-smoke.js",
+      "passed": 10,
+      "verifiedBeforeSpatialChange": true,
+      "scope": "failed save rollback with draft retention, fold cost/verdict, pinned instance and presentation update, over-budget atomic refusal, contextual capture options and Escape",
+      "fixtures": "save Promise rejection and a valid over-budget definition through host-state event"
+    },
+    {
+      "script": "spatial-smoke.js",
+      "passed": 9,
+      "scope": "wheel/drag pan, shared grid zoom, zoom-compensated shadow, lift/settle, held-piece visibility, actual PNG grid pixel position, camera restore",
+      "pngGridSampleRedChannel": 205
+    }
+  ],
+  "consoleErrors": 0,
+  "consoleWarnings": 0,
+  "additionalSpotChecks": [
+    "Saving from a collapsed dock then opening settings cancels the in-flight circuit without leaving an overlay"
+  ],
+  "visualReview": [
+    "editable name on chip and labels at pins",
+    "shape/color picker anchored to pin",
+    "capture frame with local save action and no separate toolbar",
+    "themed three-row settings",
+    "1100px direct editor fit",
+    "clear contact/ambient shadow on dragged silhouette and grid attached to the circuit"
+  ],
+  "limits": [
+    "Not a new approved UI version",
+    "Native disk atomic writes and OS IME untested",
+    "Screen-space shadow size at all zooms requires native verification",
+    "Public pin add/remove/order UI and bulk instance updates not implemented",
+    "Host snapshot budget is a prototype constraint, not a game capacity limit",
+    "Hover safe polygon specified for future hover flyout; current UI uses click popovers and tools inside card hit regions"
+  ],
+  "screenshots": [
+    "screenshots/composer.png",
+    "screenshots/settings.png",
+    "screenshots/capture.png",
+    "screenshots/composer-1100.png",
+    "screenshots/capture-result.png",
+    "screenshots/spatial-drag.png",
+    "screenshots/spatial-capture.png"
+  ]
+}

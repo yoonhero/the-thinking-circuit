@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NN Complete · 연산 조각</title>
+<style>
+:root { --ink:#17191b; --paper:#f8f8f4; --line:#d5d6cf; --muted:#575b58; --mono:"SFMono-Regular",Menlo,Consolas,monospace; --sans:"Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+* { box-sizing:border-box }
+body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.45 var(--sans); }
+button,input { font:inherit; color:inherit }
+button { cursor:pointer; background:transparent; border:1px solid var(--line); border-radius:5px; padding:7px 13px; }
+button:focus-visible, a:focus-visible { outline:2px solid var(--ink); outline-offset:4px; }
+button:hover { border-color:var(--ink) }
+[hidden] { display:none!important }
+header, main { max-width:1320px; margin:0 auto; padding:0 4%; }
+nav { min-height:64px; display:flex; align-items:center; gap:26px; border-bottom:2px solid var(--ink); }
+.brand { display:flex; flex-direction:column; font:700 27px/.8 var(--mono); letter-spacing:-2px; margin-right:auto; }
+.brand small { margin-top:7px; font:500 10px/1 var(--mono); letter-spacing:0; }
+nav a { color:var(--muted); text-decoration:none; padding:7px 0; font-weight:600; font-size:15px; }
+nav a[aria-current="page"] { color:var(--ink); box-shadow:inset 0 -2px var(--ink) }
+.intro { display:flex; flex-wrap:wrap; align-items:end; justify-content:space-between; gap:12px 30px; padding:23px 0 12px; }
+h1 { margin:0; font-size:clamp(32px,4vw,53px); line-height:1.1; letter-spacing:-.07em; }
+.intro p { margin:10px 0 0; color:var(--muted); font-size:16px; }
+.legend { display:flex; flex-wrap:wrap; gap:18px; color:var(--muted); font-size:13px; align-items:center; }
+.legend span { display:flex; align-items:center; gap:7px }
+.key-in,.key-out { width:10px; height:10px; border:2px solid var(--ink); display:inline-block; }
+.key-out { border-radius:50%; display:inline-grid; place-items:center; }
+.key-out::after { content:""; width:2px; height:2px; background:var(--ink); border-radius:50%; }
+.key-val { display:inline-block; border:2px solid var(--ink); border-radius:3px; padding:0 6px; font:600 13px/16px var(--mono); color:var(--ink); }
+.grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-top:1px solid var(--ink); }
+.cell { padding:16px 20px 13px; border-bottom:1px solid var(--line); }
+.cell:not(:nth-child(3n+1)) { border-left:1px solid var(--line); }
+.cell-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+h2 { margin:0; font-size:18px; line-height:1.2; letter-spacing:-.05em; }
+.formula,.reading,.case-value { font-family:var(--mono); font-variant-numeric:tabular-nums; }
+.formula { color:var(--muted); font-size:12px; }
+.cell .gate-svg { display:block; width:100%; height:auto; margin:6px auto 0; overflow:visible; }
+.reading { color:var(--ink); font-size:14px; display:block; text-align:center; }
+.sample-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:10px 0 12px; }
+.sample-row span { margin-right:4px; color:var(--muted); font-size:14px; }
+.sample-row button { font:13px var(--mono); padding:5px 10px; }
+.segment { fill:none; stroke:var(--paper); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+svg { color:var(--ink); }
+.dock { fill:var(--ink); stroke:var(--ink); stroke-width:1.5; }
+.gate-wire { fill:none; stroke:var(--ink); stroke-width:3.6; stroke-linejoin:round; stroke-linecap:round; }
+.sum-rule { fill:none; stroke:var(--ink); stroke-width:2.8; stroke-linecap:round; }
+.product-bracket { fill:none; stroke:var(--ink); stroke-width:1.8; }
+.operand { fill:var(--ink); font:650 20px var(--mono); paint-order:stroke; stroke:var(--paper); stroke-width:3; }
+.axes { stroke:#8c908b; fill:none; stroke-width:1; }
+.axis-origin { fill:var(--muted); font:10px var(--mono); }
+.signal-point { fill:var(--paper); stroke:var(--ink); stroke-width:1.6; }
+.mirror-point { fill:var(--ink); stroke:var(--paper); stroke-width:1.4; }
+.mirror-line { fill:none; stroke:#81847f; stroke-width:1.1; stroke-dasharray:2 3; }
+.pin-wire { fill:none; stroke:var(--ink); stroke-width:1.8; }
+.pin-value { fill:var(--ink); font:600 18px var(--mono); }
+.incoming { text-anchor:end; }
+.outgoing { font-weight:750; }
+.meaning { margin:5px 0 0; color:var(--muted); font-size:14px; }
+.param { display:block; width:100%; height:100%; border:0; border-radius:3px; text-align:center; background:#f3eddb; font:600 14px/1 var(--mono); padding:0 2px; appearance:none; caret-color:var(--ink); }
+.param:hover { background:#e9eae4; }
+.param:focus { outline:0; background:#fff; box-shadow:inset 0 -2px var(--ink); }
+.param[aria-invalid="true"] { text-decoration:underline wavy var(--ink); }
+.board-wrap { border-block:1px solid var(--ink); overflow-x:auto; background-image:radial-gradient(#cdcec9 .85px,transparent .85px); background-size:19px 19px; }
+.board { width:100%; min-width:740px; display:block; height:auto; }
+.trace { fill:none; stroke:var(--ink); stroke-width:2.1; }
+.svg-label,.wire-value,.result,.chip-title { fill:var(--ink); font-family:var(--mono); }
+.svg-label { font-size:14px; fill:var(--muted); }
+.wire-value { font-size:17px; text-anchor:middle; paint-order:stroke; stroke:var(--paper); stroke-width:6; stroke-linejoin:round; }
+.result { font-size:27px; text-anchor:middle; }
+.chip-title { font-size:16px; text-anchor:middle; }
+.bench-tools { display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:16px 0; }
+.cases { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.cases span { margin-right:8px; font-size:14px; }
+.case-value { min-width:40px; padding:6px 10px; }
+button[aria-pressed="true"] { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+.ledger { display:flex; align-items:baseline; flex-wrap:wrap; gap:12px 25px; padding:17px 0; border-top:1px solid var(--line); font-size:15px; }
+.ledger output { font:500 18px var(--mono); }
+@media(max-width:900px) {
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cell:not(:nth-child(3n+1)){border-left:0}
+  .cell:nth-child(even){border-left:1px solid var(--line)}
+  .cell .gate-svg{max-width:365px}
+}
+@media(max-width:580px) {
+  .grid{grid-template-columns:1fr}
+  .cell:nth-child(even){border-left:0}
+  .cell{padding:17px 5px}
+  .intro{padding:20px 0 10px}.intro p{font-size:14px}
+  .legend{gap:12px}nav{min-height:60px}
+  .board-wrap:focus-visible{outline:2px solid var(--ink)}
+}
+</style>
+<!-- This sheet is a design specimen, rendered from the same shapes in both views. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <g id="inlet"><path d="M-6 -4L-4 -6H4L6 -4V4L4 6H-4L-6 4Z" fill="var(--ink)"/><rect x="-3.6" y="-3.6" width="7.2" height="7.2" rx=".7" fill="var(--paper)"/><rect x="-2" y="-2" width="4" height="4" rx=".3" fill="var(--ink)"/></g>
+  <g id="outlet"><circle r="6" fill="var(--ink)"/><circle r="4.2" fill="var(--paper)"/><circle r="2.5" fill="var(--ink)"/><circle r="1" fill="var(--paper)"/></g>
+</defs></svg>
+<header><nav><div class="brand" aria-label="NN Complete">nn<small>complete</small></div><a href="#gates" id="gates-tab">조각 목록</a><a href="#bench" id="bench-tab">작업대 예시</a></nav></header>
+<main>
+<section id="catalog" aria-labelledby="catalog-title">
+  <div class="intro"><div><h1 id="catalog-title">연산 조각</h1><p>왼쪽 수가 들어가면 오른쪽에 결과가 나옵니다. 밝은 숫자 칸을 눌러 상수를 바꿔 보세요.</p></div>
+    <div class="legend"><span><i class="key-in"></i>선 입력</span><span><i class="key-out"></i>선 출력</span><span><i class="key-val">3</i>상수 편집</span></div></div>
+  <div class="sample-row" id="sample-row"><span>입력 사례</span><button type="button" aria-pressed="true">(5, 2)</button><button type="button" aria-pressed="false">(2, 5)</button><button type="button" aria-pressed="false">(−2, 3)</button><button type="button" aria-pressed="false">(0, 0)</button></div>
+  <div id="grid" class="grid"></div>
+</section>
+<section id="workbench" hidden aria-labelledby="bench-title">
+  <div class="intro"><div><h1 id="bench-title">뉴런 하나</h1><p>입력을 몇 배 할지, 얼마를 더할지 정하면 ReLU를 통과하는 값이 달라집니다.</p></div></div>
+  <div class="bench-tools"><div class="cases" id="cases"><span>사례 입력 <i>x</i></span></div><button id="fold" type="button" aria-pressed="false">한 조각으로 접기</button></div>
+  <div class="board-wrap" tabindex="0" aria-label="예시 회로"><svg id="board" class="board" viewBox="0 0 1100 330" aria-label="상수 곱, 상수 더하기, ReLU 순서로 연결된 회로"></svg></div>
+  <div class="ledger"><span>현재 사례</span><output id="calculation" aria-live="polite"></output></div>
+</section>
+</main>
+<script>
+const pieces = [
+  {id:'const-add', hint:'입력과 숫자 칸의 값이 합쳐집니다.', name:'상수 더하기', constant:3, operator:'+', calc:(x,c)=>x+c},
+  {id:'const-sub', hint:'윗수에서 숫자 칸의 값을 뺍니다.', name:'상수 빼기', constant:3, operator:'−', calc:(x,c)=>x-c},
+  {id:'const-mul', hint:'입력에 정해 둔 수를 곱합니다.', name:'상수 곱하기', constant:3, operator:'×', calc:(x,c)=>x*c},
+  {id:'two-add', hint:'두 입력을 합합니다.', name:'더하기', formula:'a + b', operator:'+', binary:true, calc:(a,b)=>a+b},
+  {id:'two-sub', hint:'위 입력에서 아래 입력을 뺍니다.', name:'빼기', formula:'a − b', operator:'−', binary:true, calc:(a,b)=>a-b},
+  {id:'two-mul', hint:'위 입력과 아래 입력을 곱합니다.', name:'곱하기', formula:'a × b', operator:'×', binary:true, calc:(a,b)=>a*b},
+  {id:'ramp', hint:'음수는 0, 양수는 그대로 내보냅니다.', name:'ReLU', formula:'max(0, x)', calc:x=>Math.max(0,x)},
+  {id:'quadratic', hint:'입력을 자기 자신과 곱합니다.', name:'제곱', formula:'x²', calc:x=>x*x},
+  {id:'maximum', hint:'두 입력 중 큰 값을 내보냅니다.', name:'최댓값', formula:'max(a, b)', binary:true, calc:(a,b)=>Math.max(a,b)}
+];
+const bench = {x:2, weight:1.5, bias:-2, folded:false};
+const samplePairs=[[5,2],[2,5],[-2,3],[0,0]];
+let sample=samplePairs[0];
+const svgUse = (id,x=0,y=0)=>'<use href="#'+id+'" x="'+x+'" y="'+y+'"/>';
+function fmt(n) {
+  if (!Number.isFinite(n)) return '범위 초과';
+  return String(Number(n.toPrecision(7))).replaceAll('-', '−');
+}
+function operand(n) {return n<0?'('+fmt(n)+')':fmt(n);}
+function silhouette(name,cx,cy,size){
+  return '<image href="gate-art.svg#'+name+'" x="'+(cx-size/2)+'" y="'+(cy-size/2)+'" width="'+size+'" height="'+size+'"/>';
+}
+function wire(d){return '<path class="gate-wire" d="'+d+'"/>';}
+function numberAt(which,x,y){return '<text x="'+x+'" y="'+y+'" text-anchor="middle" class="operand" data-operand="'+which+'"></text>';}
+function fixedNumber(x,y,field,value){
+  return '<g transform="translate('+x+' '+y+')"><rect x="-23" y="-12" width="46" height="24" rx="4" class="dock"/><foreignObject x="-20.5" y="-9" width="41" height="18"><input xmlns="http://www.w3.org/1999/xhtml" class="param" aria-label="'+field+'" inputmode="decimal" type="text" autocomplete="off" spellcheck="false" value="'+value+'"/></foreignObject></g>';
+}
+function gate(p,field='',value=0){
+  const fixed=p.constant!==undefined, firstY=p.binary?22:46;
+  const ports=svgUse('inlet',14,firstY)+(p.binary?svgUse('inlet',14,70):'')+svgUse('outlet',194,46);
+  let drawing='';
+  if(p.operator==='+'){
+    // Upper and lower leads remain separate until they enter the plus.
+    const upper=fixed?'M14 46H32C49 46 45 22 68 22H76L98 39':'M14 22H71Q77 22 83 27L98 39';
+    const lower=fixed?'M67 85H73Q80 85 85 75L98 53':'M14 70H71Q77 70 83 65L98 53';
+    drawing=wire(upper+' '+lower+' M133 46H194')+silhouette('plus',113,46,97);
+    if(fixed) drawing+=fixedNumber(45,85,field,value);
+  } else if(p.operator==='−'){
+    // Lay out the operands as written subtraction, then take the output from the answer.
+    const upper=fixed?'M14 46H30Q36 46 36 39V27Q36 22 43 22H97':'M14 22H97';
+    drawing=wire(upper+(fixed?'':' M14 70H94Q101 70 105 65L110 61')+' M138 95H148Q157 95 164 84L182 55Q186 46 194 46');
+    drawing+=silhouette('minus',81,54,42)+numberAt('a',119,28);
+    drawing+=fixed?fixedNumber(120,54,field,value):numberAt('b',119,60);
+    drawing+='<path class="sum-rule" d="M55 78H144"/>'+numberAt('y',119,101);
+  } else if(p.operator==='×'){
+    // Each lead terminates at its own factor in the horizontal product.
+    const upper=fixed?'M14 46H38':'M14 22H38Q45 22 49 28L53 33';
+    drawing=wire(upper+(fixed?'':' M14 70H37Q44 70 51 76L57 81Q62 86 71 86H138Q147 86 147 78V60')+' M174 46H194');
+    drawing+='<path class="product-bracket" d="M167 25H174V67H167"/>'+numberAt('a',60,52)+silhouette('times',104,46,62);
+    drawing+=fixed?fixedNumber(147,46,field,value):numberAt('b',147,52);
+  } else if(p.id==='maximum'){
+    drawing=wire('M14 22H63 M14 70H63 M154 46H194')+silhouette('max',104,46,126)+'<path class="segment" data-segment="maximum"/>';
+  } else {
+    const squared=p.id==='quadratic';
+    const legs=squared?'M14 46H38V16H65 M140 16H165V46H194':'M14 46H70 M138 16H166V46H194';
+    drawing='<path class="axes" d="M50 46H157 M104 68V-7"/><text class="axis-origin" x="110" y="66">0</text>'+wire(legs)+silhouette(squared?'square':'relu',104,46,126);
+    if(squared)drawing+='<path class="mirror-line"/><circle class="mirror-point" r="3"/>';
+    drawing+='<circle class="signal-point" r="4.5" data-curve="'+p.id+'"/>';
+  }
+  return '<g data-gate="'+p.id+'">'+drawing+ports+'</g>';
+}
+function showGate(root,a,b,y){
+  for(const el of root.querySelectorAll('[data-operand]')){
+    const s=fmt({a,b,y}[el.dataset.operand]);
+    el.textContent=s;
+    el.style.fontSize=Math.max(8,Math.min(20,58/s.length))+'px';
+    if(s.length>6){el.setAttribute('textLength','39');el.setAttribute('lengthAdjust','spacingAndGlyphs');}
+    else el.removeAttribute('textLength');
+  }
+  const selected=root.querySelector('[data-segment="maximum"]');
+  if(selected){
+    const upper='M63 22H85L112 38', lower='M63 70H85L112 54';
+    selected.setAttribute('d',a>b?upper:a<b?lower:upper+' '+lower);
+  }
+  const dot=root.querySelector('[data-curve]');
+  if(!dot)return;
+  const t=Number.isFinite(a)?a/Math.max(5,Math.abs(a)):0;
+  const square=dot.dataset.curve==='quadratic';
+  const x=104+34*t, h=46-(square?31*t*t:Math.max(0,29*t));
+  dot.setAttribute('cx',x);dot.setAttribute('cy',h);
+  if(square){
+    const other=root.querySelector('.mirror-point');
+    other.setAttribute('cx',208-x);other.setAttribute('cy',h);
+    root.querySelector('.mirror-line').setAttribute('d','M'+x+' '+h+'H'+(208-x));
+  }
+}
+
+function editConstant(input, initial, onValue) {
+  let committed=initial;
+  const editText=n=>String(n).replaceAll('-','−');
+  function parse() {
+    const s=input.value.trim().replaceAll('−','-');
+    return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;
+  }
+  function size() { input.style.fontSize=Math.max(10,Math.min(14,61/(input.value.length||1)))+'px'; }
+  input.value=editText(initial); size();
+  input.addEventListener('focus',()=>input.select());
+  input.addEventListener('input',()=>{
+    size();const n=parse();input.setAttribute('aria-invalid',String(!Number.isFinite(n)));
+    if(Number.isFinite(n)) onValue(n);
+  });
+  input.addEventListener('blur',()=>{
+    const n=parse();
+    if(Number.isFinite(n)) committed=n;
+    input.value=editText(committed);
+    input.removeAttribute('aria-invalid');size();onValue(committed);
+  });
+  input.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){input.value=editText(committed);input.blur();}
+    if(e.key==='Enter')input.blur();
+  });
+}
+function pinReadings(p){
+  const y=p.binary?22:46;
+  let lines='<path class="pin-wire" d="M-25 '+y+'H5 M203 46H232"/><text x="-31" y="'+(y+5)+'" class="pin-value incoming" data-pin="a"></text>';
+  if(p.binary)lines+='<path class="pin-wire" d="M-25 70H5"/><text x="-31" y="75" class="pin-value incoming" data-pin="b"></text>';
+  return lines+'<text x="237" y="51" class="pin-value outgoing" data-pin="y"></text>';
+}
+const refreshCatalog=[];
+for(const p of pieces){
+  const cell=document.createElement('article');
+  cell.className='cell';
+  cell.innerHTML='<div class="cell-head"><h2>'+p.name+'</h2><span class="formula">'+(p.formula||'')+'</span></div><p class="meaning">'+p.hint+'</p><svg class="gate-svg" viewBox="-70 -15 360 135" aria-label="'+p.name+'">'+pinReadings(p)+gate(p,p.name+' 상수',p.constant)+'</svg><output class="reading" aria-live="polite"></output>';
+  document.querySelector('#grid').append(cell);
+  const output=cell.querySelector('output');
+  let c=p.constant;
+  function refresh(){
+    const [a,b]=sample, rhs=c===undefined?b:c;
+    const expr=p.operator?fmt(a)+' '+p.operator+' '+operand(rhs)
+      :p.id==='maximum'?'max('+fmt(a)+', '+fmt(b)+')':p.id==='ramp'?'ReLU('+fmt(a)+')':operand(a)+'²';
+    if(c!==undefined)cell.querySelector('.formula').textContent='x '+p.operator+' '+operand(c);
+    const result=p.calc(a,rhs);
+    output.textContent=expr+' = '+fmt(result);
+    for(const node of cell.querySelectorAll('[data-pin]')){
+      const values={a,b,y:result}, str=fmt(values[node.dataset.pin]);
+      node.textContent=str;
+      if(str.length>4){node.setAttribute('textLength','51');node.setAttribute('lengthAdjust','spacingAndGlyphs');}
+      else node.removeAttribute('textLength');
+    }
+    showGate(cell,a,rhs,result);
+  }
+  if(c!==undefined)editConstant(cell.querySelector('input'),c,n=>{c=n;refresh();});
+  refreshCatalog.push(refresh);refresh();
+}
+const sampleButtons=[...document.querySelectorAll('#sample-row button')];
+sampleButtons.forEach((button,i)=>button.onclick=()=>{
+  sample=samplePairs[i];
+  sampleButtons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+  refreshCatalog.forEach(refresh=>refresh());
+});
+const caseButtons=document.querySelector('#cases');
+for(const x of [-1,0,1,2]){
+  const button=document.createElement('button');button.type='button';button.className='case-value';button.textContent=fmt(x);
+  button.onclick=()=>{bench.x=x;updateBench();};caseButtons.append(button);
+}
+const board=document.querySelector('#board');
+function line(d){return '<path class="trace" d="'+d+'"/>';}
+function benchGate(kind,x,field,value){
+  return '<g transform="translate('+x+' 119)">'+gate(pieces.find(p=>p.id===kind),field,value)+'</g>';
+}
+function renderBench(){
+  let graphic='<text class="svg-label" x="49" y="120">입력 x</text><circle cx="73" cy="165" r="27" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/><text class="result" x="73" y="174" data-number="input"></text>'+svgUse('outlet',107,165);
+  if(!bench.folded){
+    graphic+=line('M112 165H180 M365 165H459 M644 165H738 M923 165H998');
+    graphic+=benchGate('const-mul',166,'작업대 곱하기 상수',bench.weight)+benchGate('const-add',445,'작업대 더하기 상수',bench.bias)+benchGate('ramp',724);
+    graphic+='<text class="wire-value" x="414" y="151" data-number="product"></text><text class="wire-value" x="690" y="151" data-number="sum"></text>';
+  }else{
+    graphic+=line('M112 165H414 M685 165H998');
+    graphic+='<rect x="436" y="134" width="226" height="62" rx="6" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.7"/>'+line('M414 165H436 M662 165H685')+svgUse('inlet',414,165)+svgUse('outlet',685,165)+'<text class="chip-title" x="549" y="171">뉴런</text>';
+  }
+  graphic+=svgUse('inlet',998,165)+line('M998 165H1012 M1024 140H1013V190H1024 M1062 140H1073V190H1062')+'<text class="svg-label" x="1012" y="120">출력 y</text><text class="result" x="1043" y="174" data-number="result"></text>';
+  board.innerHTML=graphic;
+  if(!bench.folded){
+    const inputs=board.querySelectorAll('input');
+    editConstant(inputs[0],bench.weight,n=>{bench.weight=n;updateBench();});
+    editConstant(inputs[1],bench.bias,n=>{bench.bias=n;updateBench();});
+  }
+  const fold=document.querySelector('#fold');
+  fold.textContent=bench.folded?'내부 펼치기':'한 조각으로 접기';fold.setAttribute('aria-pressed',String(bench.folded));
+  board.setAttribute('aria-label',bench.folded?'한 조각으로 접은 뉴런 회로':'상수 곱, 상수 더하기, ReLU 순서로 연결된 회로');
+  updateBench();
+}
+function updateBench(){
+  const product=bench.x*bench.weight, sum=product+bench.bias, result=Math.max(0,sum);
+  const values={input:bench.x,product,sum,result};
+  if(!bench.folded){
+    const byKind=kind=>board.querySelector('[data-gate="'+kind+'"]');
+    showGate(byKind('const-mul'),bench.x,bench.weight,product);
+    showGate(byKind('const-add'),product,bench.bias,sum);
+    showGate(byKind('ramp'),sum,undefined,result);
+  }
+  for(const t of board.querySelectorAll('[data-number]')){const str=fmt(values[t.dataset.number]);t.textContent=str;if(t.dataset.number==='result')t.style.fontSize=Math.max(9,Math.min(27,70/str.length))+'px';}
+  for(const [i,b] of [...caseButtons.querySelectorAll('button')].entries())b.setAttribute('aria-pressed',String([-1,0,1,2][i]===bench.x));
+  document.querySelector('#calculation').textContent='ReLU('+fmt(bench.x)+' × '+operand(bench.weight)+' + '+operand(bench.bias)+') = '+fmt(result);
+}
+document.querySelector('#fold').onclick=()=>{bench.folded=!bench.folded;renderBench();};
+function view(){
+  const atBench=location.hash==='#bench';
+  document.querySelector('#catalog').hidden=atBench;document.querySelector('#workbench').hidden=!atBench;
+  document.querySelector('#gates-tab').setAttribute('aria-current',atBench?'false':'page');
+  document.querySelector('#bench-tab').setAttribute('aria-current',atBench?'page':'false');
+}
+renderBench();view();window.addEventListener('hashchange',view);
+</script>
+</html>

@@ -1,0 +1,31 @@
+async (page) => {
+  await page.setViewportSize({width:1440,height:1050});await page.evaluate(()=>localStorage.clear());await page.reload();
+  const f=page.frameLocator('iframe'),frame=()=>page.frames().find(x=>x.parentFrame()),read=()=>frame().evaluate(()=>window.openai.widgetState?.privateContent),checks=[];
+  const ok=(label,value)=>{if(!value)throw Error(label);checks.push(label);};
+  const shot=name=>f.locator('#nnc-studio').screenshot({animations:'disabled',path:'output/playwright/fluid-'+name+'.png'});
+  const start=await f.locator('.bench-dock').boundingBox(),card=await f.locator('[data-circuit="0"]').boundingBox(),board=await f.locator('.board').boundingBox();
+  await page.mouse.move(card.x+card.width/2,card.y+card.height/2);await page.mouse.down();await page.mouse.move(board.x+800,board.y+120,{steps:8});
+  ok('dock starts shrinking during pickup',await f.locator('.bench-dock').evaluate(el=>!el.classList.contains('expanded')));
+  await page.waitForTimeout(280);const smaller=await f.locator('.bench-dock').boundingBox();ok('dock actually shrinks in both dimensions',smaller.width<start.width-200&&smaller.height<start.height-100);
+  await page.keyboard.press('Escape');await page.mouse.up();await page.waitForTimeout(280);ok('cancel reopens library',await f.locator('[data-circuit="0"]').isVisible()&&await f.locator('.bench-dock').evaluate(el=>el.classList.contains('expanded')));
+  await f.locator('[data-circuit="1"]').click();await page.waitForTimeout(280);ok('click pickup also shrinks dock',await f.locator('.bench-dock').evaluate(el=>!el.classList.contains('expanded')));ok('shortage reason remains visible',(await f.locator('[data-ui=cost-note]').innerText()).includes('빼기 1개 부족'));await page.keyboard.press('Escape');
+  await f.locator('[data-node="n1"]').click();await f.locator('[data-node="n2"]').click({modifiers:['Shift']});await f.locator('[data-action=capture-circuit]').click();
+  ok('no redundant internal-edit action',await f.getByRole('button',{name:'내부 편집',exact:true}).count()===0);
+  ok('name is on the chip',await f.locator('.composer-body [data-studio-name]').count()===1);
+  await f.locator('[data-studio-name]').fill('비교');await f.getByRole('textbox',{name:'입력 1 라벨',exact:true}).fill('기준값');await f.getByRole('textbox',{name:'출력 1 라벨',exact:true}).fill('결과');
+  ok('inline label retains focus while typing',await f.getByRole('textbox',{name:'출력 1 라벨',exact:true}).evaluate(el=>document.activeElement===el));
+  await f.locator('[data-edit-port]').first().click();await f.getByRole('button',{name:'마름모',exact:true}).click();await f.locator('[data-edit-port]').first().click();await f.getByRole('button',{name:'자주',exact:true}).click();
+  ok('direct port changes visible',await f.locator('.composer-port.in').first().locator('.port-symbol.diamond').count()===1);
+  await shot('composer');await f.locator('[data-studio-action=save]').click();await f.locator('[data-circuit="2"]').waitFor();
+  let s=await read();ok('label shape and color saved together',s.library.at(-1).graph.nodes.some(n=>n.name==='기준값'&&n.shape==='diamond'&&n.color==='#8a6e87'));ok('saving leaves source circuit intact',s.nodes.length===8);
+  await f.locator('[data-library-search]').fill('기준값');ok('pin label search works',await f.locator('[data-circuit]').count()===1);await f.locator('[data-library-search]').fill('');
+  await f.locator('[data-rename="2"]').click();ok('library edit opens graph directly',await f.locator('[data-ui=editor-ribbon]').isVisible()&&await f.locator('.composer').count()===0);
+  await f.locator('[data-action=check]').click();await f.locator('[data-studio-name]').fill('비교 수정');await f.locator('[data-studio-action=save]').click();await f.getByRole('button',{name:'비교 수정 놓기',exact:true}).waitFor();s=await read();ok('save returns to original board',s.editorSession===null&&s.nodes.length===8&&s.library.at(-1).revision===2);
+  await f.getByRole('button',{name:'설정',exact:true}).click();await shot('settings');await f.getByRole('button',{name:'화면',exact:true}).click();await f.getByRole('button',{name:'모션 줄이기',exact:true}).click();ok('reduced motion updates',await f.locator('#nnc-studio').evaluate(el=>el.classList.contains('reduce-motion')));await f.getByRole('button',{name:'점 격자',exact:true}).click();ok('settings apply immediately',await f.locator('#nnc-studio').evaluate(el=>el.classList.contains('no-grid')));await f.getByRole('button',{name:'점 격자',exact:true}).click();await f.getByRole('button',{name:'설정 닫기',exact:true}).click();
+  await f.getByRole('button',{name:'이미지 캡처',exact:true}).click();ok('capture edits the workbench without a modal or toolbar',await f.locator('.capture-frame').isVisible()&&await f.locator('[data-ui=capture-tools]').count()===0&&await f.locator('[role=dialog]').count()===0);
+  const handle=await f.locator('[data-crop-handle=se]').boundingBox(),oldSize=await f.locator('.capture-frame').boundingBox();await page.mouse.move(handle.x+12,handle.y+12);await page.mouse.down();await page.mouse.move(handle.x-70,handle.y-55,{steps:5});await page.mouse.up();const newSize=await f.locator('.capture-frame').boundingBox();ok('capture frame resizes directly',newSize.width<oldSize.width&&newSize.height<oldSize.height);await shot('capture');
+  const downloadEvent=page.waitForEvent('download',{timeout:10000});await f.getByRole('button',{name:'이미지 저장',exact:true}).click();const download=await downloadEvent;await download.saveAs('output/playwright/fluid-capture-result.png');ok('capture downloads and returns to board',await f.locator('[data-ui=capture-thumb]').isVisible()&&await f.locator('#nnc-studio').evaluate(el=>!el.classList.contains('capture-mode')));
+  await page.reload();await f.getByRole('button',{name:'비교 수정 놓기',exact:true}).waitFor();ok('new circuit survives reload',true);
+  await page.setViewportSize({width:1100,height:1000});await f.getByRole('button',{name:'내 회로 접기',exact:true}).click();await f.locator('[data-node="n1"]').click();await f.locator('[data-action=capture-circuit]').click();await shot('composer-1100');ok('direct editor fits desktop width',await f.locator('.composer-chip').evaluate(el=>el.getBoundingClientRect().left>=0&&el.getBoundingClientRect().right<=innerWidth));
+  return {passed:checks.length,checks};
+}
