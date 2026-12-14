@@ -1,43 +1,35 @@
 # The Thinking Circuit
 
-![The Thinking Circuit · Trace](docs/design/brand/thinking-circuit/type/07.svg)
-
 **직접 만든 회로가 다음 문제의 조각이 됩니다.**
 
-숫자 두 개를 순서대로 내보내는 회로를 만들어 보세요. 회로에 이름을 붙여 보관하면 다음 작업대에서 정렬기 하나로 꺼내 쓸 수 있습니다. 틀리는 입력이 있다면 그 사례만 골라 신호를 한 층씩 재생하고 되감을 수 있습니다.
+The Thinking Circuit은 숫자가 흐르는 길을 설계하는 macOS용 퍼즐 게임입니다. 처음에는 선 하나로 숫자를 옮깁니다. 덧셈, 뺄셈, ReLU를 조합해 두 수를 정렬하는 회로를 만들고, 그 정렬기를 다시 꺼내 XOR에 도전합니다.
 
-[작업대 화면](docs/design/brand/workbench.png) · [브랜드 원본과 사용 기준](docs/design/brand/thinking-circuit/type/README.md) · [설계와 검증 기록](docs/README.md)
+![두 수 정렬 작업대에서 입력 3과 1이 회로를 지나 위쪽에 1, 아래쪽에 3으로 출력되는 모습](docs/design/brand/workbench.png)
 
-## Codex Cloud에서 이어가기
+## 첫 회로 만들기
 
-2026-12-14 · **[문서·소스]** 사용자가 [07 Trace](docs/design/brand/thinking-circuit/type/07.svg)를 선택했다. 가로로 쓴 The와 배선 모양의 g와 t, i의 점으로 만든 XOR 배열 ○ ● / ● ○를 유지한다. 02와의 혼합안은 선택하지 않았다.
+1. 왼쪽의 둥근 출력 단자에서 오른쪽의 네모난 입력 단자까지 선을 끕니다.
+2. `Space`를 눌러 모든 입력 사례를 검사합니다. 틀린 사례를 고르면 계산을 한 층씩 재생하거나 되감아 값이 달라진 지점을 찾을 수 있습니다.
+3. 다른 풀이를 시험하려면 상단에서 작업본을 바꿉니다. 문제마다 세 가지 풀이를 따로 보관할 수 있습니다.
 
-- 네이티브 앱에는 아직 Neuristor가 남아 있다. 다음 작업은 `app/art`와 `app/scripts/render_brand.sh`, `app/workbench.cpp`, `app/platform.mm`, `app/gate_art_test.mm`에서 표지·아이콘·표시명과 검증을 함께 점검하는 것이다. 작업대 헤더에 로고를 추가하지 않는다. 저장 경로를 유지한다. 출시 전 서체 사용권 확인이 남아 있다.
-- [AGENTS.md](AGENTS.md)와 [설계 결정](plans/redesign.md)을 먼저 읽는다. 과거 MVP 백업과 로컬 빌드는 저장소에 포함되지 않는다. Linux에서는 아래 코어 테스트를 실행한다. SDL3·Metal·AppKit 통합 검증은 macOS에서 진행한다.
+## macOS에서 실행하기
 
-```sh
-cmake -S core -B /tmp/ttc-core-check -DCMAKE_BUILD_TYPE=Debug
-cmake --build /tmp/ttc-core-check
-ctest --test-dir /tmp/ttc-core-check --output-on-failure
-```
+현재 개발 중인 버전은 소스에서 빌드합니다. macOS 13 이상을 대상으로 하며 Xcode, Git, CMake 3.24 이상, Python 3, nlohmann_json 3.10 이상이 필요합니다. Homebrew에서는 JSON 라이브러리를 `nlohmann-json`으로 설치할 수 있습니다.
 
-## macOS에서 실행
-
-
-Xcode, CMake, Python 3, nlohmann-json이 필요합니다. 첫 구성 시 CMake가 SDL3와 SDL3_ttf 소스를 내려받습니다.
+저장소 루트에서 아래 명령을 실행하세요. 처음 구성할 때 SDL3와 SDL3_ttf 소스를 내려받으므로 인터넷 연결이 필요합니다.
 
 ```sh
+export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
 cmake -S app -B app/build -DCMAKE_BUILD_TYPE=Release
-cmake --build app/build -j 10
+cmake --build app/build --parallel 10
 app/build/workbench
 ```
 
-회로를 그림으로 저장할 때는 창 상단의 캡처 버튼을 이용하세요. 문제 번호와 작업본을 누르면 다른 작업본을 선택할 수 있습니다.
+현재 빌드의 창 제목은 이전 이름인 **Neuristor**입니다.
 
-## 검증
+## 더 읽기
 
-```sh
-ctest --test-dir app/build --output-on-failure
-```
-
-게임 코드는 [app](app), 회로 평가와 판정은 [core](core)에 있습니다. 기존 설계 자료와 로컬 저장 폴더에는 개발명 NN Complete가 남아 있습니다.
+- [빌드와 테스트](docs/development.md) — 회로 코어만 검사하거나 macOS 작업대 전체를 검증하는 방법
+- [캠페인 설계](docs/design/campaign.md) — 첫 배선부터 정렬기 재사용까지의 퍼즐 구성
+- [문서 색인](docs/README.md) — 게임 디자인, 기술 조사, 구현 및 검증 기록
+- [Trace 로고](docs/design/brand/thinking-circuit/type/07.svg) — 두 단어에 들어 있는 네 개의 i로 표현한 XOR 진리표

@@ -1,12 +1,12 @@
 # 문서 색인
 
-세션마다 이 순서로 읽는다: [`AGENTS.md`](../AGENTS.md) → 이 파일 → 아래 표에서 "갱신"·"신규"인 질문의 로컬 자료 → 외부 조사 → [`plans/redesign.md`](../plans/redesign.md)의 진행 상태.
+처음 실행한다면 [게임 소개와 실행 방법](../README.md)을, 구현에 참여한다면 [빌드와 테스트](development.md)를 먼저 읽으세요. 현재 우선순위와 결정 근거는 [개발 계획](../plans/redesign.md)에 있습니다.
 
 ## 문서 목록
 
 | 문서 | 다루는 질문 | 상태 |
 | --- | --- | --- |
-| [B 가로 조판](design/brand/thinking-circuit/type/README.md) | The를 가로로 읽으면서 네 점을 정렬하려면? | 2026-12-14 · 타이포그래피와 표지, XOR 전환 |
+| [The Thinking Circuit · 07 Trace](design/brand/thinking-circuit/type/README.md) | The를 가로로 읽으면서 네 점을 정렬하려면? | 2026-12-14 · 07 Trace 확정 · 표지와 XOR 전환 비교 |
 | [The Thinking Circuit](design/brand/thinking-circuit/README.md) | XOR을 표시등, 글자와 기하에 어떻게 담을까? | 2026-12-14 · 로고 여섯 안, 모션, 명판과 표지 대조 |
 | [생각하는 기계의 이름](design/brand/studies/README.md) | 고전 전자기기의 이름과 표식을 게임에 어떻게 가져올까? | 2026-12-14 · 새 이름과 로고 다섯 안, 금속 명판과 표지 비교 |
 | [Neuristor · 뉴리스터](design/brand/README.md) | 이름, 표지와 앱 아이콘은 어디에 쓰며 작업대는 어떻게 달라졌나? | 2026-12-14 · 브랜드 작업안과 네이티브 검증 |
