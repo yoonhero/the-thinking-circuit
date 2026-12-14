@@ -173,9 +173,7 @@ class MetalDraw final : public Draw {
     TTF_AddFallbackFont(fonts_[Font::Small], fonts_[Font::Mono]);
     fonts_[Font::Value] = TTF_OpenFont("/System/Library/Fonts/Menlo.ttc", 22 * density_);
     fonts_[Font::Micro] = TTF_OpenFont("/System/Library/Fonts/Menlo.ttc", 10 * density_);
-    fonts_[Font::Brand] = TTF_OpenFont("/System/Library/Fonts/Menlo.ttc", 32 * density_);
     TTF_SetFontStyle(fonts_[Font::Constant], TTF_STYLE_BOLD);
-    TTF_SetFontStyle(fonts_[Font::Brand], TTF_STYLE_BOLD);
     TTF_SetFontStyle(fonts_[Font::Title], TTF_STYLE_BOLD);
 
     // SDL 시계와 CoreAnimation 시계 맞추기

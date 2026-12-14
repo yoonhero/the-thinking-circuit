@@ -41,7 +41,7 @@ target_compile_options(workbench_native PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fo
 target_link_libraries(workbench_native PUBLIC workbench_model SDL3::SDL3-static
   "-framework CoreFoundation" "-framework AppKit" "-framework QuartzCore" "-framework UniformTypeIdentifiers")
 add_executable(workbench workbench.cpp input.cpp replay.mm draw_metal.mm timing.cpp)
-set(gate_art add.svg sub.svg addc.svg mulc.svg pin-in.svg pin-out.svg chip.svg)
+set(gate_art icon.png add.svg sub.svg addc.svg mulc.svg pin-in.svg pin-out.svg chip.svg)
 foreach(asset IN LISTS gate_art)
   configure_file(art/${asset} ${CMAKE_CURRENT_BINARY_DIR}/art/${asset} COPYONLY)
 endforeach()

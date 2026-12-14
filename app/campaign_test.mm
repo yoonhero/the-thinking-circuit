@@ -481,7 +481,7 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     e.action("fold-toggle");
     e.action("save", "다름");
     require(e.s.library.size() == 2 && e.s.passed(), "save without folding");
-    press("slots");
+    press("puzzles");
     e.action("copy-to-B");
     require(e.s.passed() && !e.s.history.can_undo(), "did not copy a passed slot");
     e.action("restart");
@@ -494,7 +494,7 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     e.paste = Editor::PastePreview{fragment, {}, {}};
     require(!e.paste_shortfall().empty(), "paste bypassed XOR stock");
     e.cancel();
-    press("slots");
+    press("puzzles");
     e.action("slot-3-1-A");
     require(e.s.passed() && e.graph() == solved_xor && e.s.history.can_undo(), "other slot changed A");
     auto changed = e.s;

@@ -724,7 +724,7 @@ class MacPlatform final : public Platform {
     NSWindow* presenter = c.window;
     const BOOL restoreKey = NSApp.isActive && presenter.isKeyWindow;
     NSSavePanel* save = [NSSavePanel savePanel];
-    save.nameFieldStringValue = @"nn-complete.png";
+    save.nameFieldStringValue = @"neuristor.png";
     save.allowedContentTypes = @[ UTTypePNG ];
     [save beginSheetModalForWindow:presenter
                  completionHandler:^(NSModalResponse result) {
@@ -809,6 +809,8 @@ Platform* create_cocoa_platform(NSView* host, Platform::Action f) {
   return new MacPlatform(host, std::move(f));
 }
 Platform* Platform::create(SDL_Window* window, Action f) {
+  NSString* iconPath = [@(SDL_GetBasePath()) stringByAppendingPathComponent:@"art/icon.png"];
+  NSApp.applicationIconImage = [[NSImage alloc] initWithContentsOfFile:iconPath];
   NSWindow* cocoa = (__bridge NSWindow*)SDL_GetPointerProperty(SDL_GetWindowProperties(window),
                                                                 SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr);
   return new MacPlatform(cocoa.contentView, std::move(f), SDL_GetWindowID(window));

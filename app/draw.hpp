@@ -29,7 +29,7 @@ struct Pt {
   float x, y;
 };
 
-enum class Font { Small, Body, Goal, Title, Brand, Micro, Value, Mono, Constant };
+enum class Font { Small, Body, Goal, Title, Micro, Value, Mono, Constant };
 
 class Draw {
  public:

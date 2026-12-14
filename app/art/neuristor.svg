@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="136" height="128" viewBox="0 0 136 128">
+  <title>Neuristor</title>
+  <path fill="#141519" d="M5 123V8h39v14Q57 5 83 5q48 0 48 49v69H90V61q0-23-21-23-23 0-23 26v59Z"/>
+  <g fill="#f8f8f1">
+    <path d="M23 97V65c0-30 18-46 47-46 28 0 43 15 43 42v36h-5V61c0-24-13-37-38-37-26 0-42 14-42 41v32Z"/>
+    <rect x="15" y="92" width="21" height="21" rx="1"/>
+    <circle cx="110.5" cy="102" r="12"/>
+  </g>
+  <circle cx="110.5" cy="102" r="6" fill="#096756"/>
+</svg>

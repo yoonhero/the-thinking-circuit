@@ -70,6 +70,9 @@ static void check_constant_outline(const std::filesystem::path& file, nnc::Kind 
 int main(int, char** argv) {
   @autoreleasepool {
     auto dir = std::filesystem::canonical(argv[0]).parent_path() / "art";
+    NSImage* icon = [[NSImage alloc] initWithContentsOfFile:@((dir / "icon.png").c_str())];
+    if (!icon.valid || icon.size.width != 1024 || icon.size.height != 1024)
+      throw std::runtime_error("Missing or invalid Neuristor application icon");
     check_constant_outline(dir / "addc.svg", nnc::Kind::AddConst);
     check_constant_outline(dir / "mulc.svg", nnc::Kind::MulConst);
     Raster off(dir / "relu.svg"), on(dir / "relu-on.svg");

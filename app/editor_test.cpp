@@ -58,11 +58,11 @@ int main() {
     e.inspect();
     REQUIRE(!platform.cues.empty());
     e.action("trace");
-    e.action("slots");
+    e.action("puzzles");
     e.action("slot-1-2-C");
     REQUIRE(platform.cues.empty() && !e.playback && !e.last_check && !e.cascade);
     e.arm(0, false);
-    e.action("slots");
+    e.action("puzzles");
     e.action("open-1-1");
     REQUIRE(!e.armed && !e.s.workspace("1-2", 2)->history.now().operation_count());
   }

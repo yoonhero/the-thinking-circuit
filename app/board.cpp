@@ -9,6 +9,7 @@ namespace {
 constexpr Color hair{.859, .863, .835}, light{.905, .912, .88};
 constexpr float kCasePitch = 23;
 constexpr Color accent{.04, .39, .33};
+std::string slot_label(const Session& s) { return "작업본 " + std::string(1, char('A' + s.last_slot(s.puzzle.id))); }
 Box restore_button(const Editor& e) {
   constexpr float width = 78;
   return {(e.w + e.notice_width - width) / 2, 104, width, 32};
@@ -234,7 +235,7 @@ void Editor::setup_controls(Uint64 now_ns) {
   }
   if (definition_edit) add({18, 21, 128, 44}, "exit-definition", "← 작업대");
   else {
-    add({16, 13, 62, 62}, "puzzles", "문제 목록");
+    add({16, 44, 132, 32}, "puzzles", "문제 목록 · " + slot_label(s));
     if (!playback) tutorial_controls();
   }
   const char* ids[] = {"capture", "fullscreen", "settings"};
@@ -741,17 +742,14 @@ void Editor::render(Draw& d, Uint64 now_ns) {
     d.text(s.library[definition_edit->index].name, 168, 30, Font::Title, kInk);
   } else {
     for (const auto& c : controls) {
-      if (c.id != "puzzles" && c.id != "guide-title" && c.id != "slots") continue;
+      if (c.id != "puzzles" && c.id != "guide-title") continue;
       if (key_hint ? focus == c.id : c.box.has(mouse)) d.round_rect(c.box.x, c.box.y, c.box.w, c.box.h, 8, light);
     }
-    d.centered("nn", {47, 33}, Font::Brand, kInk);
-    d.centered("complete", {47, 59}, Font::Micro, kInk);
-    d.rect(87, 20, 1, 48, hair);
-    d.centered(s.puzzle.title, {105 + d.text_width(s.puzzle.title, Font::Title) / 2, 28}, Font::Title, kInk);
-    d.centered(s.puzzle.id, {117, 60}, Font::Mono, accent);
-    d.rect(140, 54, 1, 12, hair);
-    if (playback || capturing) d.centered(playback ? "계산 보기" : "범위 캡처", {175, 60}, Font::Small, kMute);
-    if (!capturing && !playback) d.rect(255, 20, 1, 48, hair);
+    d.centered(s.puzzle.title, {25 + d.text_width(s.puzzle.title, Font::Title) / 2, 28}, Font::Title, kInk);
+    d.centered(s.puzzle.id, {37, 60}, Font::Mono, accent);
+    d.rect(60, 54, 1, 12, hair);
+    if (playback || capturing) d.centered(playback ? "계산 보기" : "범위 캡처", {95, 60}, Font::Small, kMute);
+    if (!capturing && !playback) d.rect(175, 20, 1, 48, hair);
   }
   if (playback) {
     std::string state = "사례 " + std::to_string(s.sample + 1) + "    /    ";
@@ -819,10 +817,10 @@ void Editor::render(Draw& d, Uint64 now_ns) {
     if (id.starts_with("capture-thumbnail")) continue;
     const bool highlighted = over || (key_hint && focus == id);
     if (id.starts_with("trace")) draw_transport(d, c, over);
-    else if (id == "puzzles" || id == "guide-title") {
-    } else if (id == "slots") {
-      d.centered("작업본 " + std::string(1, char('A' + s.last_slot(s.puzzle.id))), {175, p.y}, Font::Small, kInk);
-      icon(d, {211, p.y}, "chevron.down", 13, kMute);
+    else if (id == "guide-title") {
+    } else if (id == "puzzles") {
+      if (!playback) d.centered(slot_label(s), {95, p.y}, Font::Small, kInk);
+      icon(d, {131, p.y}, "chevron.down", 13, kMute);
     } else if (id == "guide-compare" || id == "guide-hint" || id == "guide-close" || id == "guide-open") {
       if (highlighted && id != "guide-close") tooltip.clear();
       bool active = id == "guide-hint" && showing_hint;

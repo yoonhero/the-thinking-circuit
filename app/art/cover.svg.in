@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1232" height="706" viewBox="0 0 1232 706">
+  <title>Neuristor — A neural circuit puzzle. The maximum of 3 and 1.</title>
+  <defs>
+    <pattern id="paper" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.2" fill="#ccd0c4"/>
+    </pattern>
+    <g id="in"><rect x="-12" y="-12" width="24" height="24" fill="#141519" rx="3"/><rect x="-6" y="-6" width="12" height="12" fill="#fbfbf7"/></g>
+    <g id="out"><circle r="13" fill="#141519"/><circle r="8" fill="#fbfbf7"/><circle r="4" fill="#141519"/></g>
+  </defs>
+  <rect width="1232" height="706" fill="#f7f7ef"/>
+  <rect y="350" width="1232" height="356" fill="#fbfbf7"/>
+  <rect y="350" width="1232" height="356" fill="url(#paper)"/>
+  <image xlink:href="wordmark.svg" x="66" y="82" width="1100" height="200"/>
+  <g fill="none" stroke="#141519" stroke-width="6" stroke-linejoin="round">
+    <path d="M128 456H200 M128 610H162V520H200 M162 610H732L788 520 M448 488H494 M742 488H749L781 456H788 M1036 488H1108"/>
+  </g>
+  <circle cx="162" cy="610" r="8" fill="#141519"/>
+  <image xlink:href="sub.svg" x="116" y="328" width="416" height="320"/>
+  <image xlink:href="relu-on.svg" x="410" y="328" width="416" height="320"/>
+  <image xlink:href="add.svg" x="704" y="328" width="416" height="320"/>
+  <use xlink:href="#in" x="200" y="456"/><use xlink:href="#in" x="200" y="520"/><use xlink:href="#out" x="448" y="488"/>
+  <use xlink:href="#in" x="494" y="488"/><use xlink:href="#out" x="742" y="488"/>
+  <use xlink:href="#in" x="788" y="456"/><use xlink:href="#in" x="788" y="520"/><use xlink:href="#out" x="1036" y="488"/>
+  <g fill="#fbfbf7" stroke="#141519" stroke-width="4"><circle cx="94" cy="456" r="34"/><circle cx="94" cy="610" r="34"/></g>
+  <rect x="1104" y="451" width="74" height="74" rx="6" fill="#096756"/>
+  <g font-family="Menlo,monospace" font-weight="bold" text-anchor="middle" font-size="38" fill="#141519">
+    <text x="94" y="470">3</text><text x="94" y="624">1</text><text x="1141" y="502" fill="#fbfbf7">3</text>
+  </g>
+</svg>

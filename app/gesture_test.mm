@@ -955,7 +955,8 @@ void toolbar_ink(const fs::path& out) {
     return Box{left / 2.f, top / 2.f, (right - left + 1) / 2.f, (bottom - top + 1) / 2.f};
   };
   auto header = frame(e, *draw, out / "header-left.png", {218, 90});
-  for (auto [x, width] : {std::pair{96.f, 145.f}, std::pair{278.f, 156.f}}) {
+  check(std::abs(bounds(header, {0, 10, 164, 32}).x - 25) <= 2, "Puzzle title lost its left margin");
+  for (auto [x, width] : {std::pair{16.f, 145.f}, std::pair{198.f, 156.f}}) {
     check(std::abs(bounds(header, {x, 10, width, 32}).center().y - 28) <= 1, "Title row off center");
     check(std::abs(bounds(header, {x, 45, width, 32}).center().y - 60) <= 1, "Header detail row off center");
   }

@@ -218,9 +218,7 @@ int Editor::comparison_case() const {
 }
 void Editor::tutorial_controls() {
   const auto& id = s.puzzle.id;
-  controls.push_back({{96, 12, 148, 32}, "guide-title", s.guide ? "안내 접기" : "안내 보기"});
-  controls.push_back(
-      {{96, 44, 136, 32}, "slots", "작업본 선택 · " + std::string(1, char('A' + s.last_slot(id)))});
+  controls.push_back({{16, 12, 148, 32}, "guide-title", s.guide ? "안내 접기" : "안내 보기"});
   float x = w - 174.f;
   if (!s.guide) {
     controls.push_back({{x - 102, 25, 102, 38}, "guide-open", "안내 보기"});
@@ -253,7 +251,7 @@ void Editor::tutorial_controls() {
 void Editor::draw_tutorial(Draw& d, const Trace& tr, Box keyboard_hint) {
   const auto& g = graph();
   const auto& id = s.puzzle.id;
-  constexpr float left = 278;
+  constexpr float left = 198;
   float right = w - 174.f;
   for (const auto& c : controls)
     if (c.id.starts_with("guide-") && c.id != "guide-title") right = std::min(right, c.box.x - 16);

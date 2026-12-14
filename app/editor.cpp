@@ -1078,7 +1078,7 @@ void Editor::action(const std::string& k, const std::string& value) {
     focus = s.drawer ? "search" : "dock";
     return;
   }
-  if (k == "puzzles" || k == "slots") {
+  if (k == "puzzles") {
     if (definition_edit || crop || page != Page::None) return;
     menu(Page::Puzzles);
     return;
