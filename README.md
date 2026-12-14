@@ -32,7 +32,7 @@ app/build/workbench
 
 다섯 문제를 통과하면 **튜토리얼 완료**가 표시됩니다. 문제 목록에는 **문턱과 기울기**와 **세 칸 정렬기**도 있습니다. 설정에서 효과음을 켜거나 모션을 줄일 수 있습니다.
 
-[튜토리얼 플레이 영상](app/results/verdict-2026-12-15/walk.mp4) · [오답을 고치는 장면](app/results/verdict-2026-12-15/verdict.mp4)
+[튜토리얼 플레이 영상](app/results/verdict-2026-12-15/walk.mp4) · [오답을 고치는 장면](app/results/verdict-2026-12-15/verdict.mp4) · [정렬기가 완성되는 순간](app/results/verdict-2026-12-15/finish.mp4)
 
 ## 더 읽기
 

@@ -1644,89 +1644,147 @@ void signal_motion(const fs::path& out) {
             changed_pixels(slow, settled, body) > 100 && changed_pixels(slow, fast, {20, -65, 190, 125}) > 5,
         "Playback speed stretched the spring or stopped affecting the travelling signal");
 }
-// Compare the header separately from the selected example and moving circuit.
+// The aggregate belongs to the case row. The output and the wire show the inspection itself.
 void verdict_marks(const fs::path& out) {
   auto e = board();
   e.s.start(puzzle_for("1-1"), e.w, e.h - 88);
   auto draw = std::unique_ptr<Draw>(Draw::offscreen(e.w, e.h, 2));
-  auto shot = [&](const char* name, int ms, Pt center = {218, 90}) {
+  const Pt header{218, 90}, cases{e.w - 218.f, e.h - 90.f};
+  auto shot = [&](const char* name, int ms, Pt center) {
     return frame_at(e, *draw, out / name, center, (e.last_check.value_or(SDL_GetTicks()) + ms) * 1000000);
   };
-  // A crop starting at the window origin includes the task, result and first section of board.
-  const Box readout{-54, -82, 94, 73}, digits{-35, -74, 54, 24}, spray{-210, 1, 420, 88};
-  auto ink = [](const Surface& s, bool green) {
-    int n = 0;
-    for (int y = 2 * 46; y < 2 * 74; ++y)
-      for (int x = 2 * 167; x < 2 * 254; ++x) {
-        const auto* p = static_cast<const Uint8*>(s->pixels) + y * s->pitch + x * 4;
-        if ((green ? p[1] - p[0] : p[0] - p[1]) > 55) ++n;
+  const Box readout{54, 57, 70, 21}, goal{-23, -75, 227, 28};
+  auto ink = [](const Surface& image, Box area, bool green) {
+    int count = 0;
+    for (int j = 0; j < int(area.h * 2); ++j) {
+      const auto y = image->h / 2 + int(area.y * 2) + j;
+      for (int i = 0; i < int(area.w * 2); ++i) {
+        const auto x = image->w / 2 + int(area.x * 2) + i;
+        const auto* p = static_cast<const Uint8*>(image->pixels) + y * image->pitch + x * 4;
+        if ((green ? p[1] - p[0] : p[0] - p[1]) > 55) ++count;
       }
-    return n;
+    }
+    return count;
   };
+  auto green = [&](const Surface& s) { return ink(s, readout, true); };
+  auto red = [&](const Surface& s) { return ink(s, readout, false); };
   e.s.settings.reduced = false;
-  auto fresh = shot("result-fresh.png", 0);
+  auto fresh = shot("result-fresh.png", 0, header);
+  auto empty_row = shot("cases-fresh.png", 0, cases);
   e.inspect();
-  auto waiting = shot("result-wait.png", 340);
-  check(!ink(waiting, true) && !ink(waiting, false) && e.s.verdict->cases[0].waiting,
-        "A missing connection was announced as wrong or solved");
+  auto waiting = shot("result-wait.png", 305, cases);
+  auto pending = shot("goal-wait.png", 340, header);
+  check(e.s.verdict->cases[0].waiting && !green(waiting) && !red(waiting) &&
+            changed_pixels(empty_row, waiting, readout) > 150,
+        "Missing output lost its neutral status");
   auto empty = e.graph();
   auto from = PortRef{io_node(empty, "x"), Side::Out, 0}, to = PortRef{io_node(empty, "y"), Side::In, 0};
   e.apply(connect(empty, from, to).graph);
-  auto unchecked = shot("result-clear.png", 0);
-  check(changed_pixels(waiting, unchecked, readout) > 1200 && !changed_pixels(waiting, unchecked, spray),
-        "Wiring retained the waiting mark or triggered a celebration");
-  const Box goal{68, -76, 147, 28};
-  check(!changed_pixels(fresh, waiting, goal) && !changed_pixels(waiting, unchecked, goal) &&
-            !changed_pixels(fresh, unchecked, digits) && changed_pixels(fresh, unchecked, readout) > 150,
-        "The goal moved or an edited board failed to request a new check");
-  const Pt center{e.w / 2.f, 181};
-  auto clear = shot("grid-before-check.png", 0, center);
-  e.inspect();
-  auto instant = shot("result-pass.png", 0);
-  check(e.s.passed() && ink(instant, true) > 600 && !ink(instant, false) && e.sounded_layer == 0,
-        "Header waited for the signal to reach the output");
-  e.s.guide = false;
-  auto shower = shot("result-shower.png", 340);
-  check(e.sounded_layer == 0 && changed_pixels(shower, instant, spray) > 80 &&
-            !changed_pixels(shower, instant, digits), "Paper burst missing or score moved with the brackets");
+  auto unchecked = shot("result-clear.png", 0, cases);
+  auto wired = shot("goal-wired.png", 0, header);
+  check(!changed_pixels(empty_row, unchecked, readout) && !changed_pixels(fresh, pending, goal) &&
+            !changed_pixels(fresh, wired, goal), "Editing retained the result or shifted the goal");
+
   const auto p = e.screen(anchor(*e.graph().find(to.node)));
-  const Pt output{p.x - 86, p.y - 65};
-  auto impact = shot("terminal-spray.png", 985, output);
+  const Pt output{p.x - 158, p.y}, middle{e.w / 2.f, p.y};
+  const Box face{134, -23, 48, 46}, spray{-185, -84, 250, 74};
+  const Box left{-160, -6, 90, 12}, right{70, -6, 90, 12};
+  const Pt top{e.w / 2.f, 181};
+  auto clear = shot("grid-before-check.png", 0, top);
+  e.inspect();
+  auto instant = shot("result-pass.png", 0, cases);
+  check(e.s.passed() && green(instant) > 100 && !red(instant) && e.sounded_layer == 0,
+        "Case count waited for the signal to reach the output");
+  e.s.guide = false;
+  auto before_wave = shot("ink-start.png", 0, middle);
+  auto travelling = shot("ink-travelling.png", 320, middle);
+  check(!changed_pixels(before_wave, travelling, right), "The weave moved ahead of the signal");
+  auto plain = shot("no-tooltip.png", 545, cases);
+  e.move({e.w - 54.f, e.h - 54.f});
+  e.hover = "check";
+  e.hover_start = *e.last_check;
+  auto hovered = shot("check-while-grading.png", 545, cases);
+  check(!changed_pixels(plain, hovered, {-215, -88, 425, 76}),
+        "Hovering the check button repeated the tally during the inspection");
+  e.move({0, 0});
+  auto before = shot("before-arrival.png", 620, output);
+  check(e.sounded_layer == 0 && ink(travelling, left, true) > 500 && !ink(travelling, right, true) &&
+            ink(before, face, true) < 1500 && !ink(before, spray, true),
+        "Ink ran ahead of the signal or the output celebrated too soon");
+  auto impact = shot("terminal-spray.png", 955, output);
+  auto last = shot("last-particle.png", 2089, output);
+  auto cleared = shot("effect-end.png", 2091, output);
   auto still = shot("terminal-steady.png", 2400, output);
-  check(!e.cascade && e.sounded_layer == 1 &&
-            changed_pixels(impact, still, {-190, -80, 202, 96}) > 60,
-        "No burst from the actual terminal, or celebration never settled");
-  auto settled = shot("result-steady.png", 2500);
-  auto board_after = shot("grid-after-check.png", 2500, center);
-  check(!changed_pixels(clear, board_after, {-210, -80, 420, 150}), "Result occupied the circuit grid");
+  auto line = shot("ink-steady.png", 2400, middle);
+  check(!e.cascade && e.sounded_layer == 1 && ink(still, face, true) > 6000 &&
+            ink(line, right, true) > 500 && changed_pixels(impact, still, spray) > 60 &&
+            !changed_pixels(last, still, face) && !changed_pixels(cleared, still, {-216, -88, 432, 176}),
+        "Burst missing or settled ink dropped out at the end of the effect");
+  auto settled = shot("result-steady.png", 2500, cases);
+  auto board_after = shot("grid-after-check.png", 2500, top);
+  check(!changed_pixels(clear, board_after, {-210, -80, 420, 150}) && !changed_pixels(instant, settled, readout),
+        "A receipt covered the grid or the case count moved");
+  // Rechecking while the paper is airborne starts one fresh wave. A wire edit
+  // interrupts it, and cancelling restores the steady result, without a second burst.
   e.s.guide = true;
+  e.inspect();
+  auto flying = shot("recheck-impact.png", 820, output);
+  e.key(SDLK_SPACE, SDL_KMOD_NONE);
+  auto restart = shot("recheck-start.png", 40, output);
+  check(e.sounded_layer == 0 && ink(restart, face, true) < 1500 &&
+            changed_pixels(flying, restart, spray) > 30 && !changed_pixels(before, restart, spray),
+        "Repeated inspection kept the previous burst");
+  shot("recheck-arrival.png", 735, output);
+  const auto socket = e.screen(port(*e.graph().find(to.node), Side::In));
+  pointer(e, SDL_EVENT_MOUSE_BUTTON_DOWN, socket);
+  pointer(e, SDL_EVENT_MOUSE_MOTION, {socket.x - 60, socket.y + 20});
+  auto editing = shot("interrupt.png", 855, output);
+  check(e.draft && !e.cascade && !ink(editing, face, true) && !changed_pixels(still, editing, spray),
+        "Moving a wire left the previous completion in place");
+  e.key(SDLK_ESCAPE, SDL_KMOD_NONE);
+  auto cancel = shot("interrupt-cancel.png", 890, output);
+  check(!e.draft && !e.cascade && !changed_pixels(still, cancel, face) && !changed_pixels(still, cancel, spray),
+        "Escape restarted the celebration or lost the completed output");
   e.action("guide-compare");
-  auto comparing = frame_at(e, *draw, out / "result-compare.png", {218, 90}, e.guide_started + 340000000);
+  auto comparing = frame_at(e, *draw, out / "result-compare.png", cases, e.guide_started + 340000000);
+  auto compare_output = frame_at(e, *draw, out / "output-compare.png", output, e.guide_started + 930000000);
   check(e.cascade && !e.last_check && e.s.sample == 1 && e.s.passed() &&
-            !changed_pixels(settled, comparing, readout) && !changed_pixels(settled, comparing, spray),
+            !changed_pixels(settled, comparing, readout) && !changed_pixels(still, compare_output, spray),
         "Changing the example ran a new inspection or replayed confetti");
   e.s.guide = false;
   e.s.settings.reduced = true;
   e.inspect();
-  auto reduced = shot("result-reduced.png", 340);
-  check(!e.cascade && !changed_pixels(settled, reduced, readout) && !changed_pixels(settled, reduced, spray),
-        "Reduced motion lost the verdict or replayed decoration");
+  auto reduced = shot("result-reduced.png", 340, cases);
+  auto reduced_output = shot("output-reduced.png", 340, output);
+  check(!e.cascade && !changed_pixels(settled, reduced, readout) && !changed_pixels(still, reduced_output, spray) &&
+            ink(reduced_output, face, true) > 6000, "Reduced motion lost the verdict or replayed decoration");
+  e.action("capture");
+  auto preview = shot("capture-solved.png", 350, output);
+  auto preview_line = shot("capture-line.png", 350, middle);
+  e.action("capture-values");
+  auto blank = shot("capture-no-values.png", 350, output);
+  auto blank_line = shot("capture-no-ink.png", 350, middle);
+  check(e.crop && !e.crop_values && !changed_pixels(preview, reduced_output, face) &&
+            !changed_pixels(line, preview_line, left) && !ink(blank, face, true) && !ink(blank_line, left, true),
+        "Capture dropped solved ink or retained ink with values hidden");
+  e.key(SDLK_ESCAPE, SDL_KMOD_NONE);
   e.s.camera.y += 136 - p.y;
-  auto high = shot("result-high-wire.png", 0);
-  check(!changed_pixels(settled, high, readout), "Panning the cable moved the header score");
+  auto high = shot("result-high-wire.png", 0, cases);
+  check(!changed_pixels(settled, high, readout), "Panning the cable moved the case total");
   e.s.camera.y -= 136 - p.y;
   e.s.puzzle.max_edges = 0;
   e.inspect();
-  auto limit = shot("result-limit.png", 0);
-  check(e.s.verdict->passed == 3 && !e.s.passed() && ink(limit, false) > 600 && !ink(limit, true),
-        "All matching values concealed a budget violation");
+  auto limit = shot("result-limit.png", 0, cases);
+  auto limited_output = shot("terminal-limit.png", 0, output);
+  check(e.s.verdict->passed == 3 && !e.s.passed() && red(limit) > 100 && !green(limit) &&
+            ink(limited_output, face, true) < 1500, "Matching values concealed a budget violation");
   e.s.start(puzzle_for("1-2"), e.w, e.h - 88);
   e.s.settings.reduced = false;
   auto g = e.graph();
   e.apply(connect(g, {io_node(g, "b"), Side::Out, 0}, {io_node(g, "d"), Side::In, 0}).graph);
   e.inspect();
   // Synthetic bold merged the six verticals in 빼 into one black rectangle.
-  auto title = shot("subtract-title.png", 0);
+  auto title = shot("subtract-title.png", 0, header);
   int open_rows = 0;
   for (int y = 39; y < 72; ++y) {
     int strokes = 0;
@@ -1735,22 +1793,22 @@ void verdict_marks(const fs::path& out) {
     if (strokes >= 4) ++open_rows;
   }
   check(open_rows >= 6, "The title's Korean strokes filled in");
-  auto miss = shot("result-miss.png", 460);
+  auto miss = shot("result-miss.png", 460, cases);
   check(std::string(verdict_label(*e.s.verdict)) == "검사 실패", "A complete miss was labeled partial");
-  check(e.s.verdict->first_counterexample && ink(miss, false) > 600 && !ink(miss, true) &&
-            !changed_pixels(miss, unchecked, spray), "Wrong case missing its red cross or throwing confetti");
+  check(e.s.verdict->first_counterexample && red(miss) > 100 && !green(miss),
+        "Wrong case missing its red cross or showing a pass");
   auto pin = e.screen(port(*e.graph().find(io_node(g, "d")), Side::In));
   pointer(e, SDL_EVENT_MOUSE_BUTTON_DOWN, pin);
   pointer(e, SDL_EVENT_MOUSE_MOTION, {pin.x - 46, pin.y + 22});
-  auto lifted = shot("result-lift.png", 470);
-  check(!ink(lifted, false) && !e.cascade && changed_pixels(miss, lifted, readout) > 1000,
+  auto lifted = shot("result-lift.png", 470, cases);
+  check(!red(lifted) && !e.cascade && changed_pixels(miss, lifted, readout) > 150,
         "Old result followed a wire being corrected");
   e.key(SDLK_ESCAPE, SDL_KMOD_NONE);
-  auto restored = shot("result-cancel.png", 520);
+  auto restored = shot("result-cancel.png", 520, cases);
   check(!changed_pixels(miss, restored, readout), "Cancelled edit did not restore the result");
   e.action("trace");
-  auto playback = shot("result-playback.png", 0);
-  check(e.playback && !ink(playback, false) && !ink(playback, true), "Replay leaked the header result");
+  auto playback = shot("result-playback.png", 0, cases);
+  check(e.playback && !red(playback) && !green(playback), "Replay leaked the case count");
   e.close_playback();
 
   // An equal pair is the only correct case when the subtraction is reversed.
@@ -1760,16 +1818,16 @@ void verdict_marks(const fs::path& out) {
   g = connect(g, {sub, Side::Out, 0}, {io_node(g, "d"), Side::In, 0}).graph;
   e.apply(g);
   e.inspect();
-  auto partial = shot("result-partial.png", 500);
+  auto partial = shot("result-partial.png", 500, cases);
   e.sample(2);
-  auto equal = shot("result-equal.png", 0);
+  auto equal = shot("result-equal.png", 0, cases);
   check(e.s.verdict->passed == 1 && e.s.verdict->cases[e.s.sample].pass &&
-            ink(equal, false) > 600 && !ink(equal, true) &&
-            changed_pixels(miss, partial, digits) > 20 && !changed_pixels(partial, equal, readout),
+            red(equal) > 100 && !green(equal) &&
+            changed_pixels(miss, partial, readout) > 20 && !changed_pixels(partial, equal, readout),
         "A single passing case replaced the aggregate result");
   e.action("capture");
-  auto capture = shot("result-capture.png", 0);
-  check(e.crop && !ink(capture, false) && !ink(capture, true), "Capture showed the inspection result");
+  auto capture = shot("result-capture.png", 0, cases);
+  check(e.crop && !red(capture) && !green(capture), "Capture showed the inspection result");
 }
 void verdict_feedback(const fs::path& out) {
   auto e = board();

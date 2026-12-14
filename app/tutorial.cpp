@@ -321,7 +321,8 @@ void Editor::tutorial_controls() {
   std::reverse(controls.begin() + actions, controls.end());
 }
 
-void Editor::draw_tutorial(Draw& d, const Trace& tr, Box keyboard_hint, Uint64 now, float left) {
+void Editor::draw_tutorial(Draw& d, const Trace& tr, Box keyboard_hint, Uint64 now) {
+  constexpr float left = 198;
   const auto& g = graph();
   const auto& id = s.puzzle.id;
   float right = w - 174.f;

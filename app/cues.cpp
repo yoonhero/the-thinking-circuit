@@ -34,12 +34,15 @@ std::vector<float> cue_samples(const std::string& name, int volume) {
     }
   };
   if (name == "pass") {
-    // Stamp, then the four positions of the Trace mark.
-    note(0, 105, 183, -90, .95, .74);
-    note(12, 266, 523, 0, .1, .73);
-    note(92, 290, 659, 0, 0, .73);
-    note(182, 316, 784, 0, 0, .75);
-    note(284, 414, 1046, 0, 0, .63);
+    // Socket closing, then an ascending chord. The last note rings over a lower octave.
+    note(0, 154, 164, -95, .56, 1.0);
+    note(3, 54, 842, -300, 1.35, .47);
+    note(9, 546, 262, 0, 0, .58);
+    note(12, 302, 523, 0, .1, .73);
+    note(92, 330, 659, 0, 0, .73);
+    note(182, 382, 784, 0, 0, .75);
+    note(284, 620, 523, 0, 0, .62);
+    note(284, 514, 1046, 0, 0, .65);
   } else if (name == "save") {
     note(0, 115, 155, -43, 1, .8);
     note(36, 105, 386, -20, .3, .45);
