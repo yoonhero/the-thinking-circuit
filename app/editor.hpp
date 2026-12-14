@@ -10,6 +10,8 @@
 #include <set>
 namespace nnc {
 const char* verdict_label(const Verdict&);
+void draw_result_brackets(Draw&, Pt center, Pt half, float width, Color ink);
+void draw_result_mark(Draw&, Pt center, float radius, bool pass);
 enum class Gesture { None, Place, Move, Constant, Pan, Bend, WireShape, Reconnect, Draft, Marquee };
 struct Draft {
   PortRef from;
@@ -68,9 +70,9 @@ struct Editor {
   Box detail_box(const Node&, float center_x, float width, float height) const;
   void draw_transport(Draw&, const Control&, bool over);
   void verdict_sound();
-  bool room_for_verdict() const;
-  void draw_celebration(Draw&, float elapsed, float finish, bool on_paper) const;
-  float draw_verdict(Draw&, float elapsed, bool on_paper) const;
+  void draw_celebration(Draw&, float elapsed, float finish) const;
+  static constexpr float result_x = 210;
+  void draw_verdict(Draw&, float elapsed, bool checked) const;
   void layer_sound(const ExecutionTrace&, int);
   void scrub(float);
   void close_playback();
@@ -227,7 +229,7 @@ struct Editor {
   Box check_tag() const;
   bool tutorial_check_at(Pt) const;
   int comparison_case() const;
-  void draw_tutorial(Draw&, const Trace&, Box keyboard_hint, Uint64 now, float goal_inset);
+  void draw_tutorial(Draw&, const Trace&, Box keyboard_hint, Uint64 now, float left);
   void save(bool prefs = false);
   void say(std::string, bool undo = false);
   void sound(const std::string&);

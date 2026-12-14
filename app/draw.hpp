@@ -20,6 +20,7 @@ inline constexpr Color kInk{20 / 255.f, 21 / 255.f, 25 / 255.f};
 inline constexpr Color kMute{119 / 255.f, 122 / 255.f, 116 / 255.f};
 inline constexpr Color kFaint{0.85f, 0.85f, 0.82f};
 inline constexpr Color kRed{201 / 255.f, 71 / 255.f, 53 / 255.f};
+inline constexpr Color kTeal{.04f, .39f, .33f};
 
 inline constexpr Color kCableInk{.25f, .25f, .235f};
 inline constexpr float kCableWidth = 3.6f;

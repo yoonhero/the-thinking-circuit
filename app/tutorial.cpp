@@ -201,7 +201,7 @@ std::string prompt(const Cue& cue, const Editor& e, const Trace& tr, Draw& d, st
     if (source(g, sub, 0) && source(g, sub, 1)) return "오른쪽 네모의 선을 선택해 Delete로 지우세요.";
     if (e.draft && e.draft->replace) return "빼기 조각의 빈 네모에 이으세요.";
     return keys ? "오른쪽 입력에서 Enter로 선을 빼기로 옮기세요."
-                : "오른쪽 네모의 선을 빼기의 빈 네모로 옮겨 보세요.";
+                : "오른쪽 선을 빼기의 빈 칸으로 옮기세요.";
   }
   if (s.verdict && e.current_result()) {
     const auto& result = s.verdict->cases[s.sample];
@@ -209,7 +209,7 @@ std::string prompt(const Cue& cue, const Editor& e, const Trace& tr, Draw& d, st
     auto last = source(g, out, 0);
     if (id == "3-1" && chip && last == chip && !result.waiting &&
         g.edge_into({out->id, Side::In, 0})->from.index == 1) {
-      if (s.sample == 3) return "(0, 1)에서도 큰 수는 1입니다. 작은 수를 비교하세요.";
+      if (s.sample == 3) return "(0, 1)과 (1, 1)의 작은 수를 비교하세요.";
       if (s.sample == 1) return "큰 수만으로는 (1, 1)과 구별되지 않습니다.";
     }
     if (result.pass) return "오른쪽 아래에서 × 표시를 고르세요.";
@@ -218,7 +218,7 @@ std::string prompt(const Cue& cue, const Editor& e, const Trace& tr, Draw& d, st
         if (source(g, sub, 0) == source(g, sub, 1))
           return "입력이 중복됩니다. 한 선을 선택하고 Delete로 지우세요.";
         calculation = value(source(g, sub, 0)) + " − " + value(source(g, sub, 1)) + " = " + value(sub);
-        return keys ? "빼기 입력에서 Enter를 두 번 누르세요." : "위 네모를 아래로 끌어 두 선을 바꾸세요.";
+        return keys ? "입력에서 Enter를 두 번 누르세요." : "위 네모를 아래로 끌어 보세요.";
       }
       if (id == "1-2" && last && last->kind == Kind::Input)
         return "빼기 조각을 놓고 선을 옮기세요.";
@@ -234,7 +234,7 @@ std::string prompt(const Cue& cue, const Editor& e, const Trace& tr, Draw& d, st
           g.edge_into({sub->id, Side::In, 0})->from.index == 0 &&
           g.edge_into({sub->id, Side::In, 1})->from.index == 1)
         return keys ? "빼기의 입력에서 Enter를 두 번 눌러 순서를 바꾸세요."
-                    : "빼기의 위 네모를 아래로 끌어 두 선을 바꾸세요.";
+                    : "빼기의 위 네모를 아래로 끌어 보세요.";
       return "×가 표시된 값을 눌러 계산을 확인하세요.";
     }
   }
@@ -321,10 +321,9 @@ void Editor::tutorial_controls() {
   std::reverse(controls.begin() + actions, controls.end());
 }
 
-void Editor::draw_tutorial(Draw& d, const Trace& tr, Box keyboard_hint, Uint64 now, float goal_inset) {
+void Editor::draw_tutorial(Draw& d, const Trace& tr, Box keyboard_hint, Uint64 now, float left) {
   const auto& g = graph();
   const auto& id = s.puzzle.id;
-  const float left = 198 + goal_inset;
   float right = w - 174.f;
   for (const auto& c : controls)
     if (c.id.starts_with("guide-") && c.id != "guide-title") right = std::min(right, c.box.x - 16);

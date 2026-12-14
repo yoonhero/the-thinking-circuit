@@ -8,7 +8,7 @@ namespace nnc {
 namespace {
 constexpr Color hair{.859, .863, .835}, light{.905, .912, .88};
 constexpr float kCasePitch = 23;
-constexpr Color accent{.04, .39, .33};
+constexpr Color accent = kTeal;
 std::string slot_label(const Session& s) { return "작업본 " + std::string(1, char('A' + s.last_slot(s.puzzle.id))); }
 Box restore_button(const Editor& e) {
   constexpr float width = 78;
@@ -109,18 +109,9 @@ void node_io(Draw& d, const Node& n, const Trace& tr, const Puzzle& puzzle, cons
       const float t = 1 - std::pow(1 - finish / 465, 3.f);
       // The failed signal stops at this output. Leave its input socket stationary.
       const Color echo{kRed.r, kRed.g, kRed.b, 1 - smooth(finish / 465)};
-      for (int sign : {-1, 1}) {
-        const float edge = p.x + sign * (30 + 13 * t), half = 22 + 6 * t;
-        d.stroke({{edge - sign * 6, p.y - half}, {edge, p.y - half},
-                  {edge, p.y + half}, {edge - sign * 6, p.y + half}}, 2.4f, echo);
-      }
+      draw_result_brackets(d, p, {30 + 13 * t, 22 + 6 * t}, 2.4f, echo);
     }
-    for (int sign : {-1, 1})
-      d.stroke({{x + sign * 22, p.y - 22},
-                {x + sign * 28, p.y - 22},
-                {x + sign * 28, p.y + 22},
-                {x + sign * 22, p.y + 22}},
-               1.6 + std::max(0.f, impact) * 3, color);
+    draw_result_brackets(d, {x, p.y}, {28, 22}, 1.6f + std::max(0.f, impact) * 3, color);
   }
   auto caption = [&](const std::string& text, float offset, Font font, Color ink = kMute) {
     float width = d.text_width(text, font);
@@ -155,12 +146,7 @@ void node_io(Draw& d, const Node& n, const Trace& tr, const Puzzle& puzzle, cons
     // Attach the proof mark to the bracket. The socket and its hit area stay fixed.
     float x = p.x + 26 + shake, y = p.y - 21, r = 9 + 3 * bounce(finish / 360);
     d.disc(x, y, r + 1.5f, kBoard);
-    d.disc(x, y, r, color);
-    if (bad) {
-      d.stroke({{x - 3.6f, y - 3.6f}, {x + 3.6f, y + 3.6f}}, 2, kBoard);
-      d.stroke({{x - 3.6f, y + 3.6f}, {x + 3.6f, y - 3.6f}}, 2, kBoard);
-    } else
-      d.stroke({{x - 4.6f, y}, {x - 1.4f, y + 3.2f}, {x + 4.5f, y - 3.6f}}, 2, kBoard);
+    draw_result_mark(d, {x, y}, r, !bad);
   }
 }
 Box result_tip(const Editor& e, Pt hint, float width, float height) {
@@ -424,7 +410,6 @@ void Editor::render(Draw& d, Uint64 now_ns) {
   const bool quiet = !capturing && !definition_edit && !playback && s.folded.empty() &&
                      !armed && !paste && !draft && !editing && !preview;
   const bool checked = quiet && current_verdict && s.verdict;
-  const bool on_paper = checked && banner.empty() && room_for_verdict();
   const bool teaching = !definition_edit && s.guide && s.puzzle.in_tutorial();
   if (cascade && (!animate || !quiet || (last_check ? !checked : !teaching))) cascade.reset();
   const float period = layer_ms;
@@ -461,7 +446,7 @@ void Editor::render(Draw& d, Uint64 now_ns) {
   }
   if (grading && passed) {
     d.transform(0, 0, 1);
-    draw_celebration(d, elapsed, celebration, on_paper);
+    draw_celebration(d, elapsed, celebration);
     d.transform(cam.x, cam.y + 88, cam.z);
   }
   std::map<std::pair<NodeId, int>, int> fan;
@@ -802,7 +787,6 @@ void Editor::render(Draw& d, Uint64 now_ns) {
     d.centered(s.puzzle.id, {37, 60}, Font::Mono, accent);
     d.rect(60, 54, 1, 12, hair);
     if (playback || capturing) d.centered(playback ? "계산 보기" : "범위 캡처", {95, 60}, Font::Small, kMute);
-    if (!capturing && !playback) d.rect(175, 20, 1, 48, hair);
   }
   if (playback) {
     std::string state = "사례 " + std::to_string(s.sample + 1) + "    /    ";
@@ -819,8 +803,10 @@ void Editor::render(Draw& d, Uint64 now_ns) {
     } else d.centered(state, {w / 2.f, 44}, Font::Body, kInk, 1.1f);
   }
   if (!playback && !capturing && !definition_edit) {
-    float inset = checked ? draw_verdict(d, grading ? elapsed : 1e6f, on_paper) : 0;
-    draw_tutorial(d, tr, keyboard_hint, now_ns, inset);
+    const float divider = s.folded.empty() ? result_x + 56 : 175;
+    if (s.folded.empty()) draw_verdict(d, grading ? elapsed : 1e6f, checked);
+    d.rect(divider, 20, 1, 48, hair);
+    draw_tutorial(d, tr, keyboard_hint, now_ns, divider + 23);
   }
   if (crop) {
     draw_capture(*this, d);
