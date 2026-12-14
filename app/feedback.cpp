@@ -74,16 +74,18 @@ void Editor::draw_celebration(Draw& d, const ExecutionTrace& trace, float finish
     const auto at = screen(anchor(n));
     if (at.x < 0 || at.x > w || at.y < 88 || at.y > h) continue;
     const float bias = std::clamp((w * .5f - at.x) / (w * .38f), -1.f, 1.f);
-    const float beat = output ? 0 : input ? 284 : trace.layer.at(n.id) * 2 >= trace.last ? 92 : 182;
+    const float beat = output ? 0
+                       : input ? kPassResolveMs
+                       : trace.layer.at(n.id) * 2 >= trace.last ? kPassNearMs : kPassFarMs;
     const float ms = finish - beat;
     if (ms < 0) continue;
     const float scale = output ? 1.f : .68f;
     punch(d, at, ms, n.id * 107u, output ? (finale ? 96 : 66) : (finale ? 32 : 17), bias, scale);
     if (ms < 395) {
       const float t = 1 - std::pow(1 - ms / 395, 3.f);
-      const float r = scale * (31 + 70 * t);
+      const float r = output ? 40 * float(s.camera.z) + 60 * t : scale * (31 + 70 * t);
       const Color ink{kTeal.r, kTeal.g, kTeal.b, 1 - smooth(ms / 395)};
-      if (output || input) d.ring(at.x, at.y, r, 3.2f * (1 - t) + .8f, ink);
+      if (input) d.ring(at.x, at.y, r, 3.2f * (1 - t) + .8f, ink);
       for (int i = 0; i < 12; ++i) {
         const float angle = (i + .5f) * float(M_PI / 6);
         const Pt delta{std::cos(angle), std::sin(angle)};

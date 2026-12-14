@@ -40,6 +40,7 @@ struct Editor {
   std::optional<Playback> playback;
   std::optional<ExecutionTrace> cascade;
   int sounded_layer = -1;
+  Uint64 pass_hit_ns = 0;  // First frame that actually delivered the last layer and its sound.
   float layer_ms = 0;  // Hold the inspection tempo until the last signal arrives.
   Uint64 pick_at = 0, rejected_at = 0;
   float drag_tilt = 0, drag_speed = 0;

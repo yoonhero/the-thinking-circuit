@@ -766,6 +766,8 @@ class MacPlatform final : public Platform {
     if (!volume)
       return;
     if (!audio) {
+      // Request 5.3 ms blocks at 48 kHz so a hit needn't wait a whole frame for the mixer.
+      SDL_SetHintWithPriority(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, "256", SDL_HINT_DEFAULT);
       if (!SDL_InitSubSystem(SDL_INIT_AUDIO))
         return;
       SDL_AudioSpec spec{SDL_AUDIO_F32, 1, 48000};

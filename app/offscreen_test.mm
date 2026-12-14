@@ -77,6 +77,23 @@ static void check_field_resize(NSView* host) {
           "Resize replaced the field or discarded the draft");
   }
 }
+static void check_sound() {
+  check(!SDL_WasInit(SDL_INIT_AUDIO) &&
+            SDL_SetHintWithPriority(SDL_HINT_AUDIO_DRIVER, "dummy", SDL_HINT_OVERRIDE),
+        "Cannot isolate the sound test");
+  std::unique_ptr<nnc::Platform> platform(nnc::create_cocoa_platform(nil, [](auto, auto) {}));
+  platform->play("pass", 0);
+  check(!SDL_WasInit(SDL_INIT_AUDIO), "Muted pass opened an audio device");
+  platform->play("pass", 95);
+  SDL_AudioSpec spec{};
+  int frames = 0;
+  check(SDL_GetCurrentAudioDriver() && !std::strcmp(SDL_GetCurrentAudioDriver(), "dummy") &&
+            SDL_GetAudioDeviceFormat(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, &frames) &&
+            frames > 0 && frames * 120 < spec.freq,
+        "The mixer block exceeds a 120 Hz frame");
+  platform.reset();
+  SDL_QuitSubSystem(SDL_INIT_AUDIO);
+}
 static void check_controls() {
   NSView* host = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 1440, 900)];
   std::unique_ptr<nnc::Platform> platform(nnc::create_cocoa_platform(host, [](auto, auto) {}));
@@ -126,6 +143,7 @@ int main(int argc, char** argv) {
       check_field_resize([[NSView alloc] initWithFrame:NSMakeRect(0,0,1440,900)]);
       check_field_resize([[NNCTestFlippedFieldHost alloc] initWithFrame:NSMakeRect(0,0,1440,900)]);
       check_controls();
+      check_sound();
       auto files = NSFileManager.defaultManager;
       check([files createDirectoryAtPath:dir withIntermediateDirectories:NO attributes:nil error:nil],
             "Could not create temporary directory");

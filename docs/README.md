@@ -6,9 +6,10 @@
 
 | 문서 | 다루는 질문 | 상태 |
 | --- | --- | --- |
+| [마지막 신호와 성공음](local/impact-2026-12-15.md) | 출력이 눌렸다 펴지는 순간에 어떤 소리가 들리나? | 2026-12-15 · 실제 속도에서 조정 전후 비교, 출력과 효과음의 시점 검증 |
 | [작업대의 판정 표시](local/verdict-2026-12-15.md) | 신호를 따라가면서 전체 통과와 고쳐야 할 출력을 어떻게 구별하나? | 2026-12-15 · 배선과 출력, 효과음, 사례별 판정과 무창 시연 |
 | [로고에서 XOR까지](local/tutorial-lobby-2026-12-14.md) | 처음 시작할 때 어디를 조작하고, 검사 결과에서 무엇을 볼 수 있나? | 2026-12-14 · 로비, 실제 배선, 판정표, Mac 이동과 영상 검증 |
-| [튜토리얼 데모](development.md#튜토리얼-데모) | 앱과 ZIP을 어떻게 만들고 데모 저장본을 어디에 보관하나? | 2026-12-14 · macOS 패키징, 첫 실행과 완료 검증 |
+| [튜토리얼 데모](development.md#튜토리얼-데모) | 앱과 ZIP을 어떻게 만들고 데모 저장본을 어디에 보관하나? | 2026-12-15 · macOS 패키징, 첫 실행과 저장본 복원 검증 |
 | [The Thinking Circuit · 07 Trace](design/brand/thinking-circuit/type/README.md) | The를 가로로 읽으면서 네 점을 정렬하려면? | 2026-12-14 · [표지](design/brand/thinking-circuit/cover.png)와 [앱 아이콘](../app/art/icon.svg) 적용 |
 | [The Thinking Circuit](design/brand/thinking-circuit/README.md) | XOR을 표시등, 글자와 기하에 어떻게 담을까? | 2026-12-14 · 로고 여섯 안, 모션, 명판과 표지 대조 |
 | [생각하는 기계의 이름](design/brand/studies/README.md) | 고전 전자기기의 이름과 표식을 게임에 어떻게 가져올까? | 2026-12-14 · 새 이름과 로고 다섯 안, 금속 명판과 표지 비교 |

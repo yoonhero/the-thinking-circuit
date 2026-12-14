@@ -44,7 +44,7 @@ cmake --build app/build --target demo --parallel 10
 SDL_VIDEO_DRIVER=no-video-allowed app/build/workbench --script lobby --shots '0:/tmp/lobby.bmp,1:/tmp/xor.bmp,3:/tmp/board.bmp'
 ```
 
-**[문서·소스] 실측(Apple M3 Pro / macOS 27.2.1, 2026-12-15)**　[판정 표시](local/verdict-2026-12-15.md)를 바꾼 데모 0.1.4의 ZIP에서 꺼낸 arm64 Release 앱을 macOS Launch Services와 실행 파일 경로에서 각각 무창으로 열었다. 첫 화면의 BMP가 일치했다. 기존 저장본의 사본을 열어 복원한 화면과 `--preset wrong --script fix`에서 4/6과 6/6을 보여 주는 두 프레임을 개발 빌드와 대조했다. 모두 일치했다. 교체 전후 진행 상황과 설정 파일의 SHA-256을 대조했다.
+**[문서·소스] 실측(Apple M3 Pro / macOS 27.2.1, 2026-12-15)**　[마지막 신호와 성공음](local/impact-2026-12-15.md)을 조정한 데모 0.1.5의 ZIP에서 꺼낸 arm64 Release 앱을 macOS Launch Services와 실행 파일 경로에서 각각 무창으로 열었다. 첫 화면의 BMP가 일치했다. 기존 저장본의 사본을 열어 복원한 화면과 `--preset wrong --script fix`에서 4/6과 6/6을 보여 주는 두 프레임을 개발 빌드와 대조했다. 모두 일치했다. 교체 전후 진행 상황과 설정 파일의 SHA-256도 같았다.
 
 **[문서·소스] 실측(Apple M3 Pro / macOS 27.2.1, 2026-12-14)**　초기 데모의 압축을 푼 arm64 Release 앱을 macOS Launch Services와 실행 파일 경로에서 각각 무창으로 열었다. [첫 화면](../app/results/demo-2026-12-14/start.png)의 원본 BMP가 일치했다. [캠페인 검사](../app/campaign_test.mm)에서 SDL 포인터·키보드 이벤트로 [튜토리얼 완료](../app/results/demo-2026-12-14/finish.png)까지 진행하고 정렬기 입력만 배선한 저장본을 데모에서 다시 열었다. CTest 18개가 통과했다. 실제 시스템 입력과 스피커 청취는 미확인이다.
 

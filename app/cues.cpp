@@ -15,8 +15,9 @@ void CueMix::read(std::span<float> buffer) {
     head = (head + 1) % samples.size();
   }
 }
+namespace {
 // Mono 48 kHz. Short transients and damped partials share a bounded peak.
-std::vector<float> cue_samples(const std::string& name, int volume) {
+std::vector<float> synthesize(const std::string& name, int volume) {
   if (volume <= 0) return {};
   std::vector<float> out;
   auto note = [&](int start, int ms, double hz, double glide, double noise, double gain) {
@@ -34,15 +35,16 @@ std::vector<float> cue_samples(const std::string& name, int volume) {
     }
   };
   if (name == "pass") {
-    // Socket closing, then an ascending chord. The last note rings over a lower octave.
-    note(0, 154, 164, -95, .56, 1.0);
-    note(3, 54, 842, -300, 1.35, .47);
-    note(9, 546, 262, 0, 0, .58);
-    note(12, 302, 523, 0, .1, .73);
-    note(92, 330, 659, 0, 0, .73);
-    note(182, 382, 784, 0, 0, .75);
-    note(284, 620, 523, 0, 0, .62);
-    note(284, 514, 1046, 0, 0, .65);
+    // A short mechanical attack, a low body, then the pitched release.
+    note(0, 46, 1140, -480, 1.45, .67);
+    note(0, 118, 193, -137, .34, 1.24);
+    note(7, 161, 108, -27, .13, .66);
+    note(kPassLiftMs, 436, 262, 0, 0, .5);
+    note(kPassLiftMs, 290, 523, 0, .06, .94);
+    note(kPassNearMs, 347, 659, 0, 0, .73);
+    note(kPassFarMs, 376, 784, 0, 0, .7);
+    note(kPassResolveMs, 620, 523, 0, 0, .52);
+    note(kPassResolveMs, 514, 1046, 0, 0, .57);
   } else if (name == "save") {
     note(0, 115, 155, -43, 1, .8);
     note(36, 105, 386, -20, .3, .45);
@@ -78,5 +80,18 @@ std::vector<float> cue_samples(const std::string& name, int volume) {
     note(0, 110, 330 * exp2(pitches[std::min(7, std::stoi(name.substr(5)))] / 12.), 0, .1, .5);
   }
   return out;
+}
+
+// Prepare the long chord before play. Its first hit shares a frame with the output.
+const auto pass_chord = synthesize("pass", 100);
+}  // namespace
+
+std::vector<float> cue_samples(const std::string& name, int volume) {
+  if (name != "pass") return synthesize(name, volume);
+  if (volume <= 0) return {};
+  auto samples = pass_chord;
+  if (volume < 100)
+    for (auto& sample : samples) sample *= volume / 100.f;
+  return samples;
 }
 }  // namespace nnc

@@ -104,7 +104,7 @@ void draw_result_mark(Draw& d, Pt p, bool pass) {
 
 void node_io(Draw& d, const Node& n, const Trace& tr, const Puzzle& puzzle, const Case& cs,
              const Verdict* verdict, bool labels, bool values, bool future = false,
-             float impact = 0, float finish = -1) {
+             float impact = 0, float finish = -1, PassImpact hit = {}) {
   const auto p = anchor(n);
   const bool solved = verdict && verdict->pass;
   bool input = n.kind == Kind::Input;
@@ -116,7 +116,7 @@ void node_io(Draw& d, const Node& n, const Trace& tr, const Puzzle& puzzle, cons
   const bool marked = verdict && !input && known;
   // The result is known on the first frame. Ink fills the output only on the final beat.
   const bool lit = solved && !input && finish >= 0;
-  const float face = lit ? 1 + .2f * bounce(finish / 410) : 1;
+  const float sx = input ? 1 : hit.width, sy = input ? 1 : hit.height;
   Color color = bad ? kRed : marked ? accent : kInk;
   const float shake = bad && finish >= 0 && finish < 370
                           ? 5 * std::sin(finish * .045f) * (1 - smooth(finish / 370))
@@ -126,8 +126,8 @@ void node_io(Draw& d, const Node& n, const Trace& tr, const Puzzle& puzzle, cons
     d.disc(p.x, p.y, 23.15, kPaper);
     d.ring(p.x, p.y, 20.5, .6, solved ? accent : kMute);
   } else if (lit) {
-    d.round_rect(p.x - 29 * face, p.y - 22 * face, 58 * face, 44 * face, 3, accent);
-    draw_result_brackets(d, p, {25 * face, 18 * face}, 1, {.98f, .99f, .97f, .75f});
+    d.round_rect(p.x - 29 * sx, p.y - 22 * sy, 58 * sx, 44 * sy, 3, accent);
+    draw_result_brackets(d, p, {25 * sx, 18 * sy}, 1, {.98f, .99f, .97f, .75f});
   } else {
     const float x = p.x + shake;
     if (bad && finish >= 0 && finish < 465) {
@@ -136,7 +136,7 @@ void node_io(Draw& d, const Node& n, const Trace& tr, const Puzzle& puzzle, cons
       const Color echo{kRed.r, kRed.g, kRed.b, 1 - smooth(finish / 465)};
       draw_result_brackets(d, p, {30 + 13 * t, 22 + 6 * t}, 2.4f, echo);
     }
-    draw_result_brackets(d, {x, p.y}, {28, 22}, 1.6f + std::max(0.f, impact) * 3, color);
+    draw_result_brackets(d, {x, p.y}, {28 * sx, 22 * sy}, 1.6f + std::max(0.f, impact) * 3, color);
   }
   auto caption = [&](const std::string& text, float offset, Font font, Color ink = kMute) {
     float width = d.text_width(text, font);
@@ -154,15 +154,19 @@ void node_io(Draw& d, const Node& n, const Trace& tr, const Puzzle& puzzle, cons
       float half = std::min(24.f, width * scale / 2 + 2);
       d.rect(p.x + shake - half, p.y - 14, 2 * half, 28, kBoard);
     }
-    d.centered(text, {p.x + shake, p.y}, Font::Value, lit ? kPaper : color, scale * face);
+    d.centered(text, {p.x + shake, p.y}, Font::Value, lit ? kPaper : color,
+               scale * (input ? 1 : hit.number));
   }
   if (values && !input && cs.target.contains(n.name) && (!known || bad)) {
     caption("목표 " + number(cs.target.at(n.name)), 36, Font::Mono, marked ? kInk : kMute);
   }
   auto side = input ? Side::Out : Side::In;
   auto pin = port(n, side);
-  d.stroke({{p.x + (input ? 24 : -28) + shake, p.y}, pin}, 2, solved ? accent : kInk);
+  const float contact = lit ? 1 - smooth(finish / kPassLiftMs) : 0;
+  d.stroke({{p.x + (input ? 24 : -28 * sx) + shake, p.y}, pin}, 2 + 3 * contact, solved ? accent : kInk);
   draw_pin(d, pin, side);
+  if (contact > 0)
+    d.rect(pin.x - 3, pin.y - 3, 6, 6, {accent.r, accent.g, accent.b, contact});
   if (verdict && !input && !known) {
     d.ring(pin.x, pin.y, 9, 1.5, kMute);
     caption("연결 대기", 53, Font::Small);
@@ -441,20 +445,25 @@ void Editor::render(Draw& d, Uint64 now_ns) {
   const float period = layer_ms;
   const float elapsed = last_check ? (now_ms >= *last_check ? float(now_ms - *last_check) : 0.f)
                                    : elapsed_ms(now_ns, guide_started);
-  const float finish = cascade ? elapsed - period * cascade->last : 1e6f;
+  float finish = cascade ? elapsed - period * cascade->last : 1e6f;
   if (cascade) {
     int step = std::min(cascade->last, int(elapsed / period));
     if (step != sounded_layer) {
       if (step < cascade->last)
         layer_sound(*cascade, step);
-      else if (last_check)
+      else if (last_check) {
+        if (solved) pass_hit_ns = now_ns;
         verdict_sound();
+      }
       sounded_layer = step;
     }
+    if (last_check && solved && step == cascade->last)
+      finish = elapsed_ms(now_ns, pass_hit_ns);
     if (finish > (last_check && passed ? 1450.f : 540.f)) cascade.reset();
   }
   const bool grading = cascade && last_check;
   const float celebration = grading ? finish : 1e6f;
+  const auto pass_impact = solved ? PassImpact::at(celebration) : PassImpact{};
   auto signal = [&](NodeId id) {
     if (cascade) return (elapsed - period * cascade->layer.at(id)) / 220;
     if (playback && animate && playback->trace.layer.at(id) == playback->step) return playback->reaction();
@@ -550,9 +559,18 @@ void Editor::render(Draw& d, Uint64 now_ns) {
       const auto connected = connection_times.find(e.id);
       const bool echo = connected != connection_times.end();
       if (echo) phase = 1 - age(connected->second) / 205;
+      // Let the dot meet the rim, still opaque. Ease the last few frames of
+      // a long, fast lead without changing the arrival time of its layer.
+      const auto* end = grading && solved && !echo && phase >= 0 && phase < 1 ? g.find(e.to.node) : nullptr;
+      const bool arriving = end && end->kind == Kind::Output && !r.segments.empty();
+      if (arriving) {
+        const float t = std::max(0.f, 1 - (1 - phase) * period / std::min(period, float(kPassLiftMs)));
+        phase += (1 - phase) * t * t;
+        phase *= 1 - std::min(.5f, pin_radius(*end) / r.segments.back().end_distance);
+      }
       const float fill = solved && known ? (grading ? std::clamp(phase, 0.f, 1.f) : 1.f) : 0;
       if (fill == 1)
-        d.cable(r.points, width + 2 * bounce(celebration / 370), accent, style);
+        d.cable(r.points, width + 2 * pass_impact.recoil, accent, style);
       else {
         d.cable(r.points, width, ink, style);
         if (fill > 0 && !r.segments.empty()) {
@@ -569,13 +587,13 @@ void Editor::render(Draw& d, Uint64 now_ns) {
       if (phase >= 0 && phase <= 1) {
         // An attachment ripples out of the receiving socket. Computation travels the other way.
         Color core = kInk, trail = kPaper;
-        core.a = trail.a = ink.a * smooth(8 * std::min(phase, 1 - phase));
+        core.a = trail.a = ink.a * smooth(8 * (arriving ? phase : std::min(phase, 1 - phase)));
         for (int j = 5; j >= 0; --j) {
           auto at = r.at(phase + (echo ? j : -j) * .015f);
           d.disc(at.x, at.y, 1.65f - .2f * j, trail);
         }
         auto at = r.at(phase);
-        if (teaching && !echo) {
+        if (arriving || (teaching && !echo)) {
           d.disc(at.x, at.y, 7.5f, trail);
           d.disc(at.x, at.y, 5.5f, {accent.r, accent.g, accent.b, core.a});
         } else {
@@ -653,7 +671,8 @@ void Editor::render(Draw& d, Uint64 now_ns) {
       const bool marked = n.kind == Kind::Output ? inspecting : current;
       // A spring crosses zero more than once. The socket should emit just one fading ring.
       const float wave = phase >= 0 ? smooth(phase * 1.4f) : 1;
-      if (marked || (cascade && wave < 1)) {
+      const bool closing = grading && solved && n.kind == Kind::Output;
+      if (marked || (cascade && wave < 1 && !closing)) {
         const float radius = marked ? 12 + 7 * bounce(phase) : 11 + 8 * wave;
         Color ink = kInk;
         if (!marked) ink.a = 1 - wave;
@@ -681,7 +700,7 @@ void Editor::render(Draw& d, Uint64 now_ns) {
           }
           node_io(d, n, tr, s.puzzle, cs, checked ? &*s.verdict : nullptr, labels, !capturing || crop_values,
                   playback && playback->trace.values.node.contains(n.id) && !tr.node.contains(n.id),
-                  bounce(phase), celebration);
+                  bounce(phase), celebration, pass_impact);
         }
         continue;
       }

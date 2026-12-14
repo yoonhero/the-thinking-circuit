@@ -1644,10 +1644,55 @@ void signal_motion(const fs::path& out) {
             changed_pixels(slow, settled, body) > 100 && changed_pixels(slow, fast, {20, -65, 190, 125}) > 5,
         "Playback speed stretched the spring or stopped affecting the travelling signal");
 }
+// Count success calls from the render loop without opening an audio device.
+struct PassMonitor final : Platform {
+  int strikes = 0;
+  void play(const std::string& name, int) override {
+    if (name == "pass") ++strikes;
+  }
+  void panel(const PanelModel&) override {}
+  void field(Box, const std::string&, float) override {}
+  void move_field(Box, float) override {}
+  void blur_field() override {}
+  void dismiss() override {}
+  void export_png(const std::string&) override {}
+  bool reduce_motion() override { return false; }
+  void accessibility(const std::vector<Control>&) override {}
+};
+
+void pass_sound() {
+  const auto start = SDL_GetTicksNS();
+  auto full = cue_samples("pass", 100);
+  const auto first = SDL_GetTicksNS();
+  for (int i = 0; i < 20; ++i)
+    check(cue_samples("pass", 35).size() == full.size(), "Volume changed the chord length");
+  std::printf("Success cue preparation (ms) first=%.3f mean=%.3f\n",
+              (first - start) / 1e6, (SDL_GetTicksNS() - first) / 20e6);
+  CueMix mix;
+  mix.add(cue_samples("pass", 50));
+  std::vector<float> pcm(full.size());
+  mix.read(pcm);
+  check(full.size() > kPassResolveMs * 48 && full.size() <= 48000 && cue_samples("pass", 0).empty(),
+        "Missing release, truncated tail or unmuted chord");
+  for (size_t i = 0; i < pcm.size(); ++i)
+    check(std::abs(pcm[i] * 2 - full[i]) < .00001f, "Success cue changed at half volume");
+  auto energy = [&](int ms) {
+    float sum = 0;
+    for (int i = 48 * ms; i < 48 * (ms + 10); ++i) sum += pcm[i] * pcm[i];
+    return sum;
+  };
+  const float quiet = energy(kPassLiftMs - 18);
+  check(energy(0) > .2f && energy(0) > 4 * quiet && energy(kPassLiftMs) > 4 * quiet,
+        "The contact and pitched release merged");
+}
+
 // The aggregate belongs to the case row. The output and the wire show the inspection itself.
 void verdict_marks(const fs::path& out) {
+  PassMonitor monitor;
   auto e = board();
+  e.platform = &monitor;
   e.s.start(puzzle_for("1-1"), e.w, e.h - 88);
+  e.s.settings.sound = true;
   auto draw = std::unique_ptr<Draw>(Draw::offscreen(e.w, e.h, 2));
   const Pt header{218, 90}, cases{e.w - 218.f, e.h - 90.f};
   auto shot = [&](const char* name, int ms, Pt center) {
@@ -1711,6 +1756,18 @@ void verdict_marks(const fs::path& out) {
   check(e.sounded_layer == 0 && ink(travelling, left, true) > 500 && !ink(travelling, right, true) &&
             ink(before, face, true) < 1500 && !ink(before, spray, true),
         "Ink ran ahead of the signal or the output celebrated too soon");
+  auto rim = shot("terminal-rim.png", 639, output);
+  const float pin_x = e.screen(port(*e.graph().find(to.node), Side::In)).x - output.x;
+  check(!monitor.strikes && ink(rim, {pin_x - 18, -9, 13, 5}, true) > 12,
+        "The last packet vanished before touching the socket or the cue started early");
+  auto contact = shot("terminal-contact.png", 640, output);
+  check(ink(contact, face, true) > 6000 && monitor.strikes == 1 && e.sounded_layer == 1,
+        "Output and success cue did not strike on the same frame");
+  auto peak = shot("terminal-lift.png", 640 + kPassLiftMs, output);
+  auto recoil = shot("terminal-recoil.png", 830, output);
+  const Box shoulder{198, -14, 5, 28};
+  check(ink(peak, shoulder, true) > 200 && !ink(contact, shoulder, true) && !ink(recoil, shoulder, true),
+        "Missing spring release or the output stayed enlarged");
   auto impact = shot("terminal-spray.png", 955, output);
   auto last = shot("last-particle.png", 2089, output);
   auto cleared = shot("effect-end.png", 2091, output);
@@ -1724,10 +1781,32 @@ void verdict_marks(const fs::path& out) {
   auto board_after = shot("grid-after-check.png", 2500, top);
   check(!changed_pixels(clear, board_after, {-210, -80, 420, 150}) && !changed_pixels(instant, settled, readout),
         "A receipt covered the grid or the case count moved");
+  check(monitor.strikes == 1, "Success replayed during the settling frames");
+  // Neither the shorter trip outside the guide nor muting should alter the impact.
+  e.s.settings.sound = false;
+  e.inspect();
+  auto fast_rim = shot("fast-rim.png", 119, output);
+  auto muted = shot("fast-muted.png", 120, output);
+  auto spring = shot("fast-lift.png", 120 + kPassLiftMs, output);
+  check(monitor.strikes == 1 && ink(fast_rim, {pin_x - 18, -9, 13, 5}, true) > 12 &&
+            !changed_pixels(contact, muted, face) && !changed_pixels(peak, spring, face),
+        "Fast or silent check lost the signal, changed the spring or played a chord");
+  e.s.settings.sound = true;
+  e.s.guide = true;
+  // A late frame must still get the compression pose and ring only once.
+  for (int lag : {8, 16, 31}) {
+    const auto count = monitor.strikes;
+    e.inspect();
+    auto late = shot("late-contact.png", 640 + lag, output);
+    auto lift = shot("late-lift.png", 640 + lag + kPassLiftMs, output);
+    check(monitor.strikes == count + 1 && !changed_pixels(contact, late, face) &&
+              !changed_pixels(peak, lift, face) && ink(lift, shoulder, true) > 200,
+          "Frame cadence separated the impact sound from the output spring");
+  }
   // Rechecking while the paper is airborne starts one fresh wave. A wire edit
   // interrupts it, and cancelling restores the steady result, without a second burst.
-  e.s.guide = true;
   e.inspect();
+  shot("recheck-contact.png", 640, output);
   auto flying = shot("recheck-impact.png", 820, output);
   e.key(SDLK_SPACE, SDL_KMOD_NONE);
   auto restart = shot("recheck-start.png", 40, output);
@@ -1745,10 +1824,11 @@ void verdict_marks(const fs::path& out) {
   auto cancel = shot("interrupt-cancel.png", 890, output);
   check(!e.draft && !e.cascade && !changed_pixels(still, cancel, face) && !changed_pixels(still, cancel, spray),
         "Escape restarted the celebration or lost the completed output");
+  const int prior = monitor.strikes;
   e.action("guide-compare");
   auto comparing = frame_at(e, *draw, out / "result-compare.png", cases, e.guide_started + 340000000);
   auto compare_output = frame_at(e, *draw, out / "output-compare.png", output, e.guide_started + 930000000);
-  check(e.cascade && !e.last_check && e.s.sample == 1 && e.s.passed() &&
+  check(e.cascade && !e.last_check && e.s.sample == 1 && e.s.passed() && monitor.strikes == prior &&
             !changed_pixels(settled, comparing, readout) && !changed_pixels(still, compare_output, spray),
         "Changing the example ran a new inspection or replayed confetti");
   e.s.guide = false;
@@ -1756,7 +1836,8 @@ void verdict_marks(const fs::path& out) {
   e.inspect();
   auto reduced = shot("result-reduced.png", 340, cases);
   auto reduced_output = shot("output-reduced.png", 340, output);
-  check(!e.cascade && !changed_pixels(settled, reduced, readout) && !changed_pixels(still, reduced_output, spray) &&
+  check(!e.cascade && monitor.strikes == prior + 1 &&
+            !changed_pixels(settled, reduced, readout) && !changed_pixels(still, reduced_output, spray) &&
             ink(reduced_output, face, true) > 6000, "Reduced motion lost the verdict or replayed decoration");
   e.action("capture");
   auto preview = shot("capture-solved.png", 350, output);
@@ -2224,6 +2305,7 @@ int main(int argc, char** argv) {
       terminal_alignment(out);
       concurrent_edits(out);
       signal_motion(out);
+      pass_sound();
       verdict_marks(out);
       verdict_feedback(out);
       junction(out);

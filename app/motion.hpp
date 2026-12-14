@@ -1,4 +1,5 @@
 #pragma once
+#include "cues.hpp"
 #include "draw.hpp"
 #include <algorithm>
 #include <cmath>
@@ -30,6 +31,21 @@ inline float smooth(float t) {
   t = std::clamp(t, 0.f, 1.f);
   return t * t * (3 - 2 * t);
 }
+
+// An incoming horizontal impulse loads the output before it springs open.
+// Keep the number centered and scale it uniformly, independently of the housing.
+struct PassImpact {
+  float width = 1, height = 1, number = 1, recoil = 0;
+  static PassImpact at(float ms) {
+    if (ms <= -56 || ms >= 340) return {};
+    constexpr float hold = 14;
+    const float press = smooth((ms + 56) / 56) * (1 - smooth((ms - hold) / (kPassLiftMs - hold)));
+    // The first peak of bounce is at 0.16 of its duration.
+    const float kick = bounce(.16f * (ms - hold) / (kPassLiftMs - hold));
+    return {1 - .09f * press + .27f * kick, 1 + .04f * press + .18f * kick,
+            1 - .025f * press + .14f * kick, kick};
+  }
+};
 
 // Visual deformation only. The graph, hit area and socket positions never interpolate.
 struct PiecePose {
