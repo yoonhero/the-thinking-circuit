@@ -17,6 +17,8 @@ bool dispatch_input(Editor& a, const SDL_Event& e, SDL_Keymod mods) {
       (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_MOUSE_BUTTON_DOWN ||
        e.type == SDL_EVENT_MOUSE_BUTTON_UP))
     return true;
+  if (a.intro && e.type == SDL_EVENT_PINCH_UPDATE) return true;
+  if (a.intro && e.type == SDL_EVENT_WINDOW_FOCUS_LOST) a.intro->pressed.clear();
   a.shift = mods & SDL_KMOD_SHIFT;
   switch (e.type) {
     case SDL_EVENT_QUIT:

@@ -160,21 +160,29 @@ class MetalDraw final : public Draw {
           "sf:chevron.left", "sf:play.fill", "sf:pause.fill", "sf:chevron.right", "sf:forward.end.fill"})
       texture(name);
 
-    const char* path = "/System/Library/Fonts/AppleSDGothicNeo.ttc";
-    fonts_[Font::Small] = TTF_OpenFont(path, 12.0f * density_);
-    fonts_[Font::Body] = TTF_OpenFont(path, 14.0f * density_);
-    fonts_[Font::Goal] = TTF_OpenFont(path, 16.0f * density_);
-    fonts_[Font::Title] = TTF_OpenFont(path, 21.0f * density_);
-
-    fonts_[Font::Mono] = TTF_OpenFont("/System/Library/Fonts/Menlo.ttc", 13 * density_);
-    fonts_[Font::Constant] = TTF_OpenFont("/System/Library/Fonts/Menlo.ttc", 16 * density_);
+    // Use real faces. Synthetic emboldening fills the counters in 빼 and shifts tabular numerals.
+    const auto face = [this](const char* path, float size, int index) {
+      auto props = SDL_CreateProperties();
+      SDL_SetStringProperty(props, TTF_PROP_FONT_CREATE_FILENAME_STRING, path);
+      SDL_SetFloatProperty(props, TTF_PROP_FONT_CREATE_SIZE_FLOAT, size * density_);
+      SDL_SetNumberProperty(props, TTF_PROP_FONT_CREATE_FACE_NUMBER, index);
+      auto* font = TTF_OpenFontWithProperties(props);
+      SDL_DestroyProperties(props);
+      if (!font) throw std::runtime_error(SDL_GetError());
+      return font;
+    };
+    constexpr auto gothic = "/System/Library/Fonts/AppleSDGothicNeo.ttc", menlo = "/System/Library/Fonts/Menlo.ttc";
+    fonts_[Font::Small] = face(gothic, 12, 0);
+    fonts_[Font::Body] = face(gothic, 14, 0);
+    fonts_[Font::Goal] = face(gothic, 16, 0);
+    fonts_[Font::Title] = face(gothic, 21, 6);  // AppleSDGothicNeo-Bold
+    fonts_[Font::Mono] = face(menlo, 13, 0);
+    fonts_[Font::Constant] = face(menlo, 16, 1);  // Menlo-Bold
+    fonts_[Font::Value] = face(menlo, 22, 0);
+    fonts_[Font::Micro] = face(menlo, 10, 0);
     TTF_AddFallbackFont(fonts_[Font::Mono], fonts_[Font::Body]);
     // The Korean UI face lacks the mathematical minus used in pin and constant values.
     TTF_AddFallbackFont(fonts_[Font::Small], fonts_[Font::Mono]);
-    fonts_[Font::Value] = TTF_OpenFont("/System/Library/Fonts/Menlo.ttc", 22 * density_);
-    fonts_[Font::Micro] = TTF_OpenFont("/System/Library/Fonts/Menlo.ttc", 10 * density_);
-    TTF_SetFontStyle(fonts_[Font::Constant], TTF_STYLE_BOLD);
-    TTF_SetFontStyle(fonts_[Font::Title], TTF_STYLE_BOLD);
 
     // SDL 시계와 CoreAnimation 시계 맞추기
     uint64_t a = SDL_GetTicksNS();

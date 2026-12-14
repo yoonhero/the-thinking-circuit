@@ -134,7 +134,7 @@ void Editor::tab_focus(int direction) {
   for (const auto& c : controls)
     if (c.enabled || c.number_key)
       ids.push_back(c.id);
-  if (!playback && !crop && s.folded.empty() && !graph().nodes.empty())
+  if (!intro && !playback && !crop && s.folded.empty() && !graph().nodes.empty())
     ids.push_back("board");
   if (ids.empty())
     return;

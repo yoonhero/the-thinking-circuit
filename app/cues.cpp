@@ -34,10 +34,12 @@ std::vector<float> cue_samples(const std::string& name, int volume) {
     }
   };
   if (name == "pass") {
-    note(0, 205, 523, 0, .1, .8);
-    note(70, 220, 659, 0, 0, .8);
-    note(140, 250, 784, 0, 0, .8);
-    note(220, 350, 1046, 0, 0, .65);
+    // Stamp, then the four positions of the Trace mark.
+    note(0, 105, 183, -90, .95, .74);
+    note(12, 266, 523, 0, .1, .73);
+    note(92, 290, 659, 0, 0, .73);
+    note(182, 316, 784, 0, 0, .75);
+    note(284, 414, 1046, 0, 0, .63);
   } else if (name == "save") {
     note(0, 115, 155, -43, 1, .8);
     note(36, 105, 386, -20, .3, .45);
@@ -57,8 +59,9 @@ std::vector<float> cue_samples(const std::string& name, int volume) {
   else if (name == "restore")
     note(0, 122, 395, 310, .13, .66);
   else if (name == "miss") {
-    note(0, 135, 392, 0, .1, .58);
-    note(63, 158, 330, 0, .1, .57);
+    note(0, 132, 349, -21, .38, .78);
+    note(116, 217, 233, -19, .28, .86);
+    note(118, 136, 121, -46, .5, .38);
   } else if (name == "waiting") {
     // Two short taps, without the falling interval of a wrong answer.
     note(0, 78, 370, 0, .34, .46);

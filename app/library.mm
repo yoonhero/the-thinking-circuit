@@ -151,6 +151,7 @@ void Editor::draw_library_cards(Draw& d, Uint64 now) {
   const bool returning_card = returning && returning->shelf;
   if (!saved_at && dock_motion.opacity <= 0 && !returning_card) return;
   auto hits = library_matches();
+  const auto sorter = s.puzzle.id == "2-2" ? saved_sorter(true) : std::nullopt;
   Node flying;
   Pt destination{};
   float arrival_scale = 0;
@@ -179,7 +180,12 @@ void Editor::draw_library_cards(Draw& d, Uint64 now) {
     }
     if (!row_visible)
       continue;
-    if (!arriving && !taking_back) draw_gate(d, chip, center, scale, false, reveal(center.y), GateView::Tray);
+    if (!arriving && !taking_back) {
+      const float opacity = reveal(center.y);
+      if (sorter && *sorter == hits[pos] && opacity > 0)
+        displayed_sorter = PickupImage{center, scale, 0, {.opacity = opacity}};
+      draw_gate(d, chip, center, scale, false, opacity, GateView::Tray);
+    }
     auto ink = kInk, muted = kMute;
     ink.a = reveal(rect.y + 65);
     muted.a = reveal(rect.y + 84);
@@ -197,6 +203,8 @@ void Editor::draw_library_cards(Draw& d, Uint64 now) {
   Pt current{saved_origin.x + (destination.x - saved_origin.x) * q,
              saved_origin.y + (destination.y - saved_origin.y) * q - 24 * std::sin(3.14159265f * smooth(t))};
   const float scale = std::lerp(1.25f, arrival_scale, q);
+  if (sorter && s.library[*sorter].id == saved_definition)
+    displayed_sorter = PickupImage{current, scale, std::clamp(.5f + 2 * (scale - .7f), 0.f, 1.f), {}};
   // The flight replaces the card until it lands. Fade only the full-size inscription.
   draw_gate(d, flying, current, scale, false, 1, scale > .7f ? GateView::Ghost : GateView::Tray,
             smooth((scale - .7f) / .25f));

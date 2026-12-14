@@ -244,6 +244,16 @@ void check_dialogs(NSView* host, const std::filesystem::path& shots) {
   check([row.accessibilityLabel containsString:@"현재 문제"] &&
             ![find(host, @"open-1-3").accessibilityLabel containsString:@"현재 문제"], "Missing current puzzle");
   shot(row.superview, shots, "puzzles.png");
+  press(find(host, @"lobby"));
+  check(a.intro && a.page == Page::None, "Lobby did not dismiss the puzzle panel");
+  a.action("settings");
+  check(a.page == Page::Settings, "Settings unavailable from lobby");
+  press(find(host, @"close"));
+  check(a.intro && a.page == Page::None, "Closing settings left the lobby");
+  a.action("puzzles");
+  press(find(host, @"open-2-2"));
+  check(!a.intro && a.page == Page::None && a.graph() == original, "Reopening active board changed it");
+  a.action("puzzles");
   press(find(host, @"open-1-3"));
   check(a.page == Page::Puzzles && a.graph() == original, "Failed save discarded current workspace");
   a.workspace_writable = true;

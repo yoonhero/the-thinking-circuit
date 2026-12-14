@@ -418,7 +418,7 @@ using namespace nnc;
       const auto& session = *m.campaign;
       title(@"문제와 작업본");
       const int active = session.last_slot(session.puzzle.id);
-      [self label:@"제목을 누르면 마지막 작업본이 열립니다." frame:NSMakeRect(208, 23, 465, 29) size:13 bold:NO];
+      [self label:@"제목을 눌러 이어하기" frame:NSMakeRect(208, 23, 465, 29) size:13 bold:NO];
       auto caption = [&](NSString* text, CGFloat x, CGFloat y) {
         auto label = [self label:text frame:NSMakeRect(x, y, w - x - 25, 20) size:12 bold:YES];
         label.textColor = rgb(0x64695e);
@@ -449,8 +449,7 @@ using namespace nnc;
           if (!button.enabled) button.alphaValue = .45;
         }
       }
-      NSString* message = m.can_reuse ? @"각 문제에 세 가지 풀이를 둘 수 있어요."
-          : @"두 수 정렬을 통과하고 회로 전체를 보관하면 ‘서로 다르면 1’과 ‘세 수 정렬’이 열려요.";
+      NSString* message = m.can_reuse ? @"" : @"XOR과 세 칸 정렬기에는 저장한 두 칸 정렬기가 필요합니다.";
       self.error = [self label:m.error.empty() ? message : ns(m.error) frame:NSMakeRect(26, 466, w-52, 26)
                         size:13 bold:NO];
       self.error.textColor = m.error.empty() ? rgb(0x64695e) : rgb(0xc94735);
@@ -467,8 +466,9 @@ using namespace nnc;
       }
       int slot = session.empty_slot("2-2");
       if (slot >= 0 && session.completed("2-1"))
-        btn([NSString stringWithFormat:@"두 수 정렬 %c 이어 만들기", 'A'+slot], @"extend",
+        btn([NSString stringWithFormat:@"두 칸 정렬기 %c 이어 만들기", 'A'+slot], @"extend",
             NSMakeRect(x, h-54, 190, 36));
+      btn(@"시작 화면", @"lobby", NSMakeRect(w-212, h-54, 92, 36));
       btn(@"닫기", @"close", NSMakeRect(w-110, h-54, 84, 36));
       break;
     }

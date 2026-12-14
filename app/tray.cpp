@@ -120,10 +120,7 @@ void Editor::draw_tray_piece(Draw& d, const Control& c, const Node& n, int limit
   const bool available = !armed && !paste && !draft && gesture == Gesture::None && page == Page::None;
   const bool hot = highlighted && available;
   const bool keys = keyboard_focus && !mouse_after_focus;
-  const bool browsing = keys ? !focus.empty() : tray_box().has(mouse);
-  const bool hinted =
-      s.guide && available && !definition_edit && !s.drawer && c.enabled && (hot || !browsing) &&
-      ((s.puzzle.id == "1-2" && n.kind == Kind::Sub) || (s.puzzle.id == "3-1" && n.kind == Kind::Circuit));
+  const bool hinted = s.guide && available && !definition_edit && c.enabled && hot && s.puzzle.in_tutorial();
   const bool picked = armed && armed->kind == n.kind;
   const bool lift = (hot || (picked && !key_drop && tray_box().has(mouse))) && c.enabled && !s.settings.reduced;
   float& t = tray_lift[n.kind];

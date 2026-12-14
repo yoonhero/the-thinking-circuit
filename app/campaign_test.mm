@@ -169,9 +169,9 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     require(e.focus == name, "missing keyboard target");
     key(SDLK_RETURN);
   };
-  auto frame = [&](std::string name) {
+  auto frame = [&](std::string name, Uint64 at = 0) {
     require(draw->acquire(), "no draw");
-    e.render(*draw);
+    e.render(*draw, at ? at : SDL_GetTicksNS());
     if (!shots.empty()) {
       auto file = shots / ((keyboard ? "keys-" : "") + name + ".png");
       draw->capture_board(file.string(), 0, 0, e.w, e.h);
@@ -227,12 +227,54 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     return std::any_of(e.controls.begin(), e.controls.end(), [&](const auto& c) { return c.id == name; });
   };
   auto socket = [&](NodeId n, int i) { return e.screen(port(*e.graph().find(n), Side::In, i)); };
+  e.has_session = false;
+  e.open_intro(Intro::Lobby);
+  frame("00-lobby");
+  require(!has("check") && !has("part-0"), "board actions leaked to lobby");
+  key(SDLK_W);
+  key(SDLK_1);
+  require(e.intro && !e.draft && !e.armed && e.graph().edges.empty(), "shortcut escaped the lobby");
+  press("intro-go");
+  require(e.intro && e.intro->view == Intro::Mission, "logo did not open the XOR table");
+  frame("00-motion", e.intro->started + 720000000);
+  if (keyboard) {
+    require(e.intro->revealing, "logo rushed past the signal table");
+    key(SDLK_RETURN);
+    require(e.intro && !e.intro->revealing && !e.has_session, "double activation skipped the mission");
+  } else require(!e.intro->revealing, "reduced motion retained a wait");
+  frame("00-xor", e.intro->started + 2000000000);
+  press("intro-dot-3");
+  require(e.intro->sample == 3 && e.s.sample == 0, "XOR switch changed a real input");
+  frame("00-equal", e.intro->started + 3000000000);
+  key(SDLK_ESCAPE);
+  require(e.intro && e.intro->view == Intro::Lobby && !e.has_session, "cancel started a save");
+  press("intro-go");
+  frame("00-mission", e.intro->started + 2000000000);
+  press("intro-go");
+  require(e.has_session && !e.intro && e.graph().edges.empty(), "could not enter first board");
+  auto experiment = [&] {
+    require(!e.intro, "next puzzle interrupted the workbench");
+    press("guide-example");
+    require(e.intro && e.intro->view == Intro::Example, "example is unavailable");
+    auto original = e.graph();
+    auto sample = e.s.sample;
+    frame("example-" + e.s.puzzle.id, e.intro->started + 1800000000);
+    press("intro-swap");
+    require(e.intro->sample == 1 && e.graph() == original && e.s.sample == sample,
+            "example altered the workspace");
+    frame("swap-" + e.s.puzzle.id, e.intro->started + 1800000000);
+    press("intro-go");
+    require(!e.intro && e.graph() == original && e.s.sample == sample, "example exit");
+  };
+  experiment();
   frame("01-start");
   require(!has("guide-compare"), "comparison before the signal arrives");
   if (!keyboard) {
     Graph clean = e.graph();
     drag(e.screen(anchor(*clean.find(io("x")))), e.screen(anchor(*clean.find(io("y")))));
-    require(e.graph() == clean && !e.s.history.can_undo() && !e.notice.empty(), "stacked first terminals");
+    require(e.graph().edges.size() == 1 && e.graph().nodes == clean.nodes, "large first drag missed the pins");
+    undo();
+    require(e.graph() == clean, "first connection did not undo cleanly");
     frame("01-recover");
     drag(socket(io("y"), 0), e.screen(port(*clean.find(io("x")), Side::Out)));
     require(!e.draft && !e.notice.empty() && e.graph() == clean, "reverse start");
@@ -259,7 +301,19 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     key(SDLK_RETURN);
   }
   frame("01-wired");
-  check(3);
+  if (keyboard) {
+    check(3);
+    const auto t = *e.last_check * 1000000;
+    frame("01-in-flight", t + 320000000);
+    require(e.s.passed() && e.sounded_layer == 0, "inspection skipped the first signal");
+    frame("01-arrived", t + 640000000);
+    require(e.sounded_layer == 1, "inspection did not reach the output");
+  } else {
+    const Pt tag{e.w - 75.f, e.h - 118.f};
+    require(e.tutorial_check_at(tag), "visible check tag is inert");
+    click(tag);
+    require(e.s.passed() && !e.tutorial_check_at(tag), "check label survived the verdict");
+  }
   key(SDLK_SPACE);
   require(e.page == Page::None && e.s.puzzle.id == "1-1" && e.s.passed(), "second Space opened a dialog");
   frame("02-signal");
@@ -272,6 +326,7 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   press("next-puzzle");
   require(e.s.puzzle.id == "1-2" && !e.last_check && !e.cascade, "first switch");
   require(!has("guide-compare"), "comparison before placing minus");
+  experiment();
   frame("03-tray");
   if (!keyboard) {
     wire(io("a"), io("d"));
@@ -289,6 +344,7 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     wire(io("b"), sub);
     wire(sub, io("d"));
     check(1);
+    require(std::string(verdict_label(*e.s.verdict)) == "부분 통과", "Partial credit looked like a full miss");
     frame("04-reversed");
     auto crossed = e.graph();
     auto swap = [&] {
@@ -327,8 +383,15 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   }
   press("next-puzzle");
   require(e.s.puzzle.id == "2-1" && e.graph().edges.size() == 5 && !e.s.history.can_undo(), "maximum seed");
+  if (keyboard) {
+    require(e.cascade && !e.last_check && !e.s.verdict, "incoming wires were judged");
+    frame("05-incoming", e.guide_started + 990000000);
+    frame("05-still", e.guide_started + 4000000000);
+    require(!e.cascade && !e.s.verdict, "ungraded flow did not settle");
+  }
   sub = gate(Kind::Sub);
   auto relu = gate(Kind::Relu), add = gate(Kind::Add);
+  experiment();
   frame("05-positive");
   if (!keyboard) {
     const auto before = e.graph();
@@ -364,6 +427,7 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   require(e.s.puzzle.id == "2-2" && !e.s.checked && e.graph().edges == solved.edges &&
               e.s.workspace("2-1", 0)->passed(),
           "extension lost the source");
+  experiment();
   frame("09-extend");
   if (!keyboard) {
     pointer(SDL_EVENT_MOUSE_MOTION, ctrl("part-0"));
@@ -405,8 +469,19 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   require(ctrl("check").x == inspection.x && ctrl("check").y == inspection.y &&
               ctrl("trace").x == trace.x && ctrl("trace").y == trace.y, "drawer moved the inspection tools");
   frame("10-stored");
+  auto shelf = e.displayed_sorter;
   press("next-puzzle");
   require(e.s.puzzle.id == "3-1" && e.s.sample == 1 && e.tray_kinds().size() == 1, "xor start");
+  if (keyboard) {
+    require(e.returning && e.returning->piece.name == "차곡차곡" && shelf &&
+                e.returning->from.center.x == shelf->center.x && e.returning->from.center.y == shelf->center.y &&
+                e.returning->from.scale == shelf->scale, "saved sorter jumped on entry");
+    frame("11-arrive", e.returning->start + 240000000);
+    require(e.returning && e.returning->destination, "no tray slot for the sorter");
+    frame("11-placed", e.returning->start + 1100000000);
+  }
+  require(!e.returning, "reduced motion or finished arrival left a floating sorter");
+  experiment();
   frame("11-reuse");
   require(!has("guide-compare"), "comparison before using the sorter");
   auto chip = place("reuse-chip", {345, 385}, SDLK_1, -4, 0);
@@ -444,6 +519,10 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     frame("13-contrast");
     press("guide-compare");
     press("trace");
+    require(e.playback && e.playback->interval_ns == 1100000000, "guided layer timing");
+    e.playback->toggle(100);
+    require(!e.playback->tick(1100000099) && e.playback->tick(1100000100), "guided layer boundary");
+    e.playback->seek(0);
     click(e.screen(anchor(*e.graph().find(chip))));
     require(e.playback && e.playback->step == 1 && e.playback->node == chip, "chip layer");
     frame("14-probe");
@@ -474,6 +553,18 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   require(e.s.tutorial_complete() && has("next-puzzle"), "tutorial did not finish at XOR");
   require(!keyboard || e.focus == "next-puzzle", "keyboard did not reach the puzzle list");
   frame("16-xor");
+  press("guide-example");
+  require(e.intro && e.intro->view == Intro::Review, "missing XOR review");
+  for (int i = 0; i < 4; ++i) {
+    press("intro-dot-" + std::to_string(i));
+    require(e.intro->sample == i, "incorrect case from logo");
+    frame("review-" + std::to_string(i));
+  }
+  const auto previous = e.s.sample;
+  press("intro-go");
+  require(!e.intro && e.s.sample == 3 && e.playback && e.playback->step == 0, "selected case did not open");
+  key(SDLK_ESCAPE);
+  e.sample(previous);
   if (!keyboard) {
     press("guide-hint");
     frame("17-why");
@@ -526,11 +617,46 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     undo();
     require(e.s.passed() && e.graph() == solved_xor, "keyboard swap undo");
   }
+  const auto finished = e.graph();
+  e.action("puzzles");
+  e.action("lobby");
+  require(e.intro && e.intro->view == Intro::Lobby, "could not return to lobby");
+  frame("18-icon", e.intro->started + 100000000);
+  require(e.intro->spread == (keyboard ? 1.f : 0.f), "resume did not follow reduced motion");
+  frame("18-resume", e.intro->started + 2000000000);
+  require(e.intro->spread == 0, "icon did not settle into lettering");
+  press("intro-go");
+  require(!e.intro && e.graph() == finished && e.s.passed(), "resume changed the solved board");
   Session reopened;
   std::string error;
   require(read_session(dir, reopened, false, error) && reopened.puzzle.id == "3-1" && reopened.passed(),
           "reload");
   require(reopened.tutorial_complete(), "lost tutorial progress on reload");
+  // Restart from the lobby into a common unused letter, preserving every prior solution.
+  e.action("puzzles");
+  e.action("lobby");
+  const int fresh = e.s.unused_tutorial_slot();
+  require(fresh == (keyboard ? 1 : 2), "occupied tutorial slot offered");
+  press("intro-about");
+  frame("19-restart", e.intro->started + 1800000000);
+  press("intro-go");
+  require(!e.intro && e.s.puzzle.id == "1-1" && e.s.last_slot("1-1") == fresh && e.graph().edges.empty(),
+          "replay did not start with a fresh wire");
+  if (keyboard) {
+    for (const auto& puzzle : campaign()) {
+      if (!puzzle.in_tutorial()) continue;
+      require(e.s.puzzle.id == puzzle.id && e.s.last_slot(puzzle.id) == fresh && !e.s.passed(),
+              "replay used a previous puzzle");
+      const auto* kept = e.s.workspace(puzzle.id, 0);
+      require(kept && kept->passed(), "replay lost original work");
+      if (puzzle.next.empty()) break;
+      e.s.history = History(kept->history.now());
+      e.s.inspect();
+      e.action("next-puzzle");
+      require(!e.intro, "replay showed an automatic interstitial");
+    }
+    require(e.s.workspace("3-1", 0)->history.now() == finished, "replay altered stored XOR");
+  }
   reopened.books.erase("1-2");
   require(!reopened.tutorial_complete(), "skipping a puzzle completed the tutorial");
 }

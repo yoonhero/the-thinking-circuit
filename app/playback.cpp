@@ -50,9 +50,9 @@ bool Playback::tick(uint64_t now) {
   reaction_ns += double(now - updated);
   elapsed_ns += double(now - updated) * speed;
   updated = now;
-  int count = int(elapsed_ns / layer_ns);
+  int count = int(elapsed_ns / interval_ns);
   if (!count) return false;
-  elapsed_ns -= count * layer_ns;
+  elapsed_ns -= count * interval_ns;
   reaction_ns = elapsed_ns / speed;
   step += count;
   if (step >= trace.last) seek(trace.last);

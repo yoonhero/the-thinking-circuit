@@ -232,6 +232,7 @@ void keyboard_journey(Editor& a, Draw& draw, const std::map<int, std::string>& s
   printf("[keyboard] empty → 4/6 case 5 → 6/6, 9 wires; SDL key events only\n");
 }
 void trace_journey(Editor& a, Draw& draw, const std::map<int, std::string>& shots) {
+  a.s.guide = false;  // Exercise normal playback. campaign_test covers the slower guided clock.
   auto snapshot = [&](int i) { frame(a, draw, shots.contains(i) ? shots.at(i) : ""); };
   const auto g = a.graph();
   for (auto& c : a.s.puzzle.cases) {
@@ -424,11 +425,12 @@ int replay(const std::string& preset, const std::string& fixture_dir, int sample
     } shutdown;
     Editor a;
     a.prefs_writable = a.workspace_writable = false;
-    a.s.start(preset.empty() && script.empty() ? campaign().front() : sort2(), a.w, a.h - 88);
+    const bool campaign_board = preset.empty() && (script.empty() || script == "lobby");
+    a.s.start(campaign_board ? campaign().front() : sort2(), a.w, a.h - 88);
     std::string err;
     if (!fixture_dir.empty()) {
       if (!read_session(fixture_dir, a.s, true, err) ||
-          (preset.empty() && script.empty() && !read_session(fixture_dir, a.s, false, err)))
+          (campaign_board && !read_session(fixture_dir, a.s, false, err)))
         throw std::runtime_error("Fixture: " + err);
     }
     require(script != "fix" || preset.empty() || preset == "wrong", "fix requires the wrong preset");
@@ -441,7 +443,27 @@ int replay(const std::string& preset, const std::string& fixture_dir, int sample
     std::unique_ptr<Draw> draw(Draw::offscreen(a.w, a.h, 2));
     if (check)
       key(a, SDLK_SPACE);
+    if (script == "lobby") {
+      a.has_session = !fixture_dir.empty() && std::filesystem::exists(std::filesystem::path(fixture_dir) / "campaign.json");
+      a.open_intro(Intro::Lobby);
+    }
     frame(a, *draw, shot);
+    if (script == "lobby") {
+      auto step = [&](int i) { frame(a, *draw, shots.contains(i) ? shots.at(i) : ""); };
+      step(0);
+      click_control(a, a.has_session ? "intro-logo" : "intro-go");
+      step(1);
+      click_control(a, "intro-dot-3");
+      step(2);
+      if (a.has_session) click_control(a, "intro-back");
+      click_control(a, "intro-go");
+      require(!a.intro && a.has_session, "Could not enter board");
+      step(3);
+      click_control(a, "puzzles");
+      a.action("lobby");
+      require(a.intro && a.intro->view == Intro::Lobby, "Could not return to lobby");
+      step(4);
+    }
     if(script=="trace")trace_journey(a,*draw,shots);
     if (script == "fix")
       fix(a, *draw, shots);

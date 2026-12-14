@@ -85,6 +85,18 @@ bool Session::tutorial_complete() const {
     if (p.in_tutorial() && !completed(p.id)) return false;
   return true;
 }
+int Session::unused_tutorial_slot() const {
+  for (int slot = 0; slot < kSlots; ++slot)
+    if (std::none_of(campaign().begin(), campaign().end(),
+                     [&](const Puzzle& p) { return p.in_tutorial() && workspace(p.id, slot); }))
+      return slot;
+  return -1;
+}
+int Session::next_slot() const {
+  // Keep the run's letter on new boards. Existing work still resumes in its last slot.
+  const int here = last_slot(puzzle.id);
+  return workspace("1-1", here) && !workspace(puzzle.next, here) ? here : last_slot(puzzle.next);
+}
 int Session::empty_slot(const std::string& id) const {
   for (int i = 0; i < kSlots; ++i)
     if (!workspace(id, i)) return i;

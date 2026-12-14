@@ -26,7 +26,8 @@ struct Playback {
   std::set<EdgeId> upstream;
   void select(const Graph&, NodeId, EdgeId = 0);
   void seek(int);
-  float progress() const { return float(elapsed_ns / layer_ns); }
+  double interval_ns = layer_ns;
+  float progress() const { return float(elapsed_ns / interval_ns); }
   // The body and socket spring lasts one fastest layer, regardless of the wire speed.
   float reaction() const { return float(reaction_ns / (layer_ns / 2)); }
   static constexpr double layer_ns = 420000000;

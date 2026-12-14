@@ -6,6 +6,7 @@
 
 | 문서 | 다루는 질문 | 상태 |
 | --- | --- | --- |
+| [로고에서 XOR까지](local/tutorial-lobby-2026-12-14.md) | 처음 시작할 때 어디를 조작하고, 검사 결과에서 무엇을 볼 수 있나? | 2026-12-14 · 로비, 실제 배선, 판정표, Mac 이동과 영상 검증 |
 | [튜토리얼 데모](development.md#튜토리얼-데모) | 앱과 ZIP을 어떻게 만들고 데모 저장본을 어디에 보관하나? | 2026-12-14 · macOS 패키징, 첫 실행과 완료 검증 |
 | [The Thinking Circuit · 07 Trace](design/brand/thinking-circuit/type/README.md) | The를 가로로 읽으면서 네 점을 정렬하려면? | 2026-12-14 · [표지](design/brand/thinking-circuit/cover.png)와 [앱 아이콘](../app/art/icon.svg) 적용 |
 | [The Thinking Circuit](design/brand/thinking-circuit/README.md) | XOR을 표시등, 글자와 기하에 어떻게 담을까? | 2026-12-14 · 로고 여섯 안, 모션, 명판과 표지 대조 |

@@ -89,7 +89,8 @@ int main(int argc, char** argv) try {
       return 2;
     }
   }
-  if ((!script.empty() && script != "fix" && script != "keyboard" && script != "trace") ||
+  if ((!script.empty() && script != "fix" && script != "keyboard" && script != "trace" && script != "lobby") ||
+      (script == "lobby" && (!preset.empty() || check || sample != -1 || !crop_png.empty())) ||
       (!preset.empty() && preset != "empty" && preset != "right" && preset != "wrong"))
     return 2;
   if (interactive && (headless || !script.empty() || !shot.empty() || !shots_arg.empty() || !crop_png.empty())) {
@@ -175,6 +176,11 @@ int main(int argc, char** argv) try {
     a.sample(sample);
   if (check)
     a.inspect();
+  if (preset.empty() && csv.empty() && seconds == 0 && sample < 0 && !check) {
+    a.has_session = a.workspace_writable && !a.directory.empty() &&
+                std::filesystem::exists(a.directory / "campaign.json");
+    a.open_intro(Intro::Lobby);
+  }
   auto recording = csv.empty() ? nullptr : std::make_shared<PresentationLog>();
   TimingInputs timing;
   Uint64 start = SDL_GetTicksNS();
@@ -205,7 +211,7 @@ int main(int argc, char** argv) try {
     if (defer_crop) a.crop_save=false;
     a.render(*draw);
     if (defer_crop) a.crop_save=true;
-    platform->edit_commands(a.page==Page::None && a.s.folded.empty() && !a.editing && !a.searching && !a.crop && !a.armed &&
+    platform->edit_commands(!a.intro && a.page==Page::None && a.s.folded.empty() && !a.editing && !a.searching && !a.crop && !a.armed &&
                             !a.draft && !a.paste && !a.export_busy && a.gesture==Gesture::None,
                             !a.selection.empty(),a.s.history.can_undo(),a.s.history.can_redo());
     if (a.searching) platform->search_field(a.library_search_box(), a.library_query, false);
@@ -223,7 +229,7 @@ int main(int argc, char** argv) try {
   }
   if (a.editing)
     a.action("constant-cancel");
-  if (!a.directory.empty())
+  if (a.has_session && !a.directory.empty())
     a.save();
   bool recorded = true;
   if (recording) {

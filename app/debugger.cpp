@@ -6,10 +6,6 @@ namespace nnc {
 namespace {
 constexpr float trackInset = 20, knobRadius = 7;
 }
-void Editor::verdict_sound() {
-  const auto& v = *s.verdict;
-  sound(v.pass ? "pass" : v.first_counterexample || !v.limit_errors.empty() ? "miss" : "waiting");
-}
 void Editor::layer_sound(const ExecutionTrace& trace, int step) {
   if (step == trace.last) {
     sound(s.verdict->cases[s.sample].waiting ? "waiting" : "output");
@@ -71,6 +67,7 @@ void Editor::playback_action(std::string id) {
     returning.reset();
     displayed_pickup.reset();
     playback.emplace(graph(), s.puzzle.cases[s.sample].inputs);
+    if (s.guide && s.puzzle.in_tutorial()) playback->interval_ns = 1100000000;
     focus = "trace-play";
     return;
   }

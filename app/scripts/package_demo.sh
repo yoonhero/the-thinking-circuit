@@ -36,5 +36,7 @@ ditto -x -k "$tmp/demo.zip" "$tmp/test"
 copy="$tmp/test/$(basename "$app")"
 codesign --verify --strict "$copy"
 exe=$(plutil -extract CFBundleExecutable raw "$copy/Contents/Info.plist")
+test -s "$copy/Contents/Resources/art/trace.svg"
+SDL_VIDEO_DRIVER=no-video-allowed "$copy/Contents/MacOS/$exe" --script lobby
 SDL_VIDEO_DRIVER=no-video-allowed "$copy/Contents/MacOS/$exe" --script keyboard
 mv "$tmp/demo.zip" "${app%.app}.zip"

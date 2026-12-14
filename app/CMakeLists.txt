@@ -36,7 +36,7 @@ find_package(nlohmann_json 3.10 CONFIG REQUIRED)
 add_library(workbench_model playback.cpp cues.cpp session.cpp gates.cpp cable_motion.cpp)
 target_link_libraries(workbench_model PUBLIC nnc_core PRIVATE nlohmann_json::nlohmann_json)
 add_library(workbench_native keyboard.cpp settings_view.mm library.mm editor.cpp board.cpp platform.mm composer.mm revision.cpp revision_view.mm)
-target_sources(workbench_native PRIVATE tutorial.cpp debugger.cpp tray.cpp capture.cpp clipboard.mm chip_engraving.mm cable_board_motion.cpp)
+target_sources(workbench_native PRIVATE intro.cpp tutorial.cpp feedback.cpp debugger.cpp tray.cpp capture.cpp clipboard.mm chip_engraving.mm cable_board_motion.cpp)
 target_compile_options(workbench_native PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc> -Wall -Wextra)
 target_link_libraries(workbench_native PUBLIC workbench_model SDL3::SDL3-static
   "-framework CoreFoundation" "-framework AppKit" "-framework QuartzCore" "-framework UniformTypeIdentifiers")
@@ -57,7 +57,13 @@ set(active 1)
 configure_file(art/relu.svg.in ${CMAKE_CURRENT_BINARY_DIR}/art/relu-on.svg @ONLY)
 
 # SDL_GetBasePath() points to Contents/Resources in an application bundle.
-set(demo_art ${gate_art} relu.svg relu-on.svg)
+# Keep the four animated i dots separate from the approved lettering.
+set(trace_svg "${CMAKE_CURRENT_SOURCE_DIR}/../docs/design/brand/thinking-circuit/type/07.svg")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${trace_svg}")
+file(READ "${trace_svg}" trace)
+string(REGEX REPLACE "<circle [^>]*data-bit=\"[01]\"[^>]*/>" "" lettering "${trace}")
+file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/art/trace.svg" CONTENT "${lettering}" @ONLY)
+set(demo_art ${gate_art} relu.svg relu-on.svg trace.svg)
 list(TRANSFORM demo_art PREPEND "${CMAKE_CURRENT_BINARY_DIR}/art/")
 set_source_files_properties(${demo_art} PROPERTIES MACOSX_PACKAGE_LOCATION Resources/art)
 add_executable(demo_bundle MACOSX_BUNDLE EXCLUDE_FROM_ALL workbench.cpp ${demo_art})

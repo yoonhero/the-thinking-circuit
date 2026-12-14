@@ -204,7 +204,7 @@ NodeId io_node(const Graph& g, const std::string& name) {
 Puzzle sort2() {
   Puzzle p;
   p.id = "2-2";
-  p.title = "두 수 정렬";
+  p.title = "두 칸 정렬기";
   p.next = "3-1";
   p.tray = {Kind::Sub, Kind::Add, Kind::Relu};
   p.input_names = {"a", "b"};
@@ -239,7 +239,7 @@ bool is_compare_swap(const Graph& definition) {
 Puzzle sort3() {
   Puzzle p;
   p.id = "2-3";
-  p.title = "세 수 정렬";
+  p.title = "세 칸 정렬기";
   p.sorters = kSort3Comparators;
   p.input_names = {"a", "b", "c"};
   p.output_names = {"x1", "x2", "x3"};
@@ -262,7 +262,7 @@ Puzzle sort3() {
 Puzzle neuron() {
   Puzzle p;
   p.id = "1-3";
-  p.title = "뉴런 하나";
+  p.title = "문턱과 기울기";
   p.tray = {Kind::MulConst, Kind::AddConst, Kind::Relu};
   p.input_names = {"x"};
   p.output_names = {"y"};
@@ -276,7 +276,7 @@ Puzzle neuron() {
 static Puzzle signal() {
   Puzzle p;
   p.id = "1-1";
-  p.title = "첫 신호";
+  p.title = "전선 한 가닥";
   p.next = "1-2";
   p.input_names = {"x"};
   p.output_names = {"y"};
@@ -287,7 +287,7 @@ static Puzzle signal() {
 static Puzzle difference() {
   Puzzle p;
   p.id = "1-2";
-  p.title = "두 수의 차이";
+  p.title = "빼는 순서";
   p.next = "2-1";
   p.input_names = {"a", "b"};
   p.output_names = {"d"};
@@ -301,7 +301,7 @@ static Puzzle difference() {
 static Puzzle maximum() {
   Puzzle p = sort2();
   p.id = "2-1";
-  p.title = "큰 값만";
+  p.title = "큰 수 고르기";
   p.next = "2-2";
   p.output_names = {"hi"};
   for (auto& c : p.cases) c.target.erase("lo");
@@ -312,7 +312,7 @@ static Puzzle maximum() {
 static Puzzle unequal() {
   Puzzle p;
   p.id = "3-1";
-  p.title = "서로 다르면 1";
+  p.title = "XOR";
   p.sorters = 1;
   p.tray = {Kind::Sub};
   p.input_names = {"x", "y"};

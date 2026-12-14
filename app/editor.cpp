@@ -8,6 +8,15 @@
 namespace nnc {
 namespace {
 
+Node saved_piece(const Saved& c) {
+  Node n;
+  n.kind = Kind::Circuit;
+  n.name = c.name;
+  n.circuit = std::make_shared<Graph>(c.graph);
+  n.definition = c.id;
+  n.revision = c.revision;
+  return n;
+}
 Node& get_node(Graph& g, NodeId id) {
   return *std::find_if(g.nodes.begin(), g.nodes.end(), [&](auto& n) { return n.id == id; });
 }
@@ -213,6 +222,15 @@ void Editor::apply(Graph g, bool clear_fold) {
   preview.reset();
   save();
 }
+// Let the player follow a changed input on their own circuit, without grading it.
+void Editor::show_input_flow() {
+  if (s.settings.reduced || !s.guide || graph().edges.empty() || !s.folded.empty()) return;
+  last_check.reset();
+  guide_started = SDL_GetTicksNS();
+  cascade.emplace(graph(), s.puzzle.cases[s.sample].inputs);
+  layer_ms = 640;
+  sounded_layer = -1;
+}
 void Editor::inspect() {
   showing_hint = false;
   notice.clear();
@@ -230,6 +248,7 @@ void Editor::inspect() {
   connection_times.clear();
   cascade.emplace(graph(), s.puzzle.cases[s.sample].inputs);
   sounded_layer = -1;
+  layer_ms = s.guide && s.puzzle.in_tutorial() ? 640.f : std::min(120.f, 480.f / std::max(1, cascade->last));
   if (s.settings.reduced) {
     verdict_sound();
     cascade.reset();
@@ -400,12 +419,7 @@ void Editor::arm(int i, bool saved) {
   if (saved) {
     if (i < 0 || i >= int(s.library.size()))
       return;
-    auto& c = s.library[i];
-    n.kind = Kind::Circuit;
-    n.name = c.name;
-    n.circuit = std::make_shared<Graph>(c.graph);
-    n.definition = c.id;        // 배치본이 정의를 가리키게 해 수정 추적
-    n.revision = c.revision;
+    n = saved_piece(s.library[i]);
   } else {
     auto kinds = tray_kinds();
     if (i < 0 || size_t(i) >= kinds.size()) return;
@@ -629,6 +643,7 @@ void Editor::switch_workspace(std::string id, int slot, OpenMode mode) {
   if (editing) return;
   if (mode == OpenMode::Resume && id == s.puzzle.id && slot == s.last_slot(id)) {
     menu(Page::None);
+    if (intro) enter_board();
     return;
   }
   cancel();
@@ -648,6 +663,7 @@ void Editor::switch_workspace(std::string id, int slot, OpenMode mode) {
   }
 
   s = std::move(next);
+  guide_started = SDL_GetTicksNS();
   reset_selection();
   if (platform) platform->stop_sounds();
   board_node = 0;
@@ -658,6 +674,7 @@ void Editor::switch_workspace(std::string id, int slot, OpenMode mode) {
   dock_motion = {};
   tray_lift.clear();
   saved_at = pick_at = thumbnail_until = 0;
+  displayed_sorter.reset();
   snap_target.reset();
   snap_at = drag_at = tray_frame = 0;
   drag_tilt = drag_speed = 0;
@@ -668,8 +685,18 @@ void Editor::switch_workspace(std::string id, int slot, OpenMode mode) {
   hover.clear();
   modal_origin = keyboard_focus && index ? "reuse-chip" : "";
   menu(Page::None);
+  if (intro) enter_board();
 }
 void Editor::action(const std::string& k, const std::string& value) {
+  if (k == "lobby" && page == Page::Puzzles) {
+    menu(Page::None);
+    open_intro(Intro::Lobby);
+    return;
+  }
+  if (intro && page == Page::None && k != "accessible") {
+    intro_action(k);
+    return;
+  }
   if ((gesture != Gesture::None || armed || draft || paste) &&
       (k == "save-circuit" || k == "check" || k == "next-puzzle" || k == "apply-revision"))
     return;
@@ -831,8 +858,13 @@ void Editor::action(const std::string& k, const std::string& value) {
   }
   if (k.starts_with("guide-")) {
     if (page != Page::None || definition_edit || crop) return;
-    if (k == "guide-compare") {
-      if (auto i = comparison_case(); i >= 0) sample(i);
+    if (k == "guide-example") {
+      open_intro(s.puzzle.id == "3-1" && s.passed() ? Intro::Review : Intro::Example);
+    } else if (k == "guide-compare") {
+      if (auto i = comparison_case(); i >= 0) {
+        sample(i);
+        show_input_flow();
+      }
     } else if (k == "guide-hint") {
       showing_hint = !showing_hint;
     } else {
@@ -848,8 +880,18 @@ void Editor::action(const std::string& k, const std::string& value) {
     auto id = s.puzzle.next;
     if (id.empty()) { menu(Page::Puzzles); return; }
     if (s.puzzle.id == "2-2" && !saved_sorter(true)) return;
-    auto mode = id == "2-2" && !s.books.contains(id) ? OpenMode::Extend : OpenMode::Resume;
-    switch_workspace(id, s.last_slot(id), mode);
+    const int slot = s.next_slot();
+    const bool fresh = !s.workspace(id, slot);
+    auto mode = id == "2-2" && fresh ? OpenMode::Extend : OpenMode::Resume;
+    const bool guide = s.guide && fresh && !s.settings.reduced;
+    auto from = displayed_sorter;
+    switch_workspace(id, slot, mode);
+    if (guide && s.puzzle.id == id) {
+      show_input_flow();
+      if (id == "3-1" && from)
+        if (auto i = saved_sorter())
+          returning = TrayReturn{saved_piece(s.library[*i]), *from, SDL_GetTicksNS(), 680, false, {}};
+    }
     return;
   }
   if (k == "reuse-chip") {
@@ -1232,6 +1274,13 @@ void Editor::down(Pt p, int clicks, SDL_Keymod mod) {
   shift = mod & SDL_KMOD_SHIFT;
   if (page != Page::None || export_busy)
     return;
+  if (intro) {
+    setup_controls();
+    intro->pressed.clear();
+    for (auto& c : controls)
+      if (c.enabled && c.box.has(p)) intro->pressed = c.id;
+    return;
+  }
   if (editing) {
     if (constant_field.has(world(p)))
       return;
@@ -1244,6 +1293,11 @@ void Editor::down(Pt p, int clicks, SDL_Keymod mod) {
     end_search();
   }
   setup_controls();
+  if (tutorial_check_at(p)) {
+    focus = "check";
+    action("check");
+    return;
+  }
   if (paste && placement_area(p)) {
     paste->at = world(p);
     commit_paste();
@@ -1319,7 +1373,13 @@ void Editor::down(Pt p, int clicks, SDL_Keymod mod) {
     prime_cable_motion();
     return;
   }
-  if (auto pin = pin_at(g, q, 14 / s.camera.z)) {
+  auto pin = pin_at(g, q, 14 / s.camera.z);
+  // On the very first drag the large number is a forgiving handle for its single port.
+  if (!pin && s.guide && !definition_edit && s.puzzle.id == "1-1" && g.edges.empty() && !shift) {
+    for (const auto& n : g.nodes)
+      if (body_hit(n, q)) pin = PortRef{n.id, n.kind == Kind::Input ? Side::Out : Side::In, 0};
+  }
+  if (pin) {
     reset_selection();
     if (pin->side == Side::Out) {
       draft = Draft{*pin, 0, {}};
@@ -1430,6 +1490,11 @@ void Editor::down(Pt p, int clicks, SDL_Keymod mod) {
   prior_camera = s.camera;
 }
 void Editor::move(Pt p, Uint64 at) {
+  if (intro) {
+    if (p.x != mouse.x || p.y != mouse.y) mouse_after_focus = true;
+    mouse = p;
+    return;
+  }
   if (p.x != mouse.x || p.y != mouse.y) {
     key_drop.reset();
     mouse_after_focus = true;
@@ -1541,6 +1606,20 @@ Box Editor::reveal_constant() {
   return {x, y, width, height};
 }
 void Editor::up(Pt p, Uint64 at) {
+  if (intro) {
+    mouse = p;
+    std::string pressed;
+    pressed.swap(intro->pressed);
+    if (page == Page::None && !pressed.empty()) {
+      setup_controls();
+      for (const auto& c : controls)
+        if (c.id == pressed && c.enabled && c.box.has(p)) {
+          action(pressed);
+          return;
+        }
+    }
+    return;
+  }
   if (playback && playback->scrubbing) {
     mouse = p;
     scrub(p.x);
@@ -1591,14 +1670,6 @@ void Editor::up(Pt p, Uint64 at) {
   }
   if (kind == Gesture::Move || kind == Gesture::WireShape || kind == Gesture::Bend) {
     if (kind == Gesture::Move) release_moving(moved);
-    if (kind == Gesture::Move && preview && !definition_edit && s.guide && s.puzzle.id == "1-1" &&
-        preview->edges.empty() && preview->nodes.size() == 2 &&
-        node_bounds(preview->nodes[0]).overlaps(node_bounds(preview->nodes[1]))) {
-      preview.reset();
-      reset_selection();
-      say("숫자는 그대로 두고, 옆의 작은 원을 끌어 보세요.");
-      return;
-    }
     if (preview)
       apply(*preview);
     else if (kind == Gesture::WireShape)
@@ -1663,6 +1734,10 @@ void Editor::key(SDL_Keycode k, SDL_Keymod mod) {
   }
   if (page != Page::None || editing)
     return;
+  if (intro) {
+    intro_key(k, mod);
+    return;
+  }
   const bool command = mod & (SDL_KMOD_GUI | SDL_KMOD_CTRL);
   if (k != SDLK_ESCAPE) {
     if (command && k != SDLK_Z && k != SDLK_A && k != SDLK_X && k != SDLK_C && k != SDLK_V &&
@@ -1775,18 +1850,22 @@ void Editor::key(SDL_Keycode k, SDL_Keymod mod) {
     fit();
 }
 void Editor::wheel(Pt p, float dx, float dy, SDL_Keymod mod) {
-  if (page != Page::None || editing || crop || export_busy)
+  if (intro || page != Page::None || editing || crop || export_busy || gesture == Gesture::Pan)
     return;
+  // Cocoa already applies the system scroll preference. SDL negates only horizontal
+  // deltas and expresses precise trackpad movement in tenths of a point.
+  const float pan_x = -dx * 10, pan_y = dy * 10;
   if (!on_board(p)) {
-    if (!playback && s.drawer && dock_box().has(p) && dx + dy != 0)
-      scroll_library(dx + dy < 0 ? 1 : -1);
+    const float travel = std::abs(pan_x) > std::abs(pan_y) ? pan_x : pan_y;
+    if (!playback && s.drawer && dock_box().has(p) && travel != 0)
+      scroll_library(travel < 0 ? 1 : -1);
     return;
   }
   if (mod & (SDL_KMOD_GUI | SDL_KMOD_CTRL))
     zoom(p, std::exp(dy * .07));
   else {
-    s.camera.x += dx * 18;
-    s.camera.y += dy * 18;
+    s.camera.x += pan_x;
+    s.camera.y += pan_y;
     if (moved && (gesture == Gesture::Move || gesture == Gesture::WireShape ||
                   gesture == Gesture::Bend || gesture == Gesture::Marquee))
       move(p);

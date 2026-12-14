@@ -1,6 +1,6 @@
 # The Thinking Circuit
 
-**[문서·소스]** 2026-12-14 · [07 Trace](type/07.svg)를 선택했다. [표지](cover.png)에는 워드마크를, [아이콘](../../../../app/art/icon.svg)에는 네 점을 쓴다. [데모](../../../development.md#튜토리얼-데모)는 작업대의 첫 신호부터 시작한다. macOS에서 librsvg를 설치하고 저장소 루트에서 `sh app/scripts/render_brand.sh`를 실행하면 표지와 아이콘 PNG를 다시 만들 수 있다.
+**[문서·소스]** 2026-12-14 · [07 Trace](type/07.svg)를 선택했다. [표지](cover.png)에는 워드마크를, [아이콘](../../../../app/art/icon.svg)에는 네 점을 쓴다. [데모](../../../development.md#튜토리얼-데모)에서는 로고의 네 점이 [입력에 따라 바뀌는 XOR 표](../../../local/tutorial-lobby-2026-12-14.md)로 펼쳐진다. macOS에서 librsvg를 설치하고 저장소 루트에서 `sh app/scripts/render_brand.sh`를 실행하면 표지와 아이콘 PNG를 다시 만들 수 있다.
 
 ## 초기 시안
 

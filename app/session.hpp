@@ -50,6 +50,8 @@ struct Session : Workspace {
   const Workspace* workspace(const std::string& id, int slot) const;
   const Workspace* completed(const std::string& id) const;
   bool tutorial_complete() const;
+  int unused_tutorial_slot() const;
+  int next_slot() const;
   int empty_slot(const std::string& id) const;
   void start(Puzzle p, double width, double height);
   bool open(std::string id, int slot, OpenMode mode, double width, double height,

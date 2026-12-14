@@ -9,17 +9,38 @@
 #include <memory>
 #include <set>
 namespace nnc {
+const char* verdict_label(const Verdict&);
 enum class Gesture { None, Place, Move, Constant, Pan, Bend, WireShape, Reconnect, Draft, Marquee };
 struct Draft {
   PortRef from;
   EdgeId replace = 0;
   std::vector<Bend> bends;
 };
+struct Intro {
+  enum View { Lobby, Mission, Example, Review };
+  View view;
+  Uint64 started;
+  int sample = 1;
+  std::string pressed;
+  bool revealing = false;
+  float spread = 0;
+};
 struct Editor {
+  std::optional<Intro> intro;
+  bool has_session = true;
+  Uint64 guide_started = 0;
+  void open_intro(Intro::View);
+  void enter_board();
+  void intro_controls();
+  void intro_action(std::string);
+  void intro_key(SDL_Keycode, SDL_Keymod);
+  void draw_intro(Draw&, Uint64);
+  void draw_backdrop(Draw&, Uint64);
   Session s;
   std::optional<Playback> playback;
   std::optional<ExecutionTrace> cascade;
   int sounded_layer = -1;
+  float layer_ms = 0;  // Hold the inspection tempo until the last signal arrives.
   Uint64 pick_at = 0, rejected_at = 0;
   float drag_tilt = 0, drag_speed = 0;
   Uint64 drag_at = 0;
@@ -47,6 +68,9 @@ struct Editor {
   Box detail_box(const Node&, float center_x, float width, float height) const;
   void draw_transport(Draw&, const Control&, bool over);
   void verdict_sound();
+  bool room_for_verdict() const;
+  void draw_celebration(Draw&, float elapsed, float finish, bool on_paper) const;
+  float draw_verdict(Draw&, float elapsed, bool on_paper) const;
   void layer_sound(const ExecutionTrace&, int);
   void scrub(float);
   void close_playback();
@@ -153,6 +177,7 @@ struct Editor {
   Uint64 saved_at = 0;
   std::uint32_t saved_definition = 0;
   Pt saved_origin{};
+  std::optional<PickupImage> displayed_sorter;  // Last visible copy, including a save still in flight.
   std::map<Kind, std::vector<Uint64>> stock_times;  // Most recently consumed tick first.
   std::map<Kind, int> tray_usage(const Graph&) const;
   size_t library_index = 0, library_first = 0;
@@ -199,8 +224,10 @@ struct Editor {
   bool showing_hint = false;
   void switch_workspace(std::string id, int slot, OpenMode mode = OpenMode::Resume);
   void tutorial_controls();
+  Box check_tag() const;
+  bool tutorial_check_at(Pt) const;
   int comparison_case() const;
-  void draw_tutorial(Draw&, const Trace&, Box keyboard_hint);
+  void draw_tutorial(Draw&, const Trace&, Box keyboard_hint, Uint64 now, float goal_inset);
   void save(bool prefs = false);
   void say(std::string, bool undo = false);
   void sound(const std::string&);
@@ -211,6 +238,7 @@ struct Editor {
   void zoom(Pt, double);
   void apply(Graph, bool clear_fold = true);
   void inspect();
+  void show_input_flow();
   void sync_case_focus();
   void sample(int);
   void undo(bool redo = false);

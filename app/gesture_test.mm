@@ -294,6 +294,32 @@ void release_and_snap() {
   check(!e.draft && e.graph().edge_into({b, Side::In, 0}),
         "A port-to-port drag without an intermediate motion was treated as a click");
 }
+void mac_pan() {
+  auto e = board();
+  Pt start{510, 250}, end{548, 225};
+  auto wheel = [&](float x, float y, SDL_MouseWheelDirection direction) {
+    SDL_Event ev{};
+    ev.type = SDL_EVENT_MOUSE_WHEEL;
+    ev.wheel.mouse_x = start.x;
+    ev.wheel.mouse_y = start.y;
+    ev.wheel.direction = direction;
+    ev.wheel.x = x;
+    ev.wheel.y = y;
+    dispatch_input(e, ev, SDL_KMOD_NONE);
+  };
+  const auto camera = e.s.camera;
+  pointer(e, SDL_EVENT_MOUSE_BUTTON_DOWN, start);
+  pointer(e, SDL_EVENT_MOUSE_MOTION, end);
+  wheel(1, 1, SDL_MOUSEWHEEL_FLIPPED);
+  check(e.s.camera.x == camera.x + 38 && e.s.camera.y == camera.y - 25, "Scroll inertia moved a held board");
+  pointer(e, SDL_EVENT_MOUSE_BUTTON_UP, end);
+  const auto dragged = e.s.camera;
+  e.s.camera = camera;
+  wheel(-3.8f, -2.5f, SDL_MOUSEWHEEL_FLIPPED);
+  check(e.s.camera.x == dragged.x && e.s.camera.y == dragged.y, "Natural trackpad pan disagrees with dragging");
+  wheel(3.8f, 2.5f, SDL_MOUSEWHEEL_NORMAL);
+  check(e.s.camera.x == camera.x && e.s.camera.y == camera.y, "Applied the system scroll preference twice");
+}
 void capture_handles() {
   auto e = board();
   Graph g = e.graph();
@@ -1544,6 +1570,7 @@ void concurrent_edits(const fs::path& out) {
 }
 void signal_motion(const fs::path& out) {
   auto e = board();
+  e.s.guide = false;  // Standard inspection and playback timing.
   auto g = e.graph();
   const auto relu = part(g, Kind::Relu, 620, 350);
   g = connect(g, {io_node(g, "a"), Side::Out, 0}, {relu, Side::In, 0}).graph;
@@ -1617,6 +1644,105 @@ void signal_motion(const fs::path& out) {
             changed_pixels(slow, settled, body) > 100 && changed_pixels(slow, fast, {20, -65, 190, 125}) > 5,
         "Playback speed stretched the spring or stopped affecting the travelling signal");
 }
+// Read the same patch of paper for all verdicts. A stale or disconnected
+// board must not throw the paper punches of a successful inspection.
+void verdict_marks(const fs::path& out) {
+  auto e = board();
+  e.s.start(puzzle_for("1-1"), e.w, e.h - 88);
+  auto draw = std::unique_ptr<Draw>(Draw::offscreen(e.w, e.h, 2));
+  const Pt margin{e.w / 2.f, 181};  // Stay below the changing guide text.
+  auto shot = [&](const char* name, int ms, Pt center) {
+    return frame_at(e, *draw, out / name, center, (e.last_check.value_or(SDL_GetTicks()) + ms) * 1000000);
+  };
+  auto ink = [](const Surface& s, bool green) {
+    int n = 0;
+    for (int y = 0; y < s->h; ++y)
+      for (int x = 0; x < s->w; ++x) {
+        const auto* p = static_cast<const Uint8*>(s->pixels) + y * s->pitch + x * 4;
+        if ((green ? p[1] - p[0] : p[0] - p[1]) > 55) ++n;
+      }
+    return n;
+  };
+  e.s.settings.reduced = false;
+  e.inspect();
+  const Box stamp{-132, -80, 264, 76}, spray{-216, -82, 76, 164};
+  auto waiting = shot("stamp-wait.png", 340, margin);
+  check(!ink(waiting, true) && !ink(waiting, false) && e.s.verdict->cases[0].waiting,
+        "A missing connection was announced as wrong or solved");
+  auto empty = e.graph();
+  auto from = PortRef{io_node(empty, "x"), Side::Out, 0}, to = PortRef{io_node(empty, "y"), Side::In, 0};
+  e.apply(connect(empty, from, to).graph);
+  auto unchecked = shot("stamp-clear.png", 0, margin);
+  check(changed_pixels(waiting, unchecked, stamp) > 5000, "No waiting stamp or editing kept it visible");
+  e.inspect();
+  auto instant = shot("stamp-pass.png", 0, margin);
+  check(e.s.passed() && ink(instant, true) > 450 && !ink(instant, false) && e.sounded_layer == 0,
+        "Pass stamp waited for the signal to reach the output");
+  e.s.guide = false;
+  auto shower = shot("stamp-spray.png", 340, margin);
+  check(e.sounded_layer == 0 && changed_pixels(shower, instant, spray) > 80,
+        "Pass has no paper shower or folding help changed the active clock");
+  const auto p = e.screen(anchor(*e.graph().find(to.node)));
+  const Pt output{p.x - 86, p.y - 65};
+  auto impact = shot("terminal-spray.png", 985, output);
+  auto still = shot("terminal-steady.png", 2400, output);
+  check(!e.cascade && e.sounded_layer == 1 &&
+            changed_pixels(impact, still, {-190, -80, 202, 96}) > 60,
+        "No burst from the actual terminal, or celebration never settled");
+  auto settled = shot("stamp-steady.png", 2500, margin);
+  e.s.guide = true;
+  e.action("guide-compare");
+  auto comparing = frame_at(e, *draw, out / "stamp-compare.png", margin, e.guide_started + 340000000);
+  check(e.cascade && !e.last_check && e.s.sample == 1 && e.s.passed() &&
+            !changed_pixels(settled, comparing, {-216, -82, 432, 164}),
+        "Changing the example ran a new inspection or replayed confetti");
+  e.s.guide = false;
+  e.s.settings.reduced = true;
+  e.inspect();
+  auto reduced = shot("stamp-reduced.png", 340, margin);
+  check(!e.cascade && !changed_pixels(settled, reduced, {-216, -82, 432, 164}),
+        "Reduced motion lost the verdict or replayed decoration");
+  e.s.camera.y += 136 - p.y;
+  auto high = shot("stamp-header.png", 0, {279, 90});
+  check(!e.room_for_verdict() && ink(high, true) > 600 && !ink(high, false),
+        "Header lost the score or covered the high cable");
+  e.s.camera.y -= 136 - p.y;
+  e.s.puzzle.max_edges = 0;
+  e.inspect();
+  auto limit = shot("stamp-limit.png", 0, margin);
+  check(e.s.verdict->passed == 3 && !e.s.passed() && ink(limit, false) > 450 && !ink(limit, true),
+        "All matching values concealed a budget violation");
+  e.s.start(puzzle_for("1-2"), e.w, e.h - 88);
+  e.s.settings.reduced = false;
+  auto g = e.graph();
+  e.apply(connect(g, {io_node(g, "b"), Side::Out, 0}, {io_node(g, "d"), Side::In, 0}).graph);
+  e.inspect();
+  // Synthetic bold merged the six verticals in 빼 into one black rectangle.
+  auto title = shot("subtract-title.png", 0, {218, 90});
+  int open_rows = 0;
+  for (int y = 39; y < 72; ++y) {
+    int strokes = 0;
+    for (int x = 50; x < 88; ++x)
+      if (channel(*title, x - 1, y) > 144 && channel(*title, x, y) <= 144) ++strokes;
+    if (strokes >= 4) ++open_rows;
+  }
+  check(open_rows >= 6, "The title's Korean strokes filled in");
+  auto miss = shot("stamp-miss.png", 460, margin);  // The colored pen mark has settled.
+  check(std::string(verdict_label(*e.s.verdict)) == "검사 실패", "A complete miss was labeled partial");
+  check(e.s.verdict->first_counterexample && ink(miss, false) > 450 && !ink(miss, true) &&
+            !changed_pixels(miss, unchecked, spray), "Wrong case missing its red stamp or throwing confetti");
+  auto pin = e.screen(port(*e.graph().find(io_node(g, "d")), Side::In));
+  pointer(e, SDL_EVENT_MOUSE_BUTTON_DOWN, pin);
+  pointer(e, SDL_EVENT_MOUSE_MOTION, {pin.x - 46, pin.y + 22});
+  auto lifted = shot("stamp-lift.png", 470, margin);
+  check(!ink(lifted, false) && !e.cascade, "Old result followed a wire being corrected");
+  e.key(SDLK_ESCAPE, SDL_KMOD_NONE);
+  auto restored = shot("stamp-cancel.png", 520, margin);
+  check(!changed_pixels(miss, restored, stamp), "Cancelled edit did not restore the settled receipt");
+  e.action("trace");
+  auto playback = shot("stamp-playback.png", 0, margin);
+  check(e.playback && !ink(playback, false) && !ink(playback, true), "Replay leaked the verdict into the board");
+}
 void verdict_feedback(const fs::path& out) {
   auto e = board();
   e.s.start(sort2(), e.w, e.h - 88);
@@ -1652,9 +1778,20 @@ void verdict_feedback(const fs::path& out) {
   auto signal = e.graph();
   e.s.history = History(connect(signal, {io_node(signal, "x"), Side::Out, 0},
                                {io_node(signal, "y"), Side::In, 0}).graph);
+  Pt bottom{e.w - 218.f, e.h - 90.f};
+  const auto tag = e.check_tag();
+  check(e.tutorial_check_at(tag.center()), "Missing check prompt");
+  auto ready = frame(e, *draw, out / "check-ready.png", bottom);
+  e.move(control("check").center());
+  e.hover = "check";
+  e.hover_start = SDL_GetTicks() - 510;
+  auto hint = frame(e, *draw, out / "check-hover.png", bottom);
+  check(changed_pixels(ready, hint, {-218, -90, 436, 86}) > 200 &&
+            !changed_pixels(ready, hint, {tag.x - bottom.x, tag.y - bottom.y, tag.w, tag.h}),
+        "Check tooltip covered the tutorial action");
+  e.move({0, 0});
   e.inspect();
   auto button = control("next-puzzle");
-  Pt bottom{e.w - 218.f, e.h - 90.f};
   Box area{button.x - bottom.x, button.y - bottom.y, button.w, button.h};
   auto plain = frame(e, *draw, out / "pass-plain.png", bottom);
   for (auto id : {"check", "case-0"}) {
@@ -1996,10 +2133,12 @@ int main(int argc, char** argv) {
       woven_cables(out);
       moving_cable(out, argc == 3);
       saved_chip_engraving(out);
+      mac_pan();
       capture_handles();
       terminal_alignment(out);
       concurrent_edits(out);
       signal_motion(out);
+      verdict_marks(out);
       verdict_feedback(out);
       junction(out);
       placement(out);
