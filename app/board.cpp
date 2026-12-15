@@ -114,29 +114,19 @@ void node_io(Draw& d, const Node& n, const Trace& tr, const Puzzle& puzzle, cons
   bool bad = values && !input && cs.target.contains(n.name) && known &&
              !puzzle.matches(val, cs.target.at(n.name));
   const bool marked = verdict && !input && known;
-  // The result is known on the first frame. Ink fills the output only on the final beat.
+  // Keep the printed brackets. Only the arriving signal changes their ink.
   const bool lit = solved && !input && finish >= 0;
   const float sx = input ? 1 : hit.width, sy = input ? 1 : hit.height;
-  Color color = bad ? kRed : marked ? accent : kInk;
-  const float shake = bad && finish >= 0 && finish < 370
-                          ? 5 * std::sin(finish * .045f) * (1 - smooth(finish / 370))
-                          : 0;
+  const Color color = bad ? kRed : (lit || (marked && !solved)) ? accent : kInk;
+  const float nudge = bad ? 3.f * bounce(finish / 320) : 0;
   if (input) {
-    d.disc(p.x, p.y, 24.85 + 4 * impact, solved ? accent : kInk);
+    d.disc(p.x, p.y, 24.85 + (solved ? 1.5 : 4) * impact, kInk);
     d.disc(p.x, p.y, 23.15, kPaper);
-    d.ring(p.x, p.y, 20.5, .6, solved ? accent : kMute);
-  } else if (lit) {
-    d.round_rect(p.x - 29 * sx, p.y - 22 * sy, 58 * sx, 44 * sy, 3, accent);
-    draw_result_brackets(d, p, {25 * sx, 18 * sy}, 1, {.98f, .99f, .97f, .75f});
+    d.ring(p.x, p.y, 20.5, .6, kMute);
   } else {
-    const float x = p.x + shake;
-    if (bad && finish >= 0 && finish < 465) {
-      const float t = 1 - std::pow(1 - finish / 465, 3.f);
-      // The failed signal stops at this output. Leave its input socket stationary.
-      const Color echo{kRed.r, kRed.g, kRed.b, 1 - smooth(finish / 465)};
-      draw_result_brackets(d, p, {30 + 13 * t, 22 + 6 * t}, 2.4f, echo);
-    }
-    draw_result_brackets(d, {x, p.y}, {28 * sx, 22 * sy}, 1.6f + std::max(0.f, impact) * 3, color);
+    const float x = p.x + nudge;
+    const float weight = lit ? 2.1f + 1.2f * hit.recoil : 1.6f + std::max(0.f, impact) * (bad ? 1.2f : 3.f);
+    draw_result_brackets(d, {x, p.y}, {28 * sx, 22 * sy}, weight, color);
   }
   auto caption = [&](const std::string& text, float offset, Font font, Color ink = kMute) {
     float width = d.text_width(text, font);
@@ -150,12 +140,11 @@ void node_io(Draw& d, const Node& n, const Trace& tr, const Puzzle& puzzle, cons
     const std::string text = known ? number(val) : future ? "…" : "—";
     const float width = d.text_width(text, Font::Value);
     const float scale = std::min(1.f, (input ? 34.f : 48.f) / std::max(width, 1.f));
-    if (!input && !lit) {
+    if (!input) {
       float half = std::min(24.f, width * scale / 2 + 2);
-      d.rect(p.x + shake - half, p.y - 14, 2 * half, 28, kBoard);
+      d.rect(p.x - half, p.y - 14, 2 * half, 28, kBoard);
     }
-    d.centered(text, {p.x + shake, p.y}, Font::Value, lit ? kPaper : color,
-               scale * (input ? 1 : hit.number));
+    d.centered(text, p, Font::Value, color, scale);
   }
   if (values && !input && cs.target.contains(n.name) && (!known || bad)) {
     caption("목표 " + number(cs.target.at(n.name)), 36, Font::Mono, marked ? kInk : kMute);
@@ -163,7 +152,7 @@ void node_io(Draw& d, const Node& n, const Trace& tr, const Puzzle& puzzle, cons
   auto side = input ? Side::Out : Side::In;
   auto pin = port(n, side);
   const float contact = lit ? 1 - smooth(finish / kPassLiftMs) : 0;
-  d.stroke({{p.x + (input ? 24 : -28 * sx) + shake, p.y}, pin}, 2 + 3 * contact, solved ? accent : kInk);
+  d.stroke({{p.x + (input ? 24 : -28 * sx) + nudge, p.y}, pin}, 2 + 3 * contact, lit ? accent : kInk);
   draw_pin(d, pin, side);
   if (contact > 0)
     d.rect(pin.x - 3, pin.y - 3, 6, 6, {accent.r, accent.g, accent.b, contact});
@@ -171,7 +160,7 @@ void node_io(Draw& d, const Node& n, const Trace& tr, const Puzzle& puzzle, cons
     d.ring(pin.x, pin.y, 9, 1.5, kMute);
     caption("연결 대기", 53, Font::Small);
   }
-  if (marked && !solved) draw_result_mark(d, {p.x + 26 + shake, p.y - 21}, !bad);
+  if (marked && !solved) draw_result_mark(d, {p.x + 26 + nudge, p.y - 21}, !bad);
 }
 Box result_tip(const Editor& e, Pt hint, float width, float height) {
   // Prefer the space just above the case row. Try the other side of a result button
@@ -370,10 +359,8 @@ void Editor::setup_controls(Uint64 now_ns) {
                           : check_caption(s, current_verdict, passed));
   if (!definition_edit && passed && s.puzzle.in_tutorial() &&
       (s.puzzle.id != "2-2" || saved_sorter(true))) {
-    Box step{w - 173.f, h - 122.f, 145, 34};
     const auto& next = s.puzzle.next;
-    std::string title = next.empty() ? "문제 목록" : puzzle_for(next).title;
-    add(step, "next-puzzle", title + " →");
+    add(check_tag(), "next-puzzle", next.empty() ? "문제 목록" : puzzle_for(next).title);
   }
   if (!armed && !paste && can_restore && !notice.empty() && now_ms < notice_end)
     add(restore_button(*this), "restore", "되돌리기 · ⌘Z");
@@ -481,7 +468,7 @@ void Editor::render(Draw& d, Uint64 now_ns) {
   }
   if (grading && solved && celebration >= 0) {
     d.transform(0, 0, 1);
-    draw_celebration(d, *cascade, celebration);
+    draw_celebration(d, celebration);
     d.transform(cam.x, cam.y + 88, cam.z);
   }
   std::map<std::pair<NodeId, int>, int> fan;
@@ -561,28 +548,29 @@ void Editor::render(Draw& d, Uint64 now_ns) {
       if (echo) phase = 1 - age(connected->second) / 205;
       // Let the dot meet the rim, still opaque. Ease the last few frames of
       // a long, fast lead without changing the arrival time of its layer.
-      const auto* end = grading && solved && !echo && phase >= 0 && phase < 1 ? g.find(e.to.node) : nullptr;
+      const bool passing = grading && solved && known && !echo;
+      const auto* end = passing && phase >= 0 && phase < 1 ? g.find(e.to.node) : nullptr;
       const bool arriving = end && end->kind == Kind::Output && !r.segments.empty();
       if (arriving) {
         const float t = std::max(0.f, 1 - (1 - phase) * period / std::min(period, float(kPassLiftMs)));
         phase += (1 - phase) * t * t;
         phase *= 1 - std::min(.5f, pin_radius(*end) / r.segments.back().end_distance);
       }
-      const float fill = solved && known ? (grading ? std::clamp(phase, 0.f, 1.f) : 1.f) : 0;
-      if (fill == 1)
-        d.cable(r.points, width + 2 * pass_impact.recoil, accent, style);
-      else {
-        d.cable(r.points, width, ink, style);
-        if (fill > 0 && !r.segments.empty()) {
-          // Both spans start at the socket. Moving the origin also moves the weave.
-          std::vector<Pt> wet;
-          for (const auto& segment : r.segments) {
-            wet.push_back(segment.a);
-            if (segment.end_distance >= fill * r.segments.back().end_distance) break;
-          }
-          wet.push_back(r.at(fill));
-          d.cable(wet, width, accent, style);
+      // The ink follows each packet, then fades back into the original weave.
+      if (passing && phase >= 1) {
+        const float t = smooth((phase - 1) * period / 320);
+        ink = {std::lerp(accent.r, ink.r, t), std::lerp(accent.g, ink.g, t), std::lerp(accent.b, ink.b, t)};
+      }
+      d.cable(r.points, width, ink, style);
+      if (passing && phase > 0 && phase < 1 && !r.segments.empty()) {
+        // Both spans start at the socket. Moving the origin also moves the weave.
+        std::vector<Pt> wet;
+        for (const auto& segment : r.segments) {
+          wet.push_back(segment.a);
+          if (segment.end_distance >= phase * r.segments.back().end_distance) break;
         }
+        wet.push_back(r.at(phase));
+        d.cable(wet, width, accent, style);
       }
       if (phase >= 0 && phase <= 1) {
         // An attachment ripples out of the receiving socket. Computation travels the other way.
@@ -631,7 +619,7 @@ void Editor::render(Draw& d, Uint64 now_ns) {
     for (auto [f, n] : fan)
       if (n > 1) {
         auto p = port(*g.find(f.first), Side::Out, f.second);
-        d.disc(p.x + kSocketLead, p.y, 3, solved && tr.ports.contains(f) ? accent : kInk);
+        d.disc(p.x + kSocketLead, p.y, 3, kInk);
       }
     // Route the preview underneath the same artwork as a connected wire.
     bool blocked = false;
@@ -671,11 +659,11 @@ void Editor::render(Draw& d, Uint64 now_ns) {
       const bool marked = n.kind == Kind::Output ? inspecting : current;
       // A spring crosses zero more than once. The socket should emit just one fading ring.
       const float wave = phase >= 0 ? smooth(phase * 1.4f) : 1;
-      const bool closing = grading && solved && n.kind == Kind::Output;
+      const bool closing = grading && n.kind == Kind::Output;
       if (marked || (cascade && wave < 1 && !closing)) {
         const float radius = marked ? 12 + 7 * bounce(phase) : 11 + 8 * wave;
         Color ink = kInk;
-        if (!marked) ink.a = 1 - wave;
+        if (!marked) ink.a = (solved ? .55f : 1.f) * (1 - wave);
         for (int i = 0; i < std::max(1, output_count(n)); ++i) {
           auto pt = port(n, n.kind == Kind::Output ? Side::In : Side::Out, i);
           bool known = n.kind == Kind::Output ? tr.node.contains(n.id) : tr.ports.contains({n.id, i});
@@ -930,19 +918,18 @@ void Editor::render(Draw& d, Uint64 now_ns) {
       icon(d, {131, p.y}, "chevron.down", 13, kMute);
     } else if (id.starts_with("guide-")) {
       if (highlighted && id != "guide-close") tooltip.clear();
-      bool active = (id == "guide-hint" && showing_hint) ||
-                    (id == "guide-example" && s.puzzle.id == "3-1" && passed);
+      bool active = id == "guide-hint" && showing_hint;
       if (id == "guide-close") {
         if (highlighted) d.round_rect(r.x, r.y, r.w, r.h, 8, light);
         icon(d, p, "chevron.up", 16, kMute);
       } else {
-        Color text = active ? kPaper : kInk;
+        Color text = !c.enabled ? kMute : active ? kPaper : kInk;
         auto symbol = id == "guide-example" ? "book"
                       : id == "guide-compare" ? "arrow.left.arrow.right"
                       : id == "guide-open"  ? "chevron.down"
                       : active              ? "lightbulb.fill"
                                             : "lightbulb";
-        d.round_rect(r.x, r.y, r.w, r.h, 9, active ? accent : highlighted ? hair : light);
+        d.round_rect(r.x, r.y, r.w, r.h, 9, active ? accent : highlighted && c.enabled ? hair : light);
         const float dx = d.text_width(c.label, Font::Body) / 2 + 4;
         icon(d, {p.x - dx, p.y}, symbol, 17, text);
         d.centered(c.label, {p.x + 12, p.y}, Font::Body, text);
@@ -986,7 +973,10 @@ void Editor::render(Draw& d, Uint64 now_ns) {
       Color color = tested ? (pass ? kInk : s.verdict->cases[i].waiting ? kMute : kRed) : kMute;
       if (passed) color = accent;
       if (tested && !current_verdict) color = hair;
-      float r = (over ? 5.f : 4.f) + 7 * bounce((celebration - i * 40) / 180);
+      const float delay = passed ? std::lerp(float(kPassLiftMs), float(kPassResolveMs),
+                                             float(i) / std::max(1, int(s.puzzle.cases.size()) - 1))
+                                 : i * 40.f;
+      float r = (over ? 5.f : 4.f) + 3 * bounce((celebration - delay) / 220);
       if (pass) {
         // A square with its diagonal vertical. The fill scales with the hover and check animation.
         float half = (r + .6f) / 2;
@@ -1008,7 +998,8 @@ void Editor::render(Draw& d, Uint64 now_ns) {
       // Keep the complete result in the accessibility label. A stationary pointer
       // should not put a second tally beside the save or next-puzzle action.
       if (highlighted && !definition_edit && s.folded.empty()) {
-        if (grading || (passed && tutorial_check_at(check_tag().center())))
+        const bool resting = passed && last_check && hover == "check" && hover_start <= *last_check;
+        if (grading || resting || (passed && tutorial_check_at(check_tag().center())))
           tooltip.clear();
         else if (current_verdict)
           tooltip = check_action(s, current_verdict, passed);
@@ -1017,18 +1008,7 @@ void Editor::render(Draw& d, Uint64 now_ns) {
       }
       if (passed) d.ring(p.x, p.y, 31, 1.5, accent);
       const float press = grading ? 3 * bounce(elapsed / 170) : 0;
-      d.disc(p.x, p.y, 26 + press + 3 * bounce((celebration - 210) / 200), kInk);
-      if (passed && celebration > 0 && celebration < 400) {
-        float t = celebration / 400;
-        d.ring(p.x, p.y, 32 + 13 * t, 2 * (1 - t), kInk);
-        for (int j = 0; j < 12; ++j) {
-          float angle = j * float(M_PI) / 6.f;
-          float inner = 30 + 14 * t, outer = inner + (j % 2 ? 6 : 10) * std::sin(t * float(M_PI));
-          d.stroke({{p.x + inner * cosf(angle), p.y + inner * sinf(angle)},
-                    {p.x + outer * cosf(angle), p.y + outer * sinf(angle)}},
-                   2 * (1 - t), kInk);
-        }
-      }
+      d.disc(p.x, p.y, 26 + press, kInk);
       icon(d, p,
            definition_edit                      ? "square.and.arrow.down"
            : !s.folded.empty()                  ? "arrow.up.left.and.arrow.down.right"
@@ -1039,18 +1019,15 @@ void Editor::render(Draw& d, Uint64 now_ns) {
       d.disc(p.x, p.y, 8, highlighted ? kRed : hair);
       d.disc(p.x, p.y, 7, highlighted ? Color{.94, .42, .38} : light);
       icon(d, p, "xmark", 9, highlighted ? kInk : kMute);
-    } else if (id == "next-puzzle" || id == "open-2-2" || id == "exit-definition" || id == "save-circuit" ||
+    } else if (id == "next-puzzle") {
+      if (highlighted) tooltip.clear();
+      draw_check_tag(d, c.label, true);
+    } else if (id == "open-2-2" || id == "exit-definition" || id == "save-circuit" ||
                id == "apply-revision" || id == "capture-save" || id == "capture-close") {
-      // 라벨 있는 버튼 (×로 보이지 않게)
-      bool primary = id == "capture-save" || id == "next-puzzle";
-      if (highlighted && id == "next-puzzle") tooltip.clear();
+      bool primary = id == "capture-save";
       d.round_rect(r.x, r.y, r.w, r.h, primary ? 6 : 9, primary ? kInk : hair);
       if (!primary) d.round_rect(r.x + 1, r.y + 1, r.w - 2, r.h - 2, 8, highlighted ? light : kPaper);
-      if (key_hint && focus == id && id == "next-puzzle") {
-        d.centered(c.label, {p.x - 9, p.y}, Font::Small, kPaper);
-        icon(d, {r.x + r.w - 15, p.y}, "return", 13, kPaper);
-      } else
-        d.centered(c.label, p, Font::Small, primary ? kPaper : kInk);
+      d.centered(c.label, p, Font::Small, primary ? kPaper : kInk);
     } else if (id != "restore" && id != "search") {
       if (over && c.enabled) d.round_rect(r.x, r.y, r.w, r.h, 5, light);
       std::string sym = id == "capture"           ? "camera"

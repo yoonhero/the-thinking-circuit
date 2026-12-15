@@ -122,7 +122,7 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   require(e.s.puzzle.id == "1-1" && e.s.guide && !e.s.tutorial_complete(), "first launch");
   e.s.settings.reduced = !keyboard;
   std::unique_ptr<Draw> draw(Draw::offscreen(e.w, e.h, 2));
-  auto pointer = [&](SDL_EventType type, Pt pos) {
+  auto pointer = [&](SDL_EventType type, Pt pos, int clicks = 1) {
     SDL_Event ev{};
     ev.type = type;
     ev.common.timestamp = SDL_GetTicksNS();
@@ -131,6 +131,7 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
       ev.motion.y = pos.y;
     } else {
       ev.button.button = SDL_BUTTON_LEFT;
+      ev.button.clicks = clicks;
       ev.button.x = pos.x;
       ev.button.y = pos.y;
     }
@@ -141,9 +142,9 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     pointer(SDL_EVENT_MOUSE_MOTION, to);
     pointer(SDL_EVENT_MOUSE_BUTTON_UP, to);
   };
-  auto click = [&](Pt p) {
-    pointer(SDL_EVENT_MOUSE_BUTTON_DOWN, p);
-    pointer(SDL_EVENT_MOUSE_BUTTON_UP, p);
+  auto click = [&](Pt p, int clicks = 1) {
+    pointer(SDL_EVENT_MOUSE_BUTTON_DOWN, p, clicks);
+    pointer(SDL_EVENT_MOUSE_BUTTON_UP, p, clicks);
   };
   auto key = [&](SDL_Keycode k, SDL_Keymod mods = SDL_KMOD_NONE) {
     SDL_Event ev{};
@@ -210,10 +211,20 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
       throw std::runtime_error("wire " + std::to_string(a) + " to " + std::to_string(b) + " " + e.notice);
   };
   auto check = [&](int passed) {
+    e.setup_controls();
+    const auto before = e.controls;
     if (keyboard) key(SDLK_SPACE);
     else
       press("check");
     require(e.s.current() && e.s.verdict->passed == passed && e.s.verdict->limit_errors.empty(), "bad check");
+    if (!e.s.passed()) return;
+    e.setup_controls();
+    for (const auto& button : before) {
+      if (!button.id.starts_with("guide-") && button.id != "check" && !button.id.starts_with("case-")) continue;
+      require(std::any_of(e.controls.begin(), e.controls.end(), [&](const Control& c) {
+                return c.id == button.id && c.box == button.box;
+              }), "Completing a circuit moved a control");
+    }
   };
   auto io = [&](std::string name) { return io_node(e.graph(), name); };
   auto gate = [&](Kind k) {
@@ -313,6 +324,8 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     require(e.tutorial_check_at(tag), "visible check tag is inert");
     click(tag);
     require(e.s.passed() && !e.tutorial_check_at(tag), "check label survived the verdict");
+    click(tag, 2);
+    require(e.s.puzzle.id == "1-1" && e.s.passed(), "Double-clicking inspection skipped the next exercise");
   }
   key(SDLK_SPACE);
   require(e.page == Page::None && e.s.puzzle.id == "1-1" && e.s.passed(), "second Space opened a dialog");
@@ -461,6 +474,16 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   require(!has("next-puzzle") && (!keyboard || e.focus == "check"), "save before proceeding");
   auto inspection = ctrl("check");
   auto trace = ctrl("trace");
+  if (!keyboard) {
+    click(inspection, 2);
+    click(e.check_tag().center(), 2);
+    require(!e.composer && e.page == Page::None, "Double-clicking inspection opened the save sheet");
+    const int sample = e.s.sample;
+    press("guide-compare");
+    require(e.s.passed() && e.s.sample != sample && e.tutorial_check_at(e.check_tag().center()),
+            "Comparing inputs after passing lost the save action");
+    press("guide-compare");
+  }
   press("check");
   require(e.composer && e.composer->all, "whole save");
   require(e.composer->name == "정렬기 1", "unrecognizable default sorter");

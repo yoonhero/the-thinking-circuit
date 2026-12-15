@@ -5,7 +5,7 @@
 #include <vector>
 namespace nnc {
 // Offsets from the output contact, shared by the chord and the ink reactions.
-inline constexpr int kPassLiftMs = 66, kPassNearMs = 133, kPassFarMs = 208, kPassResolveMs = 300;
+inline constexpr int kPassLiftMs = 66, kPassResolveMs = 300;
 class CueMix {
   std::array<float, 48000> samples{};
   size_t head = 0;

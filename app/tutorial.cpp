@@ -259,6 +259,24 @@ std::string prompt(const Cue& cue, const Editor& e, const Trace& tr, Draw& d, st
 }  // namespace
 
 Box Editor::check_tag() const { return {w - 133.f, h - 134.f, 116, 32}; }
+void Editor::draw_check_tag(Draw& d, const std::string& label, bool next) const {
+  const auto box = check_tag();
+  const auto p = box.center();
+  const bool keys = keyboard_focus && !mouse_after_focus;
+  const bool hot = !keys && box.has(mouse);
+  const Color paper = hot ? Color{.82f, .9f, .86f} : Color{.89f, .935f, .91f};
+  d.round_rect(box.x, box.y, box.w, box.h, 8, paper);
+  if (next) {
+    const float half = d.text_width(label, Font::Body) / 2;
+    d.centered(label, {p.x - 10, p.y}, Font::Body, accent);
+    d.image(keys && focus == "next-puzzle" ? "sf:return" : "sf:arrow.right",
+            p.x + half - 2, p.y - 7, 14, 14, accent);
+  } else {
+    d.centered(label, p, Font::Body, accent);
+    const float bottom = box.y + box.h;
+    d.stroke({{w - 58.f, bottom - 2}, {w - 54.f, bottom + 3}, {w - 50.f, bottom - 2}}, 4, paper);
+  }
+}
 bool Editor::tutorial_check_at(Pt p) const {
   if (!check_tag().has(p) || !s.guide || !s.puzzle.in_tutorial() || definition_edit || s.drawer ||
       playback || crop || draft || armed || paste || preview || gesture != Gesture::None)
@@ -272,11 +290,10 @@ int Editor::comparison_case() const {
   if (id == "1-1") {
     if (g.edges.empty()) return -1;
   } else if (id == "2-2") {
-    if (s.passed() || !increase(g)) return -1;
+    if (!increase(g)) return -1;
   } else if (id == "1-2" || id == "3-1") {
     auto* n = find_kind(g, id == "1-2" ? Kind::Sub : Kind::Circuit);
     if (!source(g, n, 0) || !source(g, n, 1)) return -1;
-    if (id == "3-1" && s.passed() && showing_hint) return -1;
   } else if (id != "2-1")
     return -1;
   const int a = id == "3-1" ? 1 : 0, b = id == "3-1" ? 3 : 1;
@@ -295,15 +312,14 @@ void Editor::tutorial_controls() {
   const auto actions = controls.size();
   controls.push_back({{x - 36, 25, 36, 38}, "guide-close", "안내 접기"});
   x -= 42;
-  if (!s.passed() || id == "3-1") {
-    const float width = s.passed() ? 106 : 78;
-    controls.push_back({{x - width, 25, width, 38},
-                        "guide-hint",
-                        showing_hint ? "닫기"
-                        : s.passed() ? "선형식"
-                                     : "힌트"});
-    x -= width + 8;
-  }
+  // Solving the puzzle shouldn't move the example or comparison under the pointer.
+  const bool xor_puzzle = id == "3-1";
+  const bool passed = s.passed();
+  const float hint_width = xor_puzzle ? 96 : 78;
+  controls.push_back({{x - hint_width, 25, hint_width, 38}, "guide-hint",
+                      showing_hint ? "닫기" : passed && xor_puzzle ? "선형식" : "힌트",
+                      !passed || xor_puzzle});
+  x -= hint_width + 8;
   if (int i = comparison_case(); i >= 0) {
     const auto& input = s.puzzle.cases[i].inputs;
     const auto& pins = s.puzzle.input_names;
@@ -313,9 +329,9 @@ void Editor::tutorial_controls() {
     controls.push_back({{x - width, 25, width, 38}, "guide-compare", text + " 보기"});
     x -= width + 8;
   }
-  if (s.puzzle.in_tutorial() && (id != "3-1" || s.passed() || saved_sorter())) {
-    const bool review = id == "3-1" && s.passed();
-    const float width = review ? 100 : 80;
+  if (s.puzzle.in_tutorial() && (!xor_puzzle || passed || saved_sorter())) {
+    const bool review = xor_puzzle && passed;
+    const float width = xor_puzzle ? 96 : 80;
     controls.push_back({{x - width, 25, width, 38}, "guide-example", review ? "내 XOR" : "예시"});
   }
   std::reverse(controls.begin() + actions, controls.end());
@@ -338,17 +354,17 @@ void Editor::draw_tutorial(Draw& d, const Trace& tr, Box keyboard_hint, Uint64 n
     d.centered(text, {left + (offset + width / 2) * scale, y}, font, ink, scale);
   };
   const bool finished = id == "3-1" && s.passed() && s.tutorial_complete();
-  const auto heading = finished ? "튜토리얼 완료" : goal(id);
   if (!s.guide) {
-    line(heading, 44, kInk, Font::Goal);
+    line(finished ? "튜토리얼 완료" : goal(id), 44, kInk, Font::Goal);
     return;
   }
   const bool proof = showing_hint && id == "3-1" && s.passed();
   std::string calculation;
   auto cue = next_action(*this, tr);
   auto help = prompt(cue, *this, tr, d, calculation);
-  line(proof ? "f(x,y) = ax + by + c 이면 f(0,0) + f(1,1) = f(0,1) + f(1,0)" : heading,
-       help.empty() ? 44 : 28, kInk, Font::Goal);
+  if (finished && help.empty()) help = "튜토리얼 완료";
+  line(proof ? "f(x,y) = ax + by + c 이면 f(0,0) + f(1,1) = f(0,1) + f(1,0)" : goal(id),
+       28, kInk, Font::Goal);
   if (!help.empty()) line(help, 60, accent, Font::Goal, calculation);
   if (paste || s.drawer || !s.folded.empty() || page != Page::None) return;
   const bool quiet = !armed && !draft && gesture == Gesture::None && !preview;
@@ -360,13 +376,9 @@ void Editor::draw_tutorial(Draw& d, const Trace& tr, Box keyboard_hint, Uint64 n
         if (c.id != cue.control || !c.enabled) continue;
         auto p = c.box.center();
         if (c.id == "check") {
-          d.ring(p.x, p.y, 34 + 3 * wave, 2, accent);
           const bool store = s.passed() && id == "2-2";
-          auto label = store ? "회로 저장" : "검사  ·  Space";
-          const auto tag = check_tag();
-          d.round_rect(tag.x, tag.y, tag.w, tag.h, 7, accent);
-          d.centered(label, tag.center(), Font::Body, kBoard);
-          d.stroke({{p.x - 4, p.y - 49}, {p.x, p.y - 44}, {p.x + 4, p.y - 49}}, 4, accent);
+          if (!store) d.ring(p.x, p.y, 32 + 2 * wave, 1.5f, accent);
+          draw_check_tag(d, store ? "회로 저장" : "검사  ·  Space", false);
         } else if (c.id == "guide-compare") {
           d.frame(c.box.x - 3, c.box.y - 3, c.box.w + 6, c.box.h + 6, 1.7f, accent, 11);
         } else if (!keyboard_focus && !tray_box().has(mouse)) {
@@ -395,7 +407,7 @@ void Editor::draw_tutorial(Draw& d, const Trace& tr, Box keyboard_hint, Uint64 n
       }
     }
   }
-  if ((s.passed() && id != "2-1" && id != "3-1") || armed || (draft && draft->replace)) return;
+  if (armed || (draft && draft->replace)) return;
   auto mark = [&](const Node& n, Side side, int index = 0) {
     auto at = screen(port(n, side, index));
     if (at.y < 109 || at.y > h - 18 || dock_box().has(at)) return;
@@ -465,7 +477,7 @@ void Editor::draw_tutorial(Draw& d, const Trace& tr, Box keyboard_hint, Uint64 n
       }
       label({screen(anchor(n)).x, b.y - 22}, value, Font::Mono);
     } else if (id == "2-1") {
-      if (n.kind == Kind::Relu && !s.passed()) label({b.center().x, b.y - 20}, "ReLU", Font::Mono);
+      if (n.kind == Kind::Relu) label({b.center().x, b.y - 20}, "ReLU", Font::Mono);
       if ((n.kind == Kind::Sub || n.kind == Kind::Relu) && tr.node.contains(n.id)) {
         auto p = screen(port(n, Side::Out));
         label({p.x, p.y - 36}, number(tr.node.at(n.id)), Font::Constant, n.id);

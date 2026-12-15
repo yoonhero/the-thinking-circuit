@@ -69,7 +69,7 @@ struct Editor {
   Box detail_box(const Node&, float center_x, float width, float height) const;
   void draw_transport(Draw&, const Control&, bool over);
   void verdict_sound();
-  void draw_celebration(Draw&, const ExecutionTrace&, float finish) const;
+  void draw_celebration(Draw&, float finish) const;
   void draw_case_total(Draw&, Pt center) const;
   void layer_sound(const ExecutionTrace&, int);
   void scrub(float);
@@ -225,6 +225,7 @@ struct Editor {
   void switch_workspace(std::string id, int slot, OpenMode mode = OpenMode::Resume);
   void tutorial_controls();
   Box check_tag() const;
+  void draw_check_tag(Draw&, const std::string&, bool next) const;
   bool tutorial_check_at(Pt) const;
   int comparison_case() const;
   void draw_tutorial(Draw&, const Trace&, Box keyboard_hint, Uint64 now);

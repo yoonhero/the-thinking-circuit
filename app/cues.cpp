@@ -35,16 +35,16 @@ std::vector<float> synthesize(const std::string& name, int volume) {
     }
   };
   if (name == "pass") {
-    // A short mechanical attack, a low body, then the pitched release.
-    note(0, 46, 1140, -480, 1.45, .67);
-    note(0, 118, 193, -137, .34, 1.24);
-    note(7, 161, 108, -27, .13, .66);
-    note(kPassLiftMs, 436, 262, 0, 0, .5);
-    note(kPassLiftMs, 290, 523, 0, .06, .94);
-    note(kPassNearMs, 347, 659, 0, 0, .73);
-    note(kPassFarMs, 376, 784, 0, 0, .7);
-    note(kPassResolveMs, 620, 523, 0, 0, .52);
-    note(kPassResolveMs, 514, 1046, 0, 0, .57);
+    // A light tap on contact, then let the low notes carry the chord.
+    note(0, 52, 830, -290, .66, .38);
+    note(0, 120, 193, -112, .17, .84);
+    note(7, 154, 114, -23, .06, .38);
+    note(kPassLiftMs, 436, 262, 0, 0, .49);
+    note(kPassLiftMs, 310, 523, 0, .025, .63);
+    note(133, 360, 659, 0, 0, .53);
+    note(208, 392, 784, 0, 0, .47);
+    note(kPassResolveMs, 620, 523, 0, 0, .48);
+    note(kPassResolveMs, 514, 1046, 0, 0, .30);
   } else if (name == "save") {
     note(0, 115, 155, -43, 1, .8);
     note(36, 105, 386, -20, .3, .45);

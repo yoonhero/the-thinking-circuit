@@ -1293,7 +1293,10 @@ void Editor::down(Pt p, int clicks, SDL_Keymod mod) {
     end_search();
   }
   setup_controls();
+  // The second press of one double-click still belongs to the inspection.
+  const bool repeat_check = clicks > 1 && last_check && !definition_edit && s.passed();
   if (tutorial_check_at(p)) {
+    if (repeat_check) return;
     focus = "check";
     action("check");
     return;
@@ -1314,10 +1317,16 @@ void Editor::down(Pt p, int clicks, SDL_Keymod mod) {
   }
   for (auto it = controls.rbegin(); it != controls.rend(); ++it)
     if (it->box.has(p)) {
+      if (repeat_check && (it->id == "next-puzzle" || it->id == "check")) return;
       bool tray = it->number_key || it->id.starts_with("chip-");
       // 재고 0인 트레이도 집어서 부족 이유를 볼 수 있어야 한다(마우스·키보드 동일).
       if (it->enabled || tray) {
         focus = it->id;
+        // A fast click may precede the first frame that would have recorded the hover.
+        if (it->id == "check") {
+          hover = it->id;
+          hover_start = SDL_GetTicks();
+        }
         if (it->id == "capture-save" || it->id == "capture-thumbnail") {
           pressed_export = it->id;
           return;

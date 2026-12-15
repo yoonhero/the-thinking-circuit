@@ -1732,7 +1732,12 @@ void verdict_marks(const fs::path& out) {
 
   const auto p = e.screen(anchor(*e.graph().find(to.node)));
   const Pt output{p.x - 158, p.y}, middle{e.w / 2.f, p.y};
-  const Box face{134, -23, 48, 46}, spray{-185, -84, 250, 74};
+  const Box face{134, -23, 48, 46}, spray{15, -88, 197, 44};
+  auto printed = [&](const Surface& s) {
+    // The digit is teal, but the paper either side of it stays unpainted.
+    const int pixels = ink(s, face, true);
+    return pixels > 200 && pixels < 1000;
+  };
   const Box left{-160, -6, 90, 12}, right{70, -6, 90, 12};
   const Pt top{e.w / 2.f, 181};
   auto clear = shot("grid-before-check.png", 0, top);
@@ -1754,29 +1759,31 @@ void verdict_marks(const fs::path& out) {
   e.move({0, 0});
   auto before = shot("before-arrival.png", 620, output);
   check(e.sounded_layer == 0 && ink(travelling, left, true) > 500 && !ink(travelling, right, true) &&
-            ink(before, face, true) < 1500 && !ink(before, spray, true),
+            !ink(before, face, true) && !ink(before, spray, true),
         "Ink ran ahead of the signal or the output celebrated too soon");
   auto rim = shot("terminal-rim.png", 639, output);
   const float pin_x = e.screen(port(*e.graph().find(to.node), Side::In)).x - output.x;
   check(!monitor.strikes && ink(rim, {pin_x - 18, -9, 13, 5}, true) > 12,
         "The last packet vanished before touching the socket or the cue started early");
   auto contact = shot("terminal-contact.png", 640, output);
-  check(ink(contact, face, true) > 6000 && monitor.strikes == 1 && e.sounded_layer == 1,
+  check(printed(contact) && ink(contact, {pin_x - 3, -3, 6, 6}, true) > 100 &&
+            monitor.strikes == 1 && e.sounded_layer == 1,
         "Output and success cue did not strike on the same frame");
   auto peak = shot("terminal-lift.png", 640 + kPassLiftMs, output);
   auto recoil = shot("terminal-recoil.png", 830, output);
   const Box shoulder{198, -14, 5, 28};
-  check(ink(peak, shoulder, true) > 200 && !ink(contact, shoulder, true) && !ink(recoil, shoulder, true),
-        "Missing spring release or the output stayed enlarged");
+  check(ink(peak, shoulder, true) > 200 && !ink(contact, shoulder, true) && !ink(recoil, shoulder, true) &&
+            !changed_pixels(contact, peak, face) && !changed_pixels(peak, recoil, face),
+        "The bracket lost its spring or moved the printed value");
   auto impact = shot("terminal-spray.png", 955, output);
   auto last = shot("last-particle.png", 2089, output);
   auto cleared = shot("effect-end.png", 2091, output);
   auto still = shot("terminal-steady.png", 2400, output);
   auto line = shot("ink-steady.png", 2400, middle);
-  check(!e.cascade && e.sounded_layer == 1 && ink(still, face, true) > 6000 &&
-            ink(line, right, true) > 500 && changed_pixels(impact, still, spray) > 60 &&
+  check(!e.cascade && e.sounded_layer == 1 && printed(still) &&
+            !changed_pixels(before_wave, line, {-160, -6, 320, 12}) && changed_pixels(impact, still, spray) > 60 &&
             !changed_pixels(last, still, face) && !changed_pixels(cleared, still, {-216, -88, 432, 176}),
-        "Burst missing or settled ink dropped out at the end of the effect");
+        "Missing paper, changed cable weave or lingering celebration");
   auto settled = shot("result-steady.png", 2500, cases);
   auto board_after = shot("grid-after-check.png", 2500, top);
   check(!changed_pixels(clear, board_after, {-210, -80, 420, 150}) && !changed_pixels(instant, settled, readout),
@@ -1810,7 +1817,7 @@ void verdict_marks(const fs::path& out) {
   auto flying = shot("recheck-impact.png", 820, output);
   e.key(SDLK_SPACE, SDL_KMOD_NONE);
   auto restart = shot("recheck-start.png", 40, output);
-  check(e.sounded_layer == 0 && ink(restart, face, true) < 1500 &&
+  check(e.sounded_layer == 0 && !ink(restart, face, true) &&
             changed_pixels(flying, restart, spray) > 30 && !changed_pixels(before, restart, spray),
         "Repeated inspection kept the previous burst");
   shot("recheck-arrival.png", 735, output);
@@ -1838,7 +1845,7 @@ void verdict_marks(const fs::path& out) {
   auto reduced_output = shot("output-reduced.png", 340, output);
   check(!e.cascade && monitor.strikes == prior + 1 &&
             !changed_pixels(settled, reduced, readout) && !changed_pixels(still, reduced_output, spray) &&
-            ink(reduced_output, face, true) > 6000, "Reduced motion lost the verdict or replayed decoration");
+            printed(reduced_output), "Reduced motion lost the verdict or replayed decoration");
   e.action("capture");
   auto preview = shot("capture-solved.png", 350, output);
   auto preview_line = shot("capture-line.png", 350, middle);
@@ -1847,7 +1854,7 @@ void verdict_marks(const fs::path& out) {
   auto blank_line = shot("capture-no-ink.png", 350, middle);
   check(e.crop && !e.crop_values && !changed_pixels(preview, reduced_output, face) &&
             !changed_pixels(line, preview_line, left) && !ink(blank, face, true) && !ink(blank_line, left, true),
-        "Capture dropped solved ink or retained ink with values hidden");
+        "Capture dropped the printed result or retained ink with values hidden");
   e.key(SDLK_ESCAPE, SDL_KMOD_NONE);
   e.s.camera.y += 136 - p.y;
   auto high = shot("result-high-wire.png", 0, cases);
@@ -1900,6 +1907,16 @@ void verdict_marks(const fs::path& out) {
   e.apply(g);
   e.inspect();
   auto partial = shot("result-partial.png", 500, cases);
+  const auto result = e.screen(anchor(*g.find(io_node(g, "d"))));
+  const Pt compare{result.x - 158, result.y};
+  const int arrival = int(e.layer_ms * e.cascade->last);
+  auto failed = shot("miss-contact.png", arrival, compare);
+  auto nudged = shot("miss-reaction.png", arrival + 52, compare);
+  auto rested = shot("miss-steady.png", arrival + 360, compare);
+  check(!changed_pixels(failed, nudged, face) && !changed_pixels(failed, nudged, {118, 38, 80, 24}) &&
+            changed_pixels(failed, nudged, {191, -12, 12, 24}) > 100 &&
+            !changed_pixels(failed, rested, {124, -29, 80, 58}),
+        "Failed output shifted its digits or target, or its bracket did not return");
   e.sample(2);
   auto equal = shot("result-equal.png", 0, cases);
   check(e.s.verdict->passed == 1 && e.s.verdict->cases[e.s.sample].pass &&
@@ -1948,6 +1965,7 @@ void verdict_feedback(const fs::path& out) {
   Pt bottom{e.w - 218.f, e.h - 90.f};
   const auto tag = e.check_tag();
   check(e.tutorial_check_at(tag.center()), "Missing check prompt");
+  e.move({0, 0});
   auto ready = frame(e, *draw, out / "check-ready.png", bottom);
   e.move(control("check").center());
   e.hover = "check";
@@ -1956,16 +1974,26 @@ void verdict_feedback(const fs::path& out) {
   check(changed_pixels(ready, hint, {-218, -90, 436, 86}) > 200 &&
             !changed_pixels(ready, hint, {tag.x - bottom.x, tag.y - bottom.y, tag.w, tag.h}),
         "Check tooltip covered the tutorial action");
+  click(e, tag.center());
   e.move({0, 0});
-  e.inspect();
   auto button = control("next-puzzle");
   Box area{button.x - bottom.x, button.y - bottom.y, button.w, button.h};
+  check(button == tag, "The next action jumped away from the inspection prompt");
   auto plain = frame(e, *draw, out / "pass-plain.png", bottom);
+  click(e, control("check").center());
+  const Uint64 settled = (*e.last_check + 2400) * 1000000;
+  frame_at(e, *draw, out / "pass-click.png", bottom, settled - 2300000000);
+  auto resting = frame_at(e, *draw, out / "pass-resting.png", bottom, settled);
+  check(!changed_pixels(plain, resting, {-218, -90, 436, 86}),
+        "A stationary pointer put another prompt beside the next exercise");
+  e.move({0, 0});
+  frame_at(e, *draw, out / "pass-leave.png", bottom, settled + 100000000);
+  Uint64 now = settled + 200000000;
   for (auto id : {"check", "case-0"}) {
     e.move(control(id).center());
-    e.hover = id;
-    e.hover_start = SDL_GetTicks() - 510;
-    auto tip = frame(e, *draw, out / (std::string(id) + "-tip.png"), bottom);
+    frame_at(e, *draw, out / (std::string(id) + "-enter.png"), bottom, now);
+    now += 600000000;
+    auto tip = frame_at(e, *draw, out / (std::string(id) + "-tip.png"), bottom, now);
     check(changed_pixels(plain, tip, {-218, -90, 436, 86}) > 200 &&
               !changed_pixels(plain, tip, area), "Result tooltip missing or covering the post-check action");
   }
