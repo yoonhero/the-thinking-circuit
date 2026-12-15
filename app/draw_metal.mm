@@ -749,6 +749,12 @@ class MetalDraw final : public Draw {
     if (auto* t = glyphs(s, f))
       text(s, center.x - scale * t->ink_center.x, center.y - scale * t->ink_center.y, f, c, scale);
   }
+  void fixed_label(const std::string& s, Pt center, Font f, Color c, float scale) override {
+    if (auto* t = glyphs(s, f)) {
+      auto pixel = [&](float v) { return std::round(v * density_) / density_; };
+      text(s, pixel(center.x - scale * t->ink_center.x), pixel(center.y - scale * t->ink_center.y), f, c, scale);
+    }
+  }
   float ascent(Font f) override { return TTF_GetFontAscent(fonts_.at(f)) / density_; }
   float text_width(const std::string& s, Font f) override {
     const TextTex* t = glyphs(s, f);

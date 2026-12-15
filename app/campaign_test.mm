@@ -154,12 +154,13 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     ev.key.mod = mods;
     require(dispatch_input(e, ev, mods), "key quit");
   };
-  auto ctrl = [&](std::string name) {
+  auto control_box = [&](const std::string& name) {
     e.setup_controls();
     for (auto& c : e.controls)
-      if (c.id == name && c.enabled) return c.box.center();
+      if (c.id == name && c.enabled) return c.box;
     throw std::runtime_error("Missing " + name + " in " + e.s.puzzle.id);
   };
+  auto ctrl = [&](const std::string& name) { return control_box(name).center(); };
   auto press = [&](std::string name) {
     auto p = ctrl(name);
     if (!keyboard) {
@@ -173,6 +174,11 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   auto frame = [&](std::string name, Uint64 at = 0) {
     require(draw->acquire(), "no draw");
     e.render(*draw, at ? at : SDL_GetTicksNS());
+    for (const auto& c : e.controls) {
+      if (c.id == "guide-title" || c.id == "guide-close" || !c.id.starts_with("guide-")) continue;
+      const int icon = c.id == "guide-compare" || c.id == "guide-open" ? 24 : 0;
+      require(draw->text_width(c.label, Font::Body) + icon + 12 <= c.box.w, "crowded guide label");
+    }
     if (!shots.empty()) {
       auto file = shots / ((keyboard ? "keys-" : "") + name + ".png");
       draw->capture_board(file.string(), 0, 0, e.w, e.h);
@@ -280,9 +286,17 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   experiment();
   frame("01-start");
   require(!has("guide-compare"), "comparison before the signal arrives");
+  const auto example = control_box("guide-example"), hint = control_box("guide-hint");
+  const auto title = control_box("guide-title"), slots = control_box("puzzles");
+  require(title.y + title.h < slots.y, "title and slot share a click boundary");
   if (!keyboard) {
     Graph clean = e.graph();
-    drag(e.screen(anchor(*clean.find(io("x")))), e.screen(anchor(*clean.find(io("y")))));
+    const Pt start = e.screen(anchor(*clean.find(io("x")))), end = e.screen(anchor(*clean.find(io("y"))));
+    pointer(SDL_EVENT_MOUSE_BUTTON_DOWN, start);
+    pointer(SDL_EVENT_MOUSE_MOTION, end);
+    frame("01-snap");
+    require(e.snap_target == PortRef{io("y"), Side::In, 0}, "first wire missed the highlighted square");
+    pointer(SDL_EVENT_MOUSE_BUTTON_UP, end);
     require(e.graph().edges.size() == 1 && e.graph().nodes == clean.nodes, "large first drag missed the pins");
     undo();
     require(e.graph() == clean, "first connection did not undo cleanly");
@@ -312,7 +326,16 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     key(SDLK_RETURN);
   }
   frame("01-wired");
+  require(ctrl("guide-compare").x < example.x && control_box("guide-example") == example &&
+              control_box("guide-hint") == hint,
+          "connecting a wire moved a header action");
   if (keyboard) {
+    press("guide-hint");
+    require(e.showing_hint && e.focus == "guide-hint", "keyboard hint lost focus");
+    frame("01-focused-hint");
+    key(SDLK_SPACE);
+    require(!e.showing_hint && !e.s.verdict, "Space skipped the focused header action");
+    key(SDLK_W);
     check(3);
     const auto t = *e.last_check * 1000000;
     frame("01-in-flight", t + 320000000);
@@ -411,6 +434,8 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     key(SDLK_TAB);
     for (size_t i = 0; i < e.controls.size() && e.focus != "guide-compare"; ++i) key(SDLK_TAB);
     require(e.focus == "guide-compare", "compare is not reachable");
+    key(SDLK_TAB);
+    require(e.focus == "guide-example", "example is out of tab order");
     key(SDLK_TAB);
     require(e.focus == "guide-hint", "hint is out of tab order");
     key(SDLK_TAB);
@@ -588,9 +613,11 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   require(!e.intro && e.s.sample == 3 && e.playback && e.playback->step == 0, "selected case did not open");
   key(SDLK_ESCAPE);
   e.sample(previous);
+  press("guide-hint");
+  require(e.showing_hint && control_box("guide-hint") == hint && control_box("guide-example") == example,
+          "opening the XOR proof shifted the help controls");
+  frame("17-why");
   if (!keyboard) {
-    press("guide-hint");
-    frame("17-why");
     auto solved_xor = e.graph();
     press("check");
     e.action("fold-toggle");

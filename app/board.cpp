@@ -267,7 +267,7 @@ void Editor::setup_controls(Uint64 now_ns) {
   }
   if (definition_edit) add({18, 21, 128, 44}, "exit-definition", "← 작업대");
   else {
-    add({16, 44, 132, 32}, "puzzles", "문제 목록 · " + slot_label(s));
+    add({16, 45, 132, 30}, "puzzles", "문제 목록 · " + slot_label(s));
     if (!playback) tutorial_controls();
   }
   const char* ids[] = {"capture", "fullscreen", "settings"};
@@ -823,35 +823,23 @@ void Editor::render(Draw& d, Uint64 now_ns) {
   d.rect(0, 0, w, 88, kPaper);
   d.rect(0, 87, w, 1, hair);
   const bool key_hint = keyboard_focus && !mouse_after_focus;
-  if (!capturing) d.rect(w - 158, 26, 1, 36, hair);
+  constexpr Color secondary{.32f, .34f, .33f};
+  if (!capturing) d.rect(w - 158, 31, 1, 26, hair);
   if (definition_edit) {
-    d.text(s.library[definition_edit->index].name, 168, 30, Font::Title, kInk);
+    auto name = d.fitted_text(s.library[definition_edit->index].name, Font::Title, w - 350);
+    d.fixed_label(name, {168 + d.text_width(name, Font::Title) / 2, 44}, Font::Title, kInk);
   } else {
     for (const auto& c : controls) {
       if (c.id != "puzzles" && c.id != "guide-title") continue;
-      if (key_hint ? focus == c.id : c.box.has(mouse)) d.round_rect(c.box.x, c.box.y, c.box.w, c.box.h, 8, light);
+      if (!key_hint && c.box.has(mouse)) d.round_rect(c.box.x, c.box.y, c.box.w, c.box.h, 8, light);
     }
-    d.centered(s.puzzle.title, {25 + d.text_width(s.puzzle.title, Font::Title) / 2, 28}, Font::Title, kInk);
-    d.centered(s.puzzle.id, {37, 60}, Font::Mono, accent);
-    d.rect(60, 54, 1, 12, hair);
-    if (playback || capturing) d.centered(playback ? "계산 보기" : "범위 캡처", {95, 60}, Font::Small, kMute);
+    d.fixed_label(s.puzzle.title, {25 + d.text_width(s.puzzle.title, Font::Title) / 2, 28}, Font::Title, kInk);
+    d.fixed_label(s.puzzle.id, {37, 60}, Font::Mono, secondary);
+    d.disc(60, 60, 1.2f, kMute);
+    if (playback || capturing) d.fixed_label(playback ? "계산 보기" : "범위 캡처", {94, 60}, Font::Small, secondary);
   }
-  if (playback) {
-    std::string state = "사례 " + std::to_string(s.sample + 1) + "    /    ";
-    state += playback->step == 0                      ? "입력"
-             : playback->step == playback->trace.last ? "출력"
-                                                      : "계산 " + std::to_string(playback->step);
-    if (teaching) {
-      d.centered(state, {w / 2.f, 29}, Font::Goal, kInk);
-      const char* action = playback->playing ? "Space로 멈추고 숫자가 어디까지 왔는지 확인하세요."
-                          : playback->step == 0 ? "오른쪽 화살표로 한 단계씩, Space로 천천히 재생하세요."
-                          : playback->step == playback->trace.last ? "왼쪽 화살표로 되감거나 Esc로 회로에 돌아가세요."
-                                                                 : "좌우 화살표로 앞뒤 단계를 비교하세요. Esc로 돌아가요.";
-      d.centered(action, {w / 2.f, 58}, Font::Body, accent);
-    } else d.centered(state, {w / 2.f, 44}, Font::Body, kInk, 1.1f);
-  }
-  if (!playback && !capturing && !definition_edit) {
-    d.rect(175, 20, 1, 48, hair);
+  if (!capturing && !definition_edit) {
+    d.rect(168, 24, 1, 40, hair);
     draw_tutorial(d, tr, keyboard_hint, now_ns);
   }
   if (crop) {
@@ -914,26 +902,22 @@ void Editor::render(Draw& d, Uint64 now_ns) {
     if (id.starts_with("trace")) draw_transport(d, c, over);
     else if (id == "guide-title") {
     } else if (id == "puzzles") {
-      if (!playback) d.centered(slot_label(s), {95, p.y}, Font::Small, kInk);
-      icon(d, {131, p.y}, "chevron.down", 13, kMute);
+      if (!playback) d.fixed_label(slot_label(s), {94, p.y}, Font::Small, secondary);
+      icon(d, {130, p.y}, "chevron.down", 12, secondary);
     } else if (id.starts_with("guide-")) {
       if (highlighted && id != "guide-close") tooltip.clear();
-      bool active = id == "guide-hint" && showing_hint;
-      if (id == "guide-close") {
-        if (highlighted) d.round_rect(r.x, r.y, r.w, r.h, 8, light);
-        icon(d, p, "chevron.up", 16, kMute);
-      } else {
-        Color text = !c.enabled ? kMute : active ? kPaper : kInk;
-        auto symbol = id == "guide-example" ? "book"
-                      : id == "guide-compare" ? "arrow.left.arrow.right"
-                      : id == "guide-open"  ? "chevron.down"
-                      : active              ? "lightbulb.fill"
-                                            : "lightbulb";
-        d.round_rect(r.x, r.y, r.w, r.h, 9, active ? accent : highlighted && c.enabled ? hair : light);
+      const bool active = id == "guide-hint" && showing_hint;
+      const Color text = !c.enabled ? kMute : active ? accent : highlighted ? kInk : secondary;
+      if (active) d.round_rect(r.x, r.y + 2, r.w, r.h - 4, 8, kGuidePaper);
+      if (over && c.enabled) d.round_rect(r.x, r.y + 2, r.w, r.h - 4, 8, {.08f, .09f, .06f, .065f});
+      if (id == "guide-close" || id == "guide-open") {
+        icon(d, {r.x + r.w - 18, p.y}, id == "guide-close" ? "chevron.up" : "chevron.down", 14, text);
+        if (id == "guide-open") d.fixed_label(c.label, {p.x - 12, p.y}, Font::Body, text);
+      } else if (id == "guide-compare") {
         const float dx = d.text_width(c.label, Font::Body) / 2 + 4;
-        icon(d, {p.x - dx, p.y}, symbol, 17, text);
-        d.centered(c.label, {p.x + 12, p.y}, Font::Body, text);
-      }
+        icon(d, {p.x - dx, p.y}, "arrow.left.arrow.right", 16, text);
+        d.fixed_label(c.label, {p.x + 12, p.y}, Font::Body, text);
+      } else d.fixed_label(c.label, p, Font::Body, text);
     } else if (id == "reuse-chip") {
       if (auto index = saved_sorter()) {
         const auto& saved = s.library[*index];
@@ -1047,14 +1031,15 @@ void Editor::render(Draw& d, Uint64 now_ns) {
                          : id == "settings"                                    ? 19
                          : id.starts_with("edit-") || id.starts_with("forget") ? 12
                                                                                : 17;
-      icon(d, p, sym, size, ink);
+      const bool tool = id == "capture" || id == "fullscreen" || id == "settings";
+      icon(d, p, sym, size, tool && !highlighted ? secondary : ink);
     }
     if (keyboard_focus && focus == id && !c.number_key) {
       if (id == "check")  // 원형 검사 버튼: 원형 초점 윤곽
         d.ring(p.x, p.y, r.w / 2 + 3, 1, kMute);
       else if (id == "remove")
         d.ring(p.x, p.y, 11, 1, kRed);
-      else if (id == "next-puzzle" || (id == "guide-hint" && showing_hint))
+      else if (id == "next-puzzle")
         d.frame(r.x - 3, r.y - 3, r.w + 6, r.h + 6, 1.5, accent, 12);
       else
         d.frame(r.x, r.y, r.w, r.h, 1.5, accent, 8);

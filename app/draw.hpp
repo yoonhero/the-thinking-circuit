@@ -21,6 +21,7 @@ inline constexpr Color kMute{119 / 255.f, 122 / 255.f, 116 / 255.f};
 inline constexpr Color kFaint{0.85f, 0.85f, 0.82f};
 inline constexpr Color kRed{201 / 255.f, 71 / 255.f, 53 / 255.f};
 inline constexpr Color kTeal{.04f, .39f, .33f};
+inline constexpr Color kGuidePaper{.89f, .935f, .91f};
 
 inline constexpr Color kCableInk{.25f, .25f, .235f};
 inline constexpr float kCableWidth = 3.6f;
@@ -77,6 +78,8 @@ class Draw {
   virtual float text(const std::string& s, float x, float y, Font f, Color c,
                      float scale = 1) = 0;  // 그린 폭(pt)
   virtual void centered(const std::string&, Pt center, Font, Color, float scale = 1) = 0;
+  // Stationary screen labels align the texture origin to a backing pixel.
+  virtual void fixed_label(const std::string&, Pt center, Font, Color, float scale = 1) = 0;
   virtual float ascent(Font f) = 0;
   virtual float text_width(const std::string& s, Font f) = 0;
   virtual std::string fitted_text(const std::string& s, Font f, float width) = 0;

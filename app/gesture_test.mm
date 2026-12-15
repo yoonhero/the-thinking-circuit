@@ -375,15 +375,20 @@ void capture_handles() {
 }
 
 using Surface = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>;
+Surface read_frame(const fs::path& file) {
+  Surface png(SDL_LoadPNG(file.c_str()), SDL_DestroySurface);
+  check(bool(png), "Cannot decode Metal frame");
+  Surface pixels(SDL_ConvertSurface(png.get(), SDL_PIXELFORMAT_RGBA32), SDL_DestroySurface);
+  check(bool(pixels), "Cannot convert Metal frame to RGBA");
+  return pixels;
+}
 Surface frame_at(Editor& e, Draw& draw, fs::path file, Pt center, Uint64 now) {
   check(draw.acquire(), "No Metal target");
   e.render(draw, now);
   draw.capture_board(file.string(), center.x - 218, center.y - 90, 436, 180);
   draw.present({});
   check(draw.capture_written(), "Failed to capture Metal frame");
-  Surface png(SDL_LoadPNG(file.c_str()), SDL_DestroySurface);
-  check(bool(png), "Cannot decode Metal frame");
-  return Surface(SDL_ConvertSurface(png.get(), SDL_PIXELFORMAT_RGBA32), SDL_DestroySurface);
+  return read_frame(file);
 }
 Surface frame(Editor& e, Draw& draw, fs::path file, Pt center, int age_ms = -1) {
   auto now = SDL_GetTicksNS();
@@ -565,10 +570,7 @@ void moving_cable(const fs::path& out, bool film) {
     if (i == 24) {
       auto at = e.screen(anchor(*e.graph().find(relu)));
       check(std::hypot(at.x - finger.x, at.y - finger.y) < .1f, "Cable inertia delayed the grabbed gate");
-      Surface png(SDL_LoadPNG(shot.c_str()), SDL_DestroySurface);
-      check(bool(png), "Could not read moving-cable capture");
-      Surface pixels(SDL_ConvertSurface(png.get(), SDL_PIXELFORMAT_RGBA32), SDL_DestroySurface);
-      check(bool(pixels), "Moving-cable pixel format");
+      auto pixels = read_frame(shot);
       const auto& edge = e.graph().edges.back();
       auto visible = e.displayed_cable(e.graph(), edge), rest = path(e.graph(), edge);
       auto red = [&](Pt p) {
@@ -982,11 +984,20 @@ void toolbar_ink(const fs::path& out) {
   };
   auto header = frame(e, *draw, out / "header-left.png", {218, 90});
   check(std::abs(bounds(header, {0, 10, 164, 32}).x - 25) <= 2, "Puzzle title lost its left margin");
-  for (auto [x, width] : {std::pair{16.f, 145.f}, std::pair{198.f, 156.f}}) {
+  for (auto [x, width] : {std::pair{16.f, 145.f}, std::pair{193.f, 156.f}}) {
     check(std::abs(bounds(header, {x, 10, width, 32}).center().y - 28) <= 1, "Title row off center");
     check(std::abs(bounds(header, {x, 45, width, 32}).center().y - 60) <= 1, "Header detail row off center");
   }
-  auto icons = frame(e, *draw, out / "header-tools.png", {e.w - 218.f, 90});
+  const Pt tools{e.w - 218.f, 90};
+  auto icons = frame(e, *draw, out / "header-tools.png", tools);
+  for (const auto& c : e.controls) {
+    if (c.id != "guide-example" && c.id != "guide-hint") continue;
+    const float x = c.box.center().x - tools.x + 218;
+    const auto label = bounds(icons, {x - 25, 25, 50, 38});
+    check(std::abs(label.center().x - x) <= 1 && std::abs(label.center().y - 44) <= 1,
+          "Guide text is off the control center");
+    check(channel(*icons, int(x * 2), 62) == channel(*icons, 0, 62), "Idle guide still has a button fill");
+  }
   for (float x : {313.f, 355.f, 397.f}) {
     auto mark = bounds(icons, {x - 19, 25, 38, 38});
     check(
@@ -1028,6 +1039,29 @@ void toolbar_ink(const fs::path& out) {
   e.move({0, 0});
   e.s.start(neuron(), e.w, e.h - 88);
   check_row(frame(e, *draw, out / "part-constants.png", center));
+  const auto formula = frame(e, *draw, out / "header-relu.png", {218, 90});
+  const float minus = 193 + draw->text_width("y = ReLU(1.5x ", Font::Mono);
+  const auto sign = bounds(formula, {minus, 17, draw->text_width("−", Font::Mono), 22});
+  check(sign.w >= 4 && sign.h <= 2 && std::abs(sign.center().y - 28) <= 2, "ReLU goal lost the minus sign");
+
+  // A fractional text measurement must not blend the same label into adjacent pixels.
+  for (int density : {1, 2}) {
+    draw->resize_target(96 * density, 48 * density, density);
+    draw->clear(kPaper);
+    check(draw->acquire(), "No label target");
+    draw->fixed_label("예시", {24, 24}, Font::Body, kInk);
+    draw->fixed_label("예시", {72.125f, 24.125f}, Font::Body, kInk);
+    const auto file = out / ("guide-label-" + std::to_string(density) + ".png");
+    draw->capture_board(file.string(), 0, 0, 96, 48);
+    draw->present({});
+    check(draw->capture_written(), "Missing guide labels");
+    const auto labels = read_frame(file);
+    check(labels->w == 192 && labels->h == 96, "Unexpected label crop size");
+    bounds(labels, {0, 0, 48, 48});
+    for (int y = 0; y < labels->h; ++y)
+      for (int x = 0; x < 96; ++x)
+        check(std::abs(channel(*labels, x, y) - channel(*labels, x + 96, y)) <= 1, "Blurred guide label");
+  }
 }
 void pickup_and_landing(const fs::path& out) {
   auto e = board();
