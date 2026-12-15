@@ -291,6 +291,26 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   require(title.y + title.h < slots.y, "title and slot share a click boundary");
   if (!keyboard) {
     Graph clean = e.graph();
+    const Pt help = hint.center();
+    pointer(SDL_EVENT_MOUSE_BUTTON_DOWN, help);
+    require(!e.showing_hint, "Hint toggled before release");
+    pointer(SDL_EVENT_MOUSE_MOTION, {help.x, 104});
+    pointer(SDL_EVENT_MOUSE_MOTION, help);
+    pointer(SDL_EVENT_MOUSE_BUTTON_UP, help);
+    require(e.showing_hint && control_box("guide-hint") == hint, "Returning to hint failed");
+    frame("01-hint");
+    click(help);
+    require(!e.showing_hint, "Quick hint click was ignored");
+    pointer(SDL_EVENT_MOUSE_BUTTON_DOWN, help);
+    key(SDLK_ESCAPE);
+    pointer(SDL_EVENT_MOUSE_BUTTON_UP, help);
+    pointer(SDL_EVENT_MOUSE_BUTTON_DOWN, example.center());
+    SDL_Event lost{};
+    lost.type = SDL_EVENT_WINDOW_FOCUS_LOST;
+    dispatch_input(e, lost, SDL_KMOD_NONE);
+    pointer(SDL_EVENT_MOUSE_BUTTON_UP, example.center());
+    require(!e.showing_hint && !e.intro && e.page == Page::None && e.graph() == clean,
+            "Cancelled help press outlived Escape or focus loss");
     const Pt start = e.screen(anchor(*clean.find(io("x")))), end = e.screen(anchor(*clean.find(io("y"))));
     pointer(SDL_EVENT_MOUSE_BUTTON_DOWN, start);
     pointer(SDL_EVENT_MOUSE_MOTION, end);
@@ -347,6 +367,8 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     require(e.tutorial_check_at(tag), "visible check tag is inert");
     click(tag);
     require(e.s.passed() && !e.tutorial_check_at(tag), "check label survived the verdict");
+    click(hint.center());
+    require(!e.showing_hint && e.s.passed(), "Disabled hint handled a click");
     click(tag, 2);
     require(e.s.puzzle.id == "1-1" && e.s.passed(), "Double-clicking inspection skipped the next exercise");
   }

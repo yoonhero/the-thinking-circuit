@@ -21,7 +21,6 @@ struct Intro {
   View view;
   Uint64 started;
   int sample = 1;
-  std::string pressed;
   bool revealing = false;
   float spread = 0;
 };
@@ -136,6 +135,7 @@ struct Editor {
   bool mouse_after_focus = false;  // Moving the pointer can change the hint without moving the Tab stop.
   std::optional<Graph> preview;
   std::string error, notice, focus, modal_origin, hover;
+  std::string pressed_control;  // Button that activates on release.
   std::optional<DefinitionEdit> definition_edit;
   std::string library_query;
   bool searching = false;
@@ -187,7 +187,6 @@ struct Editor {
   float backdrop_opacity(Uint64 now) const;
   bool workspace_writable = true, prefs_writable = true;
   bool show_capture = false, export_busy = false, can_restore = false;
-  std::string pressed_export;  // Pointer-held save button, waiting for release before opening the OS sheet.
   std::optional<Box> crop;      // 캡처 범위 (화면 좌표). 설정되면 캡처 모드
   bool crop_save = false;       // 다음 프레임에 범위를 PNG로 저장(조작 UI 제외)
   std::optional<Box> crop_drag_origin;

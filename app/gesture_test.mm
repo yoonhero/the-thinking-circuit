@@ -990,14 +990,34 @@ void toolbar_ink(const fs::path& out) {
   }
   const Pt tools{e.w - 218.f, 90};
   auto icons = frame(e, *draw, out / "header-tools.png", tools);
+  Pt example{}, hint{};
   for (const auto& c : e.controls) {
     if (c.id != "guide-example" && c.id != "guide-hint") continue;
     const float x = c.box.center().x - tools.x + 218;
     const auto label = bounds(icons, {x - 25, 25, 50, 38});
     check(std::abs(label.center().x - x) <= 1 && std::abs(label.center().y - 44) <= 1,
           "Guide text is off the control center");
-    check(channel(*icons, int(x * 2), 62) == channel(*icons, 0, 62), "Idle guide still has a button fill");
+    const int paper = channel(*icons, 0, 62);
+    check(channel(*icons, int(x * 2), 62) == paper && channel(*icons, int(x * 2), 58) < paper - 20,
+          "Guide button needs an ink edge and a paper center");
+    (c.id == "guide-example" ? example : hint) = c.box.center();
   }
+  check(example.x && hint.x, "Missing help buttons");
+  pointer(e, SDL_EVENT_MOUSE_MOTION, example);
+  auto hovering = frame(e, *draw, out / "example-hover.png", tools);
+  pointer(e, SDL_EVENT_MOUSE_BUTTON_DOWN, example);
+  check(!e.intro, "Example opened before release");
+  auto held = frame(e, *draw, out / "example-down.png", tools);
+  const Box button{example.x - tools.x - 30, example.y - tools.y - 19, 60, 38};
+  check(changed_pixels(icons, hovering, button) > 100 && changed_pixels(hovering, held, button) > 100,
+        "Help button did not distinguish hover and press");
+  pointer(e, SDL_EVENT_MOUSE_MOTION, hint);
+  auto away = frame(e, *draw, out / "example-outside.png", tools);
+  check(!changed_pixels(icons, away, {button.x, button.y, hint.x - example.x + 66, 38}),
+        "Dragging out left a pressed button or lit up its neighbour");
+  pointer(e, SDL_EVENT_MOUSE_BUTTON_UP, hint);
+  e.key(SDLK_RETURN, SDL_KMOD_NONE);
+  check(!e.intro && !e.showing_hint && e.focus.empty(), "Cancelled help click left an activation target");
   for (float x : {313.f, 355.f, 397.f}) {
     auto mark = bounds(icons, {x - 19, 25, 38, 38});
     check(

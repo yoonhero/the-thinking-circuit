@@ -9,6 +9,7 @@ namespace {
 constexpr Color hair{.859, .863, .835}, light{.905, .912, .88};
 constexpr float kCasePitch = 23;
 constexpr Color accent = kTeal;
+constexpr Color secondary{.32f, .34f, .33f};
 std::string slot_label(const Session& s) { return "작업본 " + std::string(1, char('A' + s.last_slot(s.puzzle.id))); }
 Box restore_button(const Editor& e) {
   constexpr float width = 78;
@@ -53,6 +54,28 @@ Box wire_label(const Editor& e, const Route& route, Pt p, float width,
 }
 void icon(Draw& d, Pt p, const std::string& name, float size, Color c) {
   d.image("sf:" + name, p.x - size / 2, p.y - size / 2, size, size, c);
+}
+void draw_help_button(Draw& d, const Editor& e, const Control& c, bool over) {
+  const bool hint = c.id == "guide-hint";
+  const bool active = hint && e.showing_hint;
+  const bool pressed = over && e.pressed_control == c.id;
+  const bool focus = e.keyboard_focus && e.focus == c.id;
+  const float width = hint ? 68 : 60;  // Reserve room for 힌트 닫기 even when closed.
+  const float inset = focus ? 1.5f : 1;
+  const float lip = c.enabled && !pressed && !active ? 1 : 0;
+  Color edge = c.enabled ? Color{.81f, .82f, .79f} : light;
+  Color face = kPaper;
+  Color ink = c.enabled ? secondary : kMute;
+  if (c.enabled && (over || active || focus)) {
+    edge = focus ? accent : over ? Color{.44f, .61f, .56f} : Color{.64f, .76f, .71f};
+    face = pressed ? Color{.82f, .89f, .85f} : active ? kGuidePaper : kBoard;
+    ink = accent;
+  }
+  auto p = c.box.center();
+  if (pressed && !e.s.settings.reduced) p.y += 1;
+  d.round_rect(p.x - width / 2, p.y - 15, width, 30 + lip, 8, edge);
+  d.round_rect(p.x - width / 2 + inset, p.y - 15 + inset, width - 2 * inset, 30 - 2 * inset, 8 - inset, face);
+  d.fixed_label(c.label, p, Font::Body, ink);
 }
 void paper_tools(Draw& d, Box box) {
   constexpr float radius = 17;
@@ -823,7 +846,6 @@ void Editor::render(Draw& d, Uint64 now_ns) {
   d.rect(0, 0, w, 88, kPaper);
   d.rect(0, 87, w, 1, hair);
   const bool key_hint = keyboard_focus && !mouse_after_focus;
-  constexpr Color secondary{.32f, .34f, .33f};
   if (!capturing) d.rect(w - 158, 31, 1, 26, hair);
   if (definition_edit) {
     auto name = d.fitted_text(s.library[definition_edit->index].name, Font::Title, w - 350);
@@ -887,7 +909,7 @@ void Editor::render(Draw& d, Uint64 now_ns) {
   for (auto& c : controls) {
     auto r = c.box;
     auto p = r.center();
-    bool over = !key_hint && r.has(mouse);
+    bool over = !key_hint && r.has(mouse) && (pressed_control.empty() || pressed_control == c.id);
     Color ink = c.enabled ? kInk : hair;
     if (over || (key_hint && focus == c.id)) {
       under = c.id;
@@ -906,10 +928,12 @@ void Editor::render(Draw& d, Uint64 now_ns) {
       icon(d, {130, p.y}, "chevron.down", 12, secondary);
     } else if (id.starts_with("guide-")) {
       if (highlighted && id != "guide-close") tooltip.clear();
-      const bool active = id == "guide-hint" && showing_hint;
-      const Color text = !c.enabled ? kMute : active ? accent : highlighted ? kInk : secondary;
-      if (active) d.round_rect(r.x, r.y + 2, r.w, r.h - 4, 8, kGuidePaper);
-      if (over && c.enabled) d.round_rect(r.x, r.y + 2, r.w, r.h - 4, 8, {.08f, .09f, .06f, .065f});
+      if (id == "guide-example" || id == "guide-hint") {
+        draw_help_button(d, *this, c, over);
+        continue;
+      }
+      const Color text = highlighted ? kInk : secondary;
+      if (over) d.round_rect(r.x, r.y + 2, r.w, r.h - 4, 8, {.08f, .09f, .06f, .065f});
       if (id == "guide-close" || id == "guide-open") {
         icon(d, {r.x + r.w - 18, p.y}, id == "guide-close" ? "chevron.up" : "chevron.down", 14, text);
         if (id == "guide-open") d.fixed_label(c.label, {p.x - 12, p.y}, Font::Body, text);
@@ -917,7 +941,7 @@ void Editor::render(Draw& d, Uint64 now_ns) {
         const float dx = d.text_width(c.label, Font::Body) / 2 + 4;
         icon(d, {p.x - dx, p.y}, "arrow.left.arrow.right", 16, text);
         d.fixed_label(c.label, {p.x + 12, p.y}, Font::Body, text);
-      } else d.fixed_label(c.label, p, Font::Body, text);
+      }
     } else if (id == "reuse-chip") {
       if (auto index = saved_sorter()) {
         const auto& saved = s.library[*index];

@@ -2,7 +2,7 @@
 
 The Thinking Circuit은 macOS용 회로 퍼즐 게임입니다. 덧셈, 뺄셈, ReLU로 두 수를 정렬하는 회로를 만들고, 직접 만든 정렬기를 꺼내 XOR을 풉니다.
 
-![두 칸 정렬기에 3과 1을 넣으면 위쪽에 1, 아래쪽에 3이 나온다](app/results/header-2026-12-15/sorter.png)
+![두 칸 정렬기에 3과 1을 넣으면 위쪽에 1, 아래쪽에 3이 나온다](app/results/help-2026-12-15/sorter.png)
 
 ## 첫 회로 만들기
 
@@ -32,7 +32,7 @@ app/build/workbench
 
 다섯 문제를 통과하면 **튜토리얼 완료**가 표시됩니다. 문제 목록에는 **문턱과 기울기**와 **세 칸 정렬기**도 있습니다. 설정에서 효과음을 켜거나 모션을 줄일 수 있습니다.
 
-[처음 배선하고 힌트 열기](app/results/header-2026-12-15/header.mp4) · [다섯 문제의 검사와 오답 수정](app/results/header-2026-12-15/play.mp4) · [처음부터 XOR까지 플레이한 기록](app/results/verdict-2026-12-15/walk.mp4)
+[예시와 힌트 사용하기](app/results/help-2026-12-15/help.mp4) · [다섯 문제의 검사와 오답 수정](app/results/header-2026-12-15/play.mp4) · [처음부터 XOR까지 플레이한 기록](app/results/verdict-2026-12-15/walk.mp4)
 
 ## 더 읽기
 

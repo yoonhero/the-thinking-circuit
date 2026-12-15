@@ -108,7 +108,7 @@ void present_capture(Editor& e, Draw& d) {
     e.action("capture-failed", "캡처 이미지를 만들지 못했어요.");
 }
 void capture_resize(Editor& e, int width, int height) {
-  e.pressed_export.clear();
+  e.pressed_control.clear();
   if (width <= 0 || height <= 88) return;
   Box old = screen_area(e);
   const bool full =
@@ -121,7 +121,7 @@ void capture_resize(Editor& e, int width, int height) {
   }
 }
 void capture_interrupt(Editor& e) {
-  e.pressed_export.clear();
+  e.pressed_control.clear();
   if (e.crop_drag_origin) e.crop = e.crop_drag_origin;
   e.crop_drag_origin.reset();
   if (e.crop_menu) e.focus = "capture-save";
@@ -136,7 +136,7 @@ void capture_context(Editor& e, Pt p) {
   e.setup_controls();
 }
 void capture_action(Editor& e, const std::string& id, const std::string& value) {
-  e.pressed_export.clear();
+  e.pressed_control.clear();
   if (id == "capture-saved" || id == "capture-cancelled" || id == "capture-failed") {
     e.export_busy = false;
     if (id == "capture-failed") {

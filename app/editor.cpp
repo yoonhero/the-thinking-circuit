@@ -143,7 +143,7 @@ void Editor::cancel() {
   rejected_at = 0;
   close_playback();
   clear_cable_motion();
-  pressed_export.clear();
+  pressed_control.clear();
   if (!notice.empty() && ((armed && notice == place_shortfall()) || (paste && notice == paste_shortfall())))
     notice.clear();
   paste.reset();
@@ -1265,7 +1265,7 @@ bool Editor::finish_wire(PortRef to) {
 }
 void Editor::down(Pt p, int clicks, SDL_Keymod mod) {
   rejected_at = 0;
-  pressed_export.clear();
+  pressed_control.clear();
   keyboard_focus = false;
   key_drop.reset();
   mouse = start = p;
@@ -1276,9 +1276,8 @@ void Editor::down(Pt p, int clicks, SDL_Keymod mod) {
     return;
   if (intro) {
     setup_controls();
-    intro->pressed.clear();
-    for (auto& c : controls)
-      if (c.enabled && c.box.has(p)) intro->pressed = c.id;
+    for (const auto& c : controls)
+      if (c.enabled && c.box.has(p)) pressed_control = c.id;
     return;
   }
   if (editing) {
@@ -1321,15 +1320,16 @@ void Editor::down(Pt p, int clicks, SDL_Keymod mod) {
       bool tray = it->number_key || it->id.starts_with("chip-");
       // 재고 0인 트레이도 집어서 부족 이유를 볼 수 있어야 한다(마우스·키보드 동일).
       if (it->enabled || tray) {
+        if (it->id == "capture-save" || it->id == "capture-thumbnail" ||
+            it->id == "guide-example" || it->id == "guide-hint") {
+          pressed_control = it->id;
+          return;
+        }
         focus = it->id;
         // A fast click may precede the first frame that would have recorded the hover.
         if (it->id == "check") {
           hover = it->id;
           hover_start = SDL_GetTicks();
-        }
-        if (it->id == "capture-save" || it->id == "capture-thumbnail") {
-          pressed_export = it->id;
-          return;
         }
         const auto slot = it->number_key ? std::optional(it->box) : std::nullopt;
         action(it->id);
@@ -1499,7 +1499,7 @@ void Editor::down(Pt p, int clicks, SDL_Keymod mod) {
   prior_camera = s.camera;
 }
 void Editor::move(Pt p, Uint64 at) {
-  if (intro) {
+  if (intro || !pressed_control.empty()) {
     if (p.x != mouse.x || p.y != mouse.y) mouse_after_focus = true;
     mouse = p;
     return;
@@ -1522,10 +1522,6 @@ void Editor::move(Pt p, Uint64 at) {
   if (playback && playback->scrubbing) {
     mouse = p;
     scrub(p.x);
-    return;
-  }
-  if (!pressed_export.empty()) {
-    mouse = p;
     return;
   }
   if (paste) {
@@ -1615,17 +1611,19 @@ Box Editor::reveal_constant() {
   return {x, y, width, height};
 }
 void Editor::up(Pt p, Uint64 at) {
-  if (intro) {
+  // A drag can leave the button and come back. Only the final position commits the click.
+  if (intro || !pressed_control.empty()) {
     mouse = p;
     std::string pressed;
-    pressed.swap(intro->pressed);
-    if (page == Page::None && !pressed.empty()) {
+    pressed.swap(pressed_control);
+    if (!pressed.empty() && page == Page::None && !editing && !export_busy) {
       setup_controls();
-      for (const auto& c : controls)
-        if (c.id == pressed && c.enabled && c.box.has(p)) {
-          action(pressed);
-          return;
-        }
+      auto hit = std::find_if(controls.rbegin(), controls.rend(),
+                              [&](const Control& c) { return c.box.has(p); });
+      if (hit != controls.rend() && hit->enabled && hit->id == pressed) {
+        if (!intro) focus = pressed;
+        action(pressed);
+      }
     }
     return;
   }
@@ -1638,18 +1636,6 @@ void Editor::up(Pt p, Uint64 at) {
   // A release can carry a new position even if SDL delivered no intervening motion.
   if (!crop && gesture != Gesture::None && (p.x != mouse.x || p.y != mouse.y)) move(p, at);
   mouse = p;
-  if (!pressed_export.empty()) {
-    std::string pressed;
-    pressed.swap(pressed_export);
-    if (page == Page::None && !editing && !export_busy) {
-      setup_controls();
-      auto hit = std::find_if(controls.rbegin(), controls.rend(),
-                              [&](const Control& c) { return c.box.has(p); });
-      if (hit != controls.rend() && hit->enabled && hit->id == pressed)
-        action(pressed);
-    }
-    return;
-  }
   if (page != Page::None || editing || placed_on_down)
     return;
   auto kind = gesture;
@@ -1737,9 +1723,9 @@ void Editor::up(Pt p, Uint64 at) {
 void Editor::key(SDL_Keycode k, SDL_Keymod mod) {
   shift = mod & SDL_KMOD_SHIFT;
   if (k == SDLK_ESCAPE) clear_cable_motion();
-  if (!pressed_export.empty() && k == SDLK_ESCAPE) {
-    pressed_export.clear();
-    return;
+  if (!intro && !pressed_control.empty()) {
+    pressed_control.clear();
+    if (k == SDLK_ESCAPE) return;
   }
   if (page != Page::None || editing)
     return;

@@ -35,7 +35,7 @@ void Editor::open_intro(Intro::View view) {
   mouse_after_focus = false;
   const int sample = view == Intro::Review ? s.sample : view == Intro::Mission ? 1 : 0;
   const float spread = intro && intro->view == Intro::Lobby ? intro->spread : 0;
-  intro = Intro{view, SDL_GetTicksNS(), sample, {}, view == Intro::Mission && !s.settings.reduced, spread};
+  intro = Intro{view, SDL_GetTicksNS(), sample, view == Intro::Mission && !s.settings.reduced, spread};
 }
 void Editor::enter_board() {
   intro.reset();
@@ -118,7 +118,7 @@ void Editor::intro_key(SDL_Keycode k, SDL_Keymod mod) {
   if (mod & (SDL_KMOD_GUI | SDL_KMOD_CTRL | SDL_KMOD_ALT)) return;
   keyboard_focus = true;
   mouse_after_focus = false;
-  intro->pressed.clear();
+  pressed_control.clear();
   if (k == SDLK_ESCAPE) {
     if (intro->view == Intro::Example || intro->view == Intro::Review)
       enter_board();
@@ -350,7 +350,7 @@ void Editor::draw_intro(Draw& d, Uint64 now) {
     }
     Color color = fade(primary ? paper : ink, arrive);
     if (primary || c.id == "intro-swap") {
-      if (c.id == intro->pressed && over) p.y += 2;
+      if (c.id == pressed_control && over) p.y += 2;
       if (primary)
         d.round_rect(r.x, p.y - r.h / 2, r.w, r.h, 10, fade(over ? green : ink, arrive));
       else
