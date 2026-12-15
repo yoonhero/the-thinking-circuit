@@ -38,11 +38,13 @@ cmake --build app/build --target demo --parallel 10
 
 **[문서·소스]** [실행 진입점](../app/workbench.cpp)에서 데모는 `~/Library/Application Support/The Thinking Circuit/Demo/`, 일반 작업대는 `~/Library/Application Support/NN Complete/Workbench/`를 사용한다. 문제별 작업본과 보관함은 `campaign.json`, 환경 설정은 `settings.json`에 기록한다.
 
-**[문서·소스]** 기본 실행은 [표지와 과제 지도](local/tutorial-lobby-2026-12-14.md)에서 시작한다. `--script lobby`는 표지, 지도, 잠금 안내, 첫 과제 예시, 작업대, 복귀한 표지를 기록한다. 저장본이 있으면 지도를 열고 키보드로 초점을 옮긴 뒤 표지에서 마지막 작업을 이어 연다. 일반 `--shot`은 작업대를 직접 캡처한다.
+**[문서·소스]** 기본 실행은 [시작 화면과 과제 지도](local/tutorial-lobby-2026-12-14.md)에서 시작한다. `--script lobby`는 표지, 지도, 잠금 안내, 첫 과제 예시, 작업대, 복귀한 표지를 기록한다. 저장본이 있으면 지도를 열고 키보드로 초점을 옮긴 뒤 표지에서 마지막 작업을 이어 연다. 일반 `--shot`은 작업대를 직접 캡처한다.
 
 ```sh
 SDL_VIDEO_DRIVER=no-video-allowed app/build/workbench --script lobby --shots '0:/tmp/lobby.bmp,1:/tmp/map.bmp,2:/tmp/lock.bmp,3:/tmp/preview.bmp,4:/tmp/board.bmp,5:/tmp/return.bmp'
 ```
+
+**[문서·소스] 실측(Apple M3 Pro / macOS 27.3, 2026-12-15)**　데모 0.1.11 빌드 12의 arm64 Release ZIP을 임시 위치에 풀고 임시 서명과 실행 파일을 확인했다. 새 진행과 기존 저장 사본, 반례 수정까지 무창 개발 빌드와 데모의 BMP 12쌍이 일치했다. Launch Services로도 무창 실행해 [시작 화면](../app/results/paper-2026-12-15/title.png), [과제 지도](../app/results/paper-2026-12-15/map.png), 첫 작업대의 BMP를 대조했다. CTest 18개가 3회씩 통과했다. 기존 진행 파일과 설정 파일의 SHA-256은 변경 전후 동일했다. [첫 플레이 점검과 시연 범위](local/tutorial-lobby-2026-12-14.md#첫-플레이-점검)에 입력 경로를 기록했다.
 
 **[문서·소스] 실측(Apple M3 Pro / macOS 27.3, 2026-12-15)**　데모 0.1.10 빌드 11의 arm64 Release ZIP을 풀어 임시 서명을 확인했다. 새 진행, 기존 진행의 사본, 반례와 수정까지 개발 빌드와 데모의 BMP 12쌍이 같았다. Launch Services로도 무창 실행해 [표지](../app/results/map-2026-12-15/cover.png), [지도](../app/results/map-2026-12-15/map.png), 첫 작업대의 BMP가 일치했다. CTest 18개를 각각 3회 실행해 모두 통과했다. 기존 저장과 설정의 SHA-256은 작업 전후 같았다.
 
@@ -53,6 +55,6 @@ SDL_VIDEO_DRIVER=no-video-allowed app/build/workbench --script lobby --shots '0:
 ## 코드와 기록
 
 - [회로 계산](../core/graph.cpp)과 [판정](../core/judge.cpp)
-- [표지와 과제 지도](../app/stage_map.cpp), [과제 예시와 XOR](../app/intro.cpp)
+- [과제 지도](../app/stage_map.cpp), [시작 화면과 과제 예시](../app/intro.cpp)
 - [문제별 작업본과 저장](../app/session.cpp), [튜토리얼](../app/tutorial.cpp), [계산 재생](../app/playback.cpp)
 - [진행 상태와 다음 작업](../plans/redesign.md#다음-작업), [설계·검증 기록](README.md)

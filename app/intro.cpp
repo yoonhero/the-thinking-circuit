@@ -1,30 +1,13 @@
 #include "editor.hpp"
+#include "intro_art.hpp"
 #include <algorithm>
 #include <cmath>
 #include <numeric>
 
 namespace nnc {
-namespace {
-constexpr Color paper{.976f, .969f, .937f}, ink{.149f, .153f, .133f}, rust{.886f, .278f, .086f};
-constexpr Color grey{.34f, .35f, .32f}, hair{.79f, .79f, .74f}, green{.03f, .38f, .31f};
-Pt cell(int i) { return {-264.f + (i % 2) * 128.f, -58.f + (i / 2) * 128.f}; }
-Color fade(Color c, float a) {
-  c.a *= a;
-  return c;
-}
-void left(Draw& d, float x, float y, const std::string& label, Font f, Color c, float z = 1) {
-  d.centered(label, {x + d.text_width(label, f) * z / 2, y}, f, c, z);
-}
-void dot(Draw& d, Pt p, bool on, float r) {
-  if (on)
-    d.disc(p.x, p.y, r, rust);
-  else
-    d.ring(p.x, p.y, r * .75f, r / 3, ink);
-}
-void symbol(Draw& d, Pt p, const char* name, float size, Color c) {
-  d.image(std::string("sf:") + name, p.x - size / 2, p.y - size / 2, size, size, c);
-}
-}  // namespace
+using namespace intro_art;
+static constexpr float table_start_ms = 1090;
+static Pt cell(int i) { return {-264.f + (i % 2) * 128.f, -58.f + (i / 2) * 128.f}; }
 
 float Editor::intro_scale() const { return std::min({1.3f, w / 1100.f, h / 720.f}); }
 
@@ -33,7 +16,6 @@ void Editor::open_intro(Intro::View view, bool first_visit) {
   if (view == Intro::Lobby && !has_session) s.books.erase(s.puzzle.id);
   const auto now = SDL_GetTicksNS();
   const bool home = intro && intro->view == Intro::Lobby;
-  const float cover_ms = home ? intro->cover_ms + elapsed_ms(now, intro->started) : 0;
   cancel();
   clear_board_motion();
   reset_selection();
@@ -42,18 +24,13 @@ void Editor::open_intro(Intro::View view, bool first_visit) {
   focus = "intro-go";
 
   if (view == Intro::Example && s.puzzle.id == "3-1") view = Intro::Xor;
-  const bool leaving_map = intro && intro->view == Intro::Map && !s.settings.reduced &&
-                           (first_visit || view == Intro::Lobby);
-  if (leaving_map) {
-    setup_controls(now);
-    intro->departing_map = std::move(controls);
-    intro->map_age = elapsed_ms(now, intro->started);
+  const bool leaving = !s.settings.reduced && intro &&
+      ((intro->view == Intro::Map && (first_visit || view == Intro::Lobby)) || (home && view == Intro::Map));
+  if (leaving) {
+    setup_controls();
+    intro->departing = std::move(controls);
+    intro->previous_ms = elapsed_ms(now, intro->started);
     if (first_visit) intro->suggested = s.puzzle.id;
-    else {
-      // The sweep over the map may have overtaken an unfinished cover drawing.
-      const float reached = (intro->map_age - 100) / 360;
-      intro->cover_ms = std::max(intro->cover_ms + intro->map_age, reached * 470 + 80);
-    }
   } else intro.emplace();
   auto& scene = *intro;
   scene.view = view;
@@ -67,28 +44,38 @@ void Editor::open_intro(Intro::View view, bool first_visit) {
   scene.revealing = view == Intro::Xor && !s.settings.reduced;
   if (view == Intro::Map) {
     scene.from_board = !home && has_session;
-    scene.cover_ms = cover_ms;
     const bool sorter = saved_sorter().has_value();
+    scene.suggested.clear();
+    scene.save_slot = -1;
     if (scene.from_board && s.passed() && !s.puzzle.next.empty() &&
-        s.lock_reason(puzzle_for(s.puzzle.next), sorter).empty())
+        s.lock_reason(puzzle_for(s.puzzle.next), sorter).empty()) {
       scene.suggested = s.puzzle.next;
-    else if (scene.from_board && !s.passed())
+    } else if (scene.from_board && !s.passed() && s.puzzle.in_tutorial()) {
       scene.suggested = s.puzzle.id;
-    else if (s.cleared("2-2") && !sorter && !s.books.contains("3-1"))
+    } else if (s.cleared("2-2") && !sorter && !s.books.contains("3-1")) {
       scene.suggested = "2-2";
-    else
+    } else {
       for (const auto& p : campaign())
-        if (!s.cleared(p.id) && s.lock_reason(p, sorter).empty()) {
+        if (p.in_tutorial() && !s.cleared(p.id) && s.lock_reason(p, sorter).empty()) {
           scene.suggested = p.id;
           break;
         }
-    if (scene.suggested.empty()) scene.suggested = s.puzzle.id;
-    focus = "open-" + scene.suggested;
+    }
+    if (scene.suggested == "2-2" && !sorter) scene.save_slot = s.completed_slot("2-2");
+    focus = scene.suggested.empty() ? "intro-back" : "open-" + scene.suggested;
   }
 }
 void Editor::enter_board() {
   const bool first = intro->first_visit;
   const int selected = intro->sample;
+  const auto now = SDL_GetTicksNS();
+  if (first && !s.settings.reduced && !intro->revealing && intro->departing.empty()) {
+    setup_controls();
+    input_arrival = std::move(intro);
+    input_arrival->departing = std::move(controls);
+    input_arrival->previous_ms = elapsed_ms(now, input_arrival->started);
+    input_arrival->started = now;
+  }
   intro.reset();
   if (!has_session) s.books.try_emplace(s.puzzle.id);
   has_session = true;
@@ -96,7 +83,8 @@ void Editor::enter_board() {
     sample(selected);
     show_input_flow();
   }
-  guide_started = SDL_GetTicksNS();
+  guide_started = now;
+  if (input_arrival) guide_started += Uint64(input_arrival->input_travel_ms() * 1e6);
   if (returning) returning->start = guide_started;
   focus.clear();
   hover.clear();
@@ -107,9 +95,19 @@ void Editor::intro_button(Pt p, float width, float height, std::string id, std::
   Box b{w / 2.f + (p.x - width / 2) * z, h / 2.f + (p.y - height / 2) * z, width * z, height * z};
   controls.push_back({b, std::move(id), std::move(label), enabled});
 }
-void Editor::intro_controls(Uint64 now) {
-  if (intro->view == Intro::Lobby || intro->view == Intro::Map) {
-    stage_controls(s.settings.reduced ? 10000.f : elapsed_ms(now, intro->started));
+bool Editor::intro_hot(const Control& c) const {
+  // A stationary pointer still belongs to the page that sent us here.
+  return mouse_after_focus ? c.box.has(mouse) : keyboard_focus && focus == c.id;
+}
+void Editor::intro_controls() {
+  if (intro->view == Intro::Lobby) {
+    intro_button({0, 161}, 266, 60, "intro-go", has_session ? "이어하기" : "튜토리얼 시작");
+    if (has_session) intro_button({-68, 237}, 124, 44, "map", "과제 지도");
+    intro_button({has_session ? 68.f : 0.f, 237}, 124, 44, "settings", "설정");
+    return;
+  }
+  if (intro->view == Intro::Map) {
+    stage_controls();
     return;
   }
   if (intro->view == Intro::Xor || intro->view == Intro::Review) {
@@ -151,6 +149,11 @@ void Editor::intro_action(std::string id) {
     } else if (id == "intro-restart") {
       if (const int slot = s.unused_tutorial_slot(); has_session && !intro->from_board && slot >= 0)
         switch_workspace("1-1", slot);
+    } else if (id == "open-2-2" && intro->save_slot >= 0) {
+      // Enter the named passing slot before opening its normal save sheet. Never auto-save a chip.
+      const int slot = intro->save_slot;
+      switch_workspace("2-2", slot);
+      if (!intro && s.puzzle.id == "2-2" && s.last_slot("2-2") == slot && s.passed()) open_composer(true);
     } else if (id.starts_with("open-")) {
       for (const auto& p : campaign())
         if (p.id == id.substr(5)) {
@@ -163,8 +166,8 @@ void Editor::intro_action(std::string id) {
   if (id == "intro-back") {
     enter_board();
   } else if (id == "intro-go") {
-    if (intro->revealing) {
-      intro->departing_map.clear();
+    if (intro->revealing && elapsed_ms(SDL_GetTicksNS(), intro->started) < table_start_ms) {
+      intro->departing.clear();
       intro->revealing = false;
       return;
     }
@@ -177,13 +180,13 @@ void Editor::intro_action(std::string id) {
   } else if (id == "intro-swap" || id == "intro-prev") {
     const int step = id == "intro-prev" ? -1 : 1;
     const int count = int(s.puzzle.cases.size());
-    intro->departing_map.clear();
+    intro->departing.clear();
     intro->sample = (intro->sample + step + count) % count;
     intro->started = SDL_GetTicksNS();
     intro->arrived = 0;
     sound("connect");
   } else if (id.starts_with("intro-dot-")) {
-    intro->departing_map.clear();
+    intro->departing.clear();
     intro->revealing = false;
     intro->sample = id.back() - '0';
     sound("connect");
@@ -217,22 +220,50 @@ void Editor::intro_key(SDL_Keycode k, SDL_Keymod mod) {
 }
 
 namespace {
-// Only the XOR task detaches the four dots from the 07 Trace lettering.
-void xor_logo(Draw& d, float ms) {
-  const float fade_out = smooth((ms - 310) / 550);
-  if (fade_out < 1) d.image("trace", -275, -191, 550, 332.f * 550 / 655, fade(ink, 1 - fade_out));
+// Both the title and the XOR lesson use the same lettering and the original four dot anchors.
+void wordmark(Draw& d, float ms, bool home, float alpha) {
+  const float top = home ? -242.f : -191.f;
+  const float lettering = home ? 1.f : 1 - smooth((ms - 310) / 550);
+  constexpr float z = 550.f / 655;
+  if (lettering > 0) d.image("trace", -275, top, 550, 332 * z, fade(ink, alpha * lettering));
   for (int i = 0; i != 4; ++i) {
-    const float t = smooth((ms - 420 - 60 * i) / 940);
-    const float x = -275 + (216 + 231 * (i % 2)) * 550.f / 655;
-    const float y = -191 + (101 + 128 * (i / 2)) * 550.f / 655;
+    const float t = home ? 0 : smooth((ms - 420 - 60 * i) / 940);
+    const float x = -275 + (216 + 231 * (i % 2)) * z;
+    const float y = top + (101 + 128 * (i / 2)) * z;
     auto to = cell(i);
     Pt p{std::lerp(x, to.x, t), std::lerp(y, to.y, t) + (i / 2 ? 1 : -1) * 20 * std::sin(t * 3.14159f)};
-    dot(d, p, i == 1 || i == 2, std::lerp(12.f * 550 / 655, 27.f, t));
+    dot(d, p, i == 1 || i == 2, std::lerp(12 * z, 27.f, t), alpha);
   }
 }
-void xor_table(Draw& d, const Editor& e, float a) {
-  const auto index = e.intro->sample;
-  const bool review = e.intro->view == Intro::Review;
+void lobby(Draw& d, const Editor& e, const std::vector<Control>& buttons, float alpha) {
+  const float z = e.intro_scale();
+  d.transform(e.w / 2.f, e.h / 2.f, z);
+  wordmark(d, 0, true, alpha);
+  if (e.has_session) {
+    d.centered(e.s.puzzle.title + "    ·    작업본 " + char('A' + e.s.last_slot(e.s.puzzle.id)),
+               {0, 86}, Font::Goal, fade(grey, alpha));
+    d.rect(0, 228, 1, 18, fade(hair, alpha));
+  }
+  d.transform(0, 0, 1);
+  for (const auto& c : buttons) {
+    const bool keys = e.keyboard_focus && !e.mouse_after_focus;
+    const bool hot = e.intro->view == Intro::Lobby && e.intro_hot(c);
+    const auto color = fade(hot ? green : ink, alpha);
+    auto r = c.box;
+    auto p = r.center();
+    if (hot && e.pressed_control == c.id && !e.s.settings.reduced) p.y += 2 * z;
+    if (c.id == "intro-go") {
+      d.round_rect(r.x, p.y - r.h / 2, r.w, r.h, 10 * z, color);
+      d.centered(c.label, {p.x - 13 * z, p.y}, Font::Goal, fade(paper, alpha), z * 1.06f);
+      symbol(d, {p.x + 102 * z, p.y}, "arrow.right", 19 * z, fade(paper, alpha));
+    } else d.centered(c.label, p, Font::Goal, color, z);
+    if (hot && keys) d.frame(r.x - 5, r.y - 5, r.w + 10, r.h + 10, 2, fade(green, alpha), 13 * z);
+  }
+}
+constexpr Pt operands[] = {{106, -41}, {232, -41}};
+void xor_table(Draw& d, const Editor& e, const Intro& scene, float a) {
+  const auto index = scene.sample;
+  const bool review = scene.view == Intro::Review;
   int x = index / 2, y = index % 2;
   auto dark = fade(ink, a), soft = fade(grey, a), active = fade(green, a);
   d.rect(-392, -122, 320, 1.4f, fade(hair, a));
@@ -247,23 +278,39 @@ void xor_table(Draw& d, const Editor& e, float a) {
   const auto result = review ? *e.s.verdict->cases.at(index).outputs.at("out").actual : double(x ^ y);
   d.centered(review ? "내 회로" : "출력", {232, -129}, Font::Goal, soft);
   // The operands are the axes of the table. Keep the chosen lamp and the numeric result together.
-  d.centered(std::to_string(x), {106, -41}, Font::Value, dark, 2.2f);
+  if (e.intro) {
+    d.centered(std::to_string(x), operands[0], Font::Value, dark, 2.2f);
+    d.centered(std::to_string(y), operands[1], Font::Value, dark, 2.2f);
+  }
   d.ring(169, -41, 17, 3, dark);
   d.stroke({{157, -41}, {181, -41}}, 3, dark);
   d.stroke({{169, -53}, {169, -29}}, 3, dark);
-  d.centered(std::to_string(y), {232, -41}, Font::Value, dark, 2.2f);
   for (int sign : {-1, 1}) d.rect(282, -43 + sign * 6, 26, 4, dark);
   d.centered(number(result), {358, -41}, Font::Value, x == y ? dark : fade(rust, a), 2.2f);
   d.centered("다르면 1, 같으면 0", {232, 42}, Font::Goal, soft);
 }
 
+constexpr float mid = -36, side = 286;
+float row(int i, int n) { return mid + (i - (n - 1) / 2.f) * (n == 3 ? 96 : 124); }
+void input_value(Draw& d, Pt center, double value, float z = 1, float zoom = 1, float t = 0, float a = 1,
+                 bool from_equation = false) {
+  const auto text = number(value);
+  const float width = d.text_width(text, Font::Value);
+  const float scale = std::lerp(z, zoom * 25 / 34, t);
+  const float type = std::lerp(z * (from_equation ? 2.2f : std::min(1.65f, 48 / width)),
+                               zoom * std::min(1.f, 34 / width), t);
+  const float ring = from_equation ? a * smooth(t * 4) : a;
+  d.disc(center.x, center.y, 35 * scale, fade(paper, ring));
+  d.ring(center.x, center.y, 34 * scale, 2 * scale, fade(ink, ring));
+  d.ring(center.x, center.y, 30 * scale, scale, fade(hair, ring));
+  d.centered(text, center, Font::Value, fade(ink, a), type);
+}
+
 // Render only the relation between the puzzle's own inputs and targets, never a solution graph.
-void example(Draw& d, Editor& e, float ms) {
+void example(Draw& d, Editor& e, Intro& scene, float ms) {
   const auto& puzzle = e.s.puzzle;
-  const auto& sample = puzzle.cases.at(e.intro->sample);
+  const auto& sample = puzzle.cases.at(scene.sample);
   const int inputs = int(puzzle.input_names.size()), outputs = int(puzzle.output_names.size());
-  constexpr float mid = -36, side = 286;
-  auto row = [](int i, int n) { return mid + (i - (n - 1) / 2.f) * (n == 3 ? 96 : 124); };
   auto value = [&](int i) { return sample.inputs.at(puzzle.input_names[i]); };
   auto digit = [&](Pt at, double v, Color c, float size = 1.f) {
     const auto label = number(v);
@@ -291,9 +338,7 @@ void example(Draw& d, Editor& e, float ms) {
   for (int i = 0; i < inputs; ++i) {
     const float y = row(i, inputs);
     d.centered(puzzle.input_names[i], {-side - 60, y}, Font::Constant, grey);
-    d.ring(-side, y, 34, 2, ink);
-    d.ring(-side, y, 30, 1, hair);
-    digit({-side, y}, value(i), ink);
+    if (e.intro) input_value(d, {-side, y}, value(i));
   }
 
   const bool neuron = puzzle.id == "1-3", maximum = puzzle.id == "2-1";
@@ -356,38 +401,90 @@ void example(Draw& d, Editor& e, float ms) {
       }
     }
     if (t > 0) digit(p, sample.target.at(pin), fade(inside ? green : rust, alpha), 1 + .11f * settle);
-    if (age(i) >= duration && i >= e.intro->arrived) {
-      e.intro->arrived = i + 1;
+    if (e.intro && age(i) >= duration && i >= scene.arrived) {
+      scene.arrived = i + 1;
       if (!e.s.settings.reduced && age(i) - duration < 120) e.sound("layer" + std::to_string(i));
     }
   }
 }
 }  // namespace
 
-void Editor::draw_intro(Draw& d, Uint64 now) {
-  const auto view = intro->view;
-  const float z = intro_scale();
-  const float ms = s.settings.reduced ? 10000.f : elapsed_ms(now, intro->started);
-  if (view == Intro::Lobby || view == Intro::Map) {
-    draw_stage_map(d, ms);
+void Editor::finish_input_arrival() {
+  if (!input_arrival) return;
+  input_arrival.reset();
+  // An early click hands control to the live board, including any waiting signal or sorter.
+  guide_started = std::min(guide_started, SDL_GetTicksNS());
+  if (returning) returning->start = guide_started;
+}
+
+// Move only the example's inputs. Wires, operations and outputs belong to the live board.
+void Editor::draw_input_arrival(Draw& d, Uint64 now) {
+  auto& lesson = *input_arrival;
+  const float elapsed = elapsed_ms(now, lesson.started);
+  const float travel = lesson.input_travel_ms();
+  constexpr float dissolve = 120, settle = 95;
+  if (elapsed >= travel + settle || s.settings.reduced || page != Page::None) {
+    input_arrival.reset();
     return;
   }
-  if (ms >= 1590) intro->revealing = false;
-  if (ms >= 410) intro->departing_map.clear();
-  const bool opening = !intro->departing_map.empty();
-  if (opening) open_example_sheet(d, ms);
-  const float arrive = intro->revealing ? smooth((ms - 1090) / 500) : 1;
-  const auto hot = [&](const Control& c) {
-    return keyboard_focus && !mouse_after_focus ? focus == c.id : c.box.has(mouse);
+  // The outgoing ink dissolves in place. The two operands leave XOR together, then split to x and y.
+  const bool equation = lesson.view == Intro::Xor;
+  const float z = intro_scale();
+  const float t = motion_ease((elapsed - 40) / (travel - 40), {.35f, 0}, {.24f, 1});
+  const float reveal = smooth((elapsed - dissolve) / (travel + settle - dissolve));
+  d.rect(0, 0, w, h, fade(paper, 1 - reveal));
+  if (elapsed < dissolve) {
+    draw_lesson(d, lesson, lesson.previous_ms, lesson.departing);
+    d.rect(0, 0, w, h, fade(paper, smooth(elapsed / dissolve)));
+  }
+  const auto& inputs = s.puzzle.input_names;
+  const float a = 1 - smooth((elapsed - travel) / settle);
+  for (size_t i = 0; i < inputs.size(); ++i) {
+    const auto* node = graph().find(io_node(graph(), inputs[i]));
+    const auto to = screen(anchor(*node));
+    const Pt from = equation ? operands[i] : Pt{-side, row(i, inputs.size())};
+    const Pt center{std::lerp(w / 2.f + from.x * z, to.x, t), std::lerp(h / 2.f + from.y * z, to.y, t)};
+    input_value(d, center, s.puzzle.cases.at(s.sample).inputs.at(inputs[i]), z, s.camera.z, t, a, equation);
+  }
+}
+
+void Editor::draw_intro(Draw& d, Uint64 now, float enter) {
+  const auto view = intro->view;
+  const float ms = s.settings.reduced ? 10000.f : elapsed_ms(now, intro->started);
+  d.rect(0, 0, w, h, fade(paper, enter));
+  const auto transition = [&] {
+    if (intro->departing.empty()) return;
+    if (ms >= 260) {
+      intro->departing.clear();
+      return;
+    }
+    // Lose the previous ink before the new labels are legible. The paper stays in place.
+    d.rect(0, 0, w, h, fade(paper, 1 - smooth((ms - 80) / 180)));
+    const float old = 1 - smooth(ms / 170);
+    if (old <= 0) return;
+    if (view == Intro::Map) lobby(d, *this, intro->departing, old);
+    else draw_stage_map(d, intro->previous_ms, old, intro->departing);
   };
-  d.rect(0, 0, w, h, paper);
+  if (view == Intro::Lobby || view == Intro::Map) {
+    if (view == Intro::Lobby) lobby(d, *this, controls, 1);
+    else draw_stage_map(d, ms, intro->from_board ? smooth((ms - 74) / 166) : 1, controls);
+  } else draw_lesson(d, *intro, ms, controls);
+  transition();
+  if (!notice.empty() && now / 1000000 < notice_end) d.centered(notice, {w / 2.f, h - 36.f}, Font::Body, kRed);
+}
+
+void Editor::draw_lesson(Draw& d, Intro& scene, float ms, const std::vector<Control>& buttons) {
+  const auto view = scene.view;
+  const float z = intro_scale();
+  if (ms >= table_start_ms + 500) scene.revealing = false;
+  const float arrive = scene.revealing ? smooth((ms - table_start_ms) / 500) : 1;
   d.transform(w / 2.f, h / 2.f, z);
   d.rect(-470, -238, 940, 1, fade(hair, arrive));
   d.rect(-470, 233, 940, 1, fade(hair, arrive));
   if (view == Intro::Xor || view == Intro::Review) {
     d.rect(6, -181, 1, 362, fade(hair, arrive));
-    xor_table(d, *this, arrive);
-    xor_logo(d, intro->revealing ? ms : 1590);
+    xor_table(d, *this, scene, arrive);
+    wordmark(d, scene.revealing ? ms : table_start_ms + 500, false, 1);
     if (view == Intro::Review) d.centered("내 XOR", {444, -272}, Font::Body, grey);
     else {
       left(d, -468, -272, s.puzzle.id, Font::Constant, fade(grey, arrive));
@@ -396,17 +493,17 @@ void Editor::draw_intro(Draw& d, Uint64 now) {
   } else {
     left(d, -468, -272, s.puzzle.id, Font::Constant, grey);
     left(d, -407, -272, s.puzzle.title, Font::Title, ink, 1.15f);
-    example(d, *this, ms);
+    example(d, *this, scene, ms);
   }
   d.transform(0, 0, 1);
-  for (const auto& c : controls) {
+  for (const auto& c : buttons) {
     auto r = c.box;
     auto p = r.center();
-    bool over = hot(c);
+    const bool over = intro && intro_hot(c);
     const bool primary = c.id == "intro-go";
     const bool back = c.id == "intro-back";
     if (c.id.starts_with("intro-dot-")) {
-      if (over && c.id.back() - '0' != intro->sample)
+      if (over && c.id.back() - '0' != scene.sample)
         d.frame(r.x, r.y, r.w, r.h, 1.6f, fade(green, arrive), 12);
       continue;
     }
@@ -429,7 +526,5 @@ void Editor::draw_intro(Draw& d, Uint64 now) {
     if (over && keyboard_focus && !mouse_after_focus)
       d.frame(r.x - 5, r.y - 5, r.w + 10, r.h + 10, 2, fade(green, arrive), 13);
   }
-  if (opening) d.clip({0, 0}, {float(w), float(h)});
-  if (!notice.empty() && now / 1000000 < notice_end) d.centered(notice, {w / 2.f, h - 36.f}, Font::Body, kRed);
 }
 }  // namespace nnc

@@ -453,7 +453,7 @@ using namespace nnc;
           if (!button.enabled) button.alphaValue = .45;
         }
       }
-      NSString* message = session.cleared("2-2") && !m.can_reuse ? @"정렬기를 보관하면 XOR과 세 칸 정렬기가 열립니다." : @"";
+      NSString* message = session.cleared("2-2") && !m.can_reuse ? @"정렬기를 저장하면 XOR과 세 칸 정렬기가 열립니다." : @"";
       self.error = [self label:m.error.empty() ? message : ns(m.error) frame:NSMakeRect(26, 466, w-52, 26)
                         size:13 bold:NO];
       self.error.textColor = m.error.empty() ? rgb(0x64695e) : rgb(0xc94735);

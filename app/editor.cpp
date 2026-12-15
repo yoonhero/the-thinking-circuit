@@ -719,6 +719,7 @@ void Editor::pick_stage(const std::string& id) {
 }
 
 void Editor::action(const std::string& k, const std::string& value) {
+  finish_input_arrival();
   if ((k == "lobby" || k == "map") && page == Page::Puzzles) {
     menu(Page::None);
     open_intro(k == "lobby" ? Intro::Lobby : Intro::Map);
@@ -1282,6 +1283,7 @@ bool Editor::finish_wire(PortRef to) {
   return true;
 }
 void Editor::down(Pt p, int clicks, SDL_Keymod mod) {
+  finish_input_arrival();
   rejected_at = 0;
   pressed_control.clear();
   keyboard_focus = false;
@@ -1293,6 +1295,9 @@ void Editor::down(Pt p, int clicks, SDL_Keymod mod) {
   if (page != Page::None || export_busy)
     return;
   if (intro) {
+    // A second click on the previous page cannot skip the newly opened example.
+    if (clicks > 1 && !mouse_after_focus) return;
+    mouse_after_focus = true;
     setup_controls();
     for (const auto& c : controls)
       if (c.enabled && c.box.has(p)) pressed_control = c.id;
@@ -1739,6 +1744,7 @@ void Editor::up(Pt p, Uint64 at) {
   }
 }
 void Editor::key(SDL_Keycode k, SDL_Keymod mod) {
+  finish_input_arrival();
   shift = mod & SDL_KMOD_SHIFT;
   if (k == SDLK_ESCAPE) clear_cable_motion();
   if (!intro && !pressed_control.empty()) {
@@ -1867,6 +1873,7 @@ void Editor::key(SDL_Keycode k, SDL_Keymod mod) {
     fit();
 }
 void Editor::wheel(Pt p, float dx, float dy, SDL_Keymod mod) {
+  finish_input_arrival();
   if (intro || page != Page::None || editing || crop || export_busy || gesture == Gesture::Pan)
     return;
   // Cocoa already applies the system scroll preference. SDL negates only horizontal

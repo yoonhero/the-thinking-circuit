@@ -49,6 +49,7 @@ struct Session : Workspace {
   std::map<std::string, Book> books;
   int last_slot(const std::string& id) const;
   const Workspace* workspace(const std::string& id, int slot) const;
+  int completed_slot(const std::string& id) const;
   const Workspace* completed(const std::string& id) const;
   void inspect();
   bool cleared(const std::string& id) const;

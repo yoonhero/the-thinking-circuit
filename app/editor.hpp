@@ -25,29 +25,37 @@ struct Intro {
   int arrived = 0;
   bool first_visit = false;
   bool from_board = false;
-  float cover_ms = 0;
   std::string suggested;
-  // Only for drawing the outgoing map. New screen controls take input immediately.
-  std::vector<Control> departing_map;
-  float map_age = 0;
+  int save_slot = -1;
+  // Keep only the fading page's drawing data. The new page owns all input.
+  std::vector<Control> departing;
+  float previous_ms = 0;
+  float input_travel_ms() const { return view == Xor ? 460.f : 300.f; }
 };
 struct Editor {
   std::optional<Intro> intro;
   bool has_session = true;
   Uint64 guide_started = 0;
+  std::optional<Intro> input_arrival;
+  Uint64 board_frame = 0;
   void open_intro(Intro::View, bool first_visit = false);
   float intro_scale() const;
   void intro_button(Pt, float, float, std::string id, std::string label, bool enabled = true);
-  void stage_controls(float ms);
+  bool intro_hot(const Control& c) const;
+  void stage_controls();
   void stage_key(SDL_Keycode);
-  void draw_stage_map(Draw&, float ms);
-  void open_example_sheet(Draw&, float ms);
+  void draw_stage_map(Draw&, float ms, float opacity, const std::vector<Control>&);
   void pick_stage(const std::string& id);
   void enter_board();
-  void intro_controls(Uint64 now);
+  void intro_controls();
   void intro_action(std::string);
   void intro_key(SDL_Keycode, SDL_Keymod);
-  void draw_intro(Draw&, Uint64);
+  void draw_intro(Draw&, Uint64, float enter);
+  void draw_lesson(Draw&, Intro&, float ms, const std::vector<Control>&);
+  void finish_input_arrival();
+  void draw_input_arrival(Draw&, Uint64);
+  void board_controls(Uint64);
+  void draw_workbench(Draw&, Uint64);
   void draw_backdrop(Draw&, Uint64);
   Session s;
   std::optional<Playback> playback;

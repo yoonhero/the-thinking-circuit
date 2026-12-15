@@ -277,13 +277,16 @@ Box Editor::inspection_box() const {
   return {w - 20 - width, h - 84.f, width, 60};
 }
 void Editor::setup_controls(Uint64 now_ns) {
+  if (intro) {
+    controls.clear();
+    intro_controls();
+  } else board_controls(now_ns);
+}
+
+void Editor::board_controls(Uint64 now_ns) {
   dock_motion.sample(s.drawer && !armed && !paste && !definition_edit, s.settings.reduced, now_ns);
   const auto now_ms = now_ns / 1000000;
   controls.clear();
-  if (intro) {
-    intro_controls(now_ns);
-    return;
-  }
   auto add = [&](Box b, std::string id, std::string label, bool enabled = true, int number_key = 0) {
     controls.push_back({b, id, label, enabled, number_key});
   };
@@ -326,7 +329,10 @@ void Editor::setup_controls(Uint64 now_ns) {
       Box stock{tray.x + 4, tray.y + 14, kSorterPitch - 8, 68};
       if (auto index = saved_sorter()) {
         const int remaining = s.puzzle.sorters - used[Kind::Circuit];
-        add(stock, "reuse-chip", part_caption(s.library[*index].name, remaining), remaining > 0, 1);
+        auto name = s.library[*index].name;
+        if (s.guide && s.puzzle.id == "3-1" && name.find("정렬기") == std::string::npos)
+          name = "정렬기 · " + name;
+        add(stock, "reuse-chip", part_caption(name, remaining), remaining > 0, 1);
       } else {
         add(stock, "open-2-2", "두 칸 정렬기 저장");
       }
@@ -384,7 +390,7 @@ void Editor::setup_controls(Uint64 now_ns) {
       : !s.folded.empty() ? "펼치기"
                           : check_caption(s, current_verdict, passed));
   if (!definition_edit && passed && (s.puzzle.id != "2-2" || saved_sorter(true)))
-    add(check_tag(), "next-puzzle", "과제 지도");
+    add(check_tag(), "next-puzzle", s.puzzle.next.empty() ? "과제 지도" : "다음 과제 선택");
   if (!armed && !paste && can_restore && !notice.empty() && now_ms < notice_end)
     add(restore_button(*this), "restore", "되돌리기 · ⌘Z");
   capture_controls(*this, now_ms);
@@ -397,13 +403,20 @@ void Editor::setup_controls(Uint64 now_ns) {
   }
 }
 void Editor::render(Draw& d, Uint64 now_ns) {
-  const auto now_ms = now_ns / 1000000;
+  // The outgoing circuit remains underneath the returning map, but its controls are never live.
+  const bool from_board = intro && intro->view == Intro::Map && intro->from_board && !s.settings.reduced;
+  const float enter = from_board ? smooth(elapsed_ms(now_ns, intro->started) / 170) : 1;
+  if (!intro) board_frame = now_ns;
+  if (!intro || (enter < 1 && board_frame)) draw_workbench(d, board_frame);
   if (intro) {
     setup_controls(now_ns);
-    draw_intro(d, now_ns);
-    draw_backdrop(d, now_ms);
-    return;
-  }
+    draw_intro(d, now_ns, enter);
+    draw_backdrop(d, now_ns / 1000000);
+  } else if (input_arrival) draw_input_arrival(d, now_ns);
+}
+
+void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
+  const auto now_ms = now_ns / 1000000;
   update_cable_motion(now_ns);
   const bool capturing = crop.has_value();  // 저장 프레임엔 조작 UI를 숨긴다
   std::string tooltip, under;
@@ -420,7 +433,7 @@ void Editor::render(Draw& d, Uint64 now_ns) {
     banner = d.fitted_text(notice, Font::Body, w - reserve - 48);
     notice_width = d.text_width(banner, Font::Body) + 24;
   }
-  setup_controls(now_ns);
+  board_controls(now_ns);
   const Graph& g = graph();
   static const Case no_target;
   const auto& cs = definition_edit ? no_target : s.puzzle.cases.at(s.sample);
@@ -454,9 +467,9 @@ void Editor::render(Draw& d, Uint64 now_ns) {
   if (cascade && (!animate || !quiet || (last_check ? !checked : !teaching))) cascade.reset();
   const float period = layer_ms;
   const float elapsed = last_check ? (now_ms >= *last_check ? float(now_ms - *last_check) : 0.f)
-                                   : elapsed_ms(now_ns, guide_started);
+                                   : now_ns < guide_started ? -1.f : elapsed_ms(now_ns, guide_started);
   float finish = cascade ? elapsed - period * cascade->last : 1e6f;
-  if (cascade) {
+  if (cascade && elapsed >= 0) {
     int step = std::min(cascade->last, int(elapsed / period));
     if (step != sounded_layer) {
       if (step < cascade->last)
@@ -693,6 +706,7 @@ void Editor::render(Draw& d, Uint64 now_ns) {
           if (known) d.ring(pt.x, pt.y, radius, 1.5, ink);
         }
       }
+      if (n.kind == Kind::Input && input_arrival && now_ns < guide_started) continue;
       if (n.kind == Kind::Input || n.kind == Kind::Output) {
         bool labels = !capturing || crop_labels;
         if (definition_edit)
@@ -1137,7 +1151,7 @@ void Editor::render(Draw& d, Uint64 now_ns) {
     }
   }
   draw_thumbnail(*this, d, now_ms);
-  draw_backdrop(d, now_ms);
+  if (!intro) draw_backdrop(d, now_ms);
 }
 void Editor::draw_backdrop(Draw& d, Uint64 now_ms) {
   float opacity = backdrop_opacity(now_ms);

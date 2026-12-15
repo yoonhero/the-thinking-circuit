@@ -81,10 +81,15 @@ const Workspace* Session::workspace(const std::string& id, int slot) const {
   const auto& other = it->second.inactive[slot];
   return other ? &*other : nullptr;
 }
+int Session::completed_slot(const std::string& id) const {
+  for (int i = 0; i < kSlots; ++i) {
+    const int slot = (last_slot(id) + i) % kSlots;
+    if (auto* work = workspace(id, slot); work && work->passed()) return slot;
+  }
+  return -1;
+}
 const Workspace* Session::completed(const std::string& id) const {
-  for (int i = 0; i < kSlots; ++i)
-    if (auto* work = workspace(id, (last_slot(id) + i) % kSlots); work && work->passed()) return work;
-  return nullptr;
+  return workspace(id, completed_slot(id));
 }
 bool Session::cleared(const std::string& id) const {
   auto it = books.find(id);
@@ -100,7 +105,7 @@ std::string Session::lock_reason(const Puzzle& p, bool has_sorter) const {
   else
     for (const auto& previous : campaign())
       if (previous.next == p.id) prerequisite = &previous;
-  if (p.sorters && !has_sorter) return "두 칸 정렬기 보관 후";
+  if (p.sorters && !has_sorter) return "두 칸 정렬기 저장 후";
   if (prerequisite && !cleared(prerequisite->id)) return prerequisite->title + " 통과 후";
   return {};
 }

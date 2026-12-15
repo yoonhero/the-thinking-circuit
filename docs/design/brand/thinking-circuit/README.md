@@ -1,8 +1,10 @@
 # The Thinking Circuit
 
-**[문서·소스]** 2026-12-14 · [07 Trace](type/07.svg)를 선택했다. [표지](cover.png)에는 워드마크를, [아이콘](../../../../app/art/icon.svg)에는 네 점을 쓴다. [데모](../../../development.md#튜토리얼-데모)의 [시작 화면](../../../../app/results/map-2026-12-15/cover.png)에서는 네 점을 제자리에 둔다. [XOR 과제](../../../../app/results/map-2026-12-15/xor.mp4)를 열면 네 점이 입력 표로 이동한다. macOS에서 librsvg를 설치하고 저장소 루트에서 `sh app/scripts/render_brand.sh`를 실행하면 표지와 아이콘 PNG를 다시 만들 수 있다.
+**[문서·소스]** 2026-12-14 · [07 Trace](type/07.svg)를 선택했다. [표지](cover.png)에는 워드마크를, [아이콘](../../../../app/art/icon.svg)에는 네 점을 쓴다. [데모](../../../development.md#튜토리얼-데모)의 [시작 화면](../../../../app/results/paper-2026-12-15/title.png)에서는 네 점을 제자리에 둔다. [XOR 과제](../../../../app/results/paper-2026-12-15/sorter-xor.mp4)를 열면 네 점이 입력 표로 이동한다. macOS에서 librsvg를 설치하고 저장소 루트에서 `sh app/scripts/render_brand.sh`를 실행하면 표지와 아이콘 PNG를 다시 만들 수 있다.
 
-**[설계자 해석] 2026-12-15**　사용자가 제시한 리처드 해밍의 *The Art of Doing Science and Engineering* 표지에서 짙은 올리브색 바탕, 가는 금색 선과 넓은 여백을 참고했다. [새로 그린 선](../../../../app/stage_map.cpp)의 꺾임과 갈래는 [과제 순서](../../../local/tutorial-lobby-2026-12-14.md#과제-지도)에 맞췄다. 글자와 네 점의 위치는 07 Trace 원본을 따른다.
+**[문서·소스] 사용자 결정 · 2026-12-15**　[시작 화면](../../../../app/intro.cpp)에 원래 쓰던 종이 바탕, 중앙의 검은 07 Trace, 주홍색 두 점과 검은 버튼을 복원했다. [지도](../../../../app/stage_map.cpp)도 같은 종이와 잉크를 쓰며, 통과한 길은 작업대의 신호와 같은 청록색으로 표시한다.
+
+**[설계자 해석]** 리처드 해밍의 책 표지를 참고해 만든 [이전 시안](../../../../app/results/map-2026-12-15/cover.png)은 색과 구도까지 너무 가깝게 따라갔다. 선이 뻗으며 갈라지는 동작만 이어받았다. 지도의 방향과 조각 모양은 게임에서 직접 보는 회로를 기준으로 정했다.
 
 ## 초기 시안
 

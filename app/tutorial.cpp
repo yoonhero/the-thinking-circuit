@@ -370,10 +370,11 @@ void Editor::draw_tutorial(Draw& d, const Trace& tr, Box keyboard_hint, Uint64 n
         if (c.id == "check") {
           const bool store = s.passed() && id == "2-2";
           if (!store) d.ring(p.x, p.y, 32 + 2 * wave, 1.5f, accent);
-          draw_check_tag(d, store ? "회로 저장" : "검사  ·  Space", false);
+          draw_check_tag(d, store ? "정렬기 저장" : "검사  ·  Space", false);
         } else if (c.id == "guide-compare") {
           suggest_compare = true;
-        } else if (guide_actions && !keyboard_focus && !tray_box().has(mouse)) {
+        } else if ((guide_actions || (c.id == "reuse-chip" && !returning)) &&
+                   !keyboard_focus && !tray_box().has(mouse)) {
           std::string name = c.id == "reuse-chip" ? "정렬기" : part_name(tray_kinds()[c.id.back() - '0']);
           d.centered(name + " 집기", {p.x, c.box.y - 18 - 3 * wave}, Font::Body, accent);
           d.frame(c.box.x - 2, c.box.y - 2, c.box.w + 4, c.box.h + 4, 1.5f, accent, 10);
