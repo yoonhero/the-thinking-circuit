@@ -245,11 +245,12 @@ Box Editor::detail_box(const Node& n, float center_x, float width, float height)
   float x = std::clamp(center_x - width / 2, 10.f, w - width - 10);
   float above = area.y - height - 16;
   float below = area.y + area.h + 16;
-  float bottom = std::max(96.f, dock_box().y - height - 8);
-  Box best{x, std::clamp(above, 96.f, bottom), width, height};
+  constexpr float top = kHeaderHeight + 8;
+  float bottom = std::max(top, dock_box().y - height - 8);
+  Box best{x, std::clamp(above, top, bottom), width, height};
   int fewest = INT_MAX;
-  for (float y : {above, below, 96.f, bottom}) {
-    if (y < 96 || y > bottom) continue;
+  for (float y : {above, below, top, bottom}) {
+    if (y < top || y > bottom) continue;
     Box candidate{x, y, width, height};
     int conflicts = 0;
     for (const auto& other : graph().nodes) {

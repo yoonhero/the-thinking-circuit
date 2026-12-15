@@ -85,7 +85,7 @@ void shot(NSView* view, const std::filesystem::path& directory, const char* name
 void check_constants(NSWindow* window, NSView* host) {
   Editor a;
   a.workspace_writable = a.prefs_writable = false;
-  a.s.start(neuron(), a.w, a.h - 88);
+  a.s.start(neuron(), a.w, a.h - kHeaderHeight);
   a.s.settings.reduced = true;
   auto g = add_node(a.graph(), Kind::AddConst, 180, 320).graph;
   const auto second = g.nodes.back().id;
@@ -141,7 +141,7 @@ void check_constants(NSWindow* window, NSView* host) {
 
   // Shrink the window while the selection belongs to the shared AppKit editor.
   auto mid = constant_slot(*a.graph().find(first)).center();
-  a.s.camera = {1250 - mid.x * 1.8, 740 - 88 - mid.y * 1.8, 1.8};
+  a.s.camera = {1250 - mid.x * 1.8, 740 - kHeaderHeight - mid.y * 1.8, 1.8};
   a.edit_constant(*a.graph().find(first));
   field = constant(host);
   text = editing(window, field);
@@ -165,7 +165,7 @@ void check_constants(NSWindow* window, NSView* host) {
 void check_accessibility(NSView* host) {
   Editor a;
   a.workspace_writable = false;
-  a.s.start(sort2(), a.w, a.h - 88);
+  a.s.start(sort2(), a.w, a.h - kHeaderHeight);
   a.s.settings.reduced = true;
   auto platform = std::unique_ptr<Platform>(create_cocoa_platform(host, [&](auto k, auto v) { a.action(k, v); }));
   a.platform = platform.get();
@@ -192,11 +192,20 @@ void check_accessibility(NSView* host) {
   a.action("accessible", "case-0");
   check(a.page == Page::Puzzles && a.s.sample == 1, "Modal let a board action through");
   a.menu(Page::None);
+  a.action("guide-example");
+  publish();
+  check([button("intro-go").accessibilityLabel containsString:@"두 칸 정렬기 · 입력 3, 1 · 출력 1, 3"],
+        "The task preview has no accessible input or target");
+  check([button("intro-swap") accessibilityPerformPress], "Cannot change the sample via accessibility");
+  publish();
+  check([button("intro-go").accessibilityLabel containsString:@"입력 1, 3 · 출력 1, 3"] &&
+            [button("intro-go") accessibilityPerformPress] && !a.intro && a.s.sample == 1,
+        "Accessible example return changed the player's case");
 }
 void check_settings_motion(NSWindow* window, NSView* host, const std::filesystem::path& shots) {
   Editor a;
   a.workspace_writable = a.prefs_writable = false;
-  a.s.start(sort2(), a.w, a.h - 88);
+  a.s.start(sort2(), a.w, a.h - kHeaderHeight);
   a.s.settings.reduced = false;
   auto platform = std::unique_ptr<Platform>(create_cocoa_platform(host, [&](auto k, auto v) { a.action(k, v); }));
   a.platform = platform.get();
@@ -231,7 +240,7 @@ void check_settings_motion(NSWindow* window, NSView* host, const std::filesystem
 void check_dialogs(NSView* host, const std::filesystem::path& shots) {
   Editor a;
   a.workspace_writable = false;
-  a.s.start(sort2(), a.w, a.h - 88);
+  a.s.start(sort2(), a.w, a.h - kHeaderHeight);
   a.s.settings.reduced = true;
   auto platform = std::unique_ptr<Platform>(create_cocoa_platform(host, [&](auto k, auto v) { a.action(k, v); }));
   a.platform = platform.get();
@@ -262,7 +271,9 @@ void check_dialogs(NSView* host, const std::filesystem::path& shots) {
         !a.s.history.can_undo(), "copy from selection panel");
   a.action("puzzles");
   press(find(host, @"slot-1-3-C"));
-  check(a.page == Page::None && a.s.puzzle.id == "1-3" && a.s.last_slot("1-3") == 2, "open neuron C");
+  check(a.page == Page::None && a.s.puzzle.id == "1-3" && a.s.last_slot("1-3") == 2 &&
+            a.intro && a.intro->view == Intro::Example, "open neuron C");
+  a.action("intro-go");
   a.action("puzzles");
   shot(find(host, @"open-1-3").superview, shots, "switch.png");
   press(find(host, @"open-2-2"));
@@ -285,11 +296,27 @@ void check_dialogs(NSView* host, const std::filesystem::path& shots) {
   shot(button.superview, shots, "delete.png");
   press(find(host, @"back"));
   check(a.s.library.size() == 1 && a.graph() == original, "Delete cancellation lost data");
+
+  a.s.start(campaign().front(), a.w, a.h - kHeaderHeight);
+  a.has_session = false;
+  a.open_intro(Intro::Lobby);
+  a.action("puzzles");
+  check(!find(host, @"restart") && !find(host, @"copy-to-B") &&
+            [find(host, @"slot-1-1-A").accessibilityLabel containsString:@"비어 있음"],
+        "Lobby marked the unopened first board as work in progress");
+  press(find(host, @"slot-1-2-B"));
+  check(a.intro && a.intro->view == Intro::Example && a.s.last_slot("1-2") == 1,
+        "Direct selection missed its preview");
+  a.action("intro-go");
+  a.action("puzzles");
+  press(find(host, @"open-1-1"));
+  check(a.intro && a.intro->view == Intro::Example && a.s.puzzle.id == "1-1",
+        "The unused lobby board consumed the first preview");
 }
 void check_search(NSWindow* window, NSView* host) {
   Editor a;
   a.workspace_writable = a.prefs_writable = false;
-  a.s.start(neuron(), a.w, a.h - 88);
+  a.s.start(neuron(), a.w, a.h - kHeaderHeight);
   a.s.settings.reduced = true;
   a.s.library.push_back({"Alpha", "1-3", a.graph(), 1, 1});
   a.s.library.push_back({"Beta", "1-3", a.graph(), 2, 1});
@@ -326,7 +353,7 @@ void check_search(NSWindow* window, NSView* host) {
 void check_validation(NSWindow* window, NSView* host, const std::filesystem::path& shots) {
   Editor e;
   e.workspace_writable = e.prefs_writable = false;
-  e.s.start(sort2(), e.w, e.h - 88);
+  e.s.start(sort2(), e.w, e.h - kHeaderHeight);
   e.s.settings.reduced = true;
   auto platform = std::unique_ptr<Platform>(create_cocoa_platform(host, [&](auto k, auto v) { e.action(k, v); }));
   e.platform = platform.get();

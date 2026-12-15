@@ -91,7 +91,7 @@ int main(int argc, char** argv) {
       check(app.activationPolicy == NSApplicationActivationPolicyProhibited, "Background policy");
       check(SDL_Init(SDL_INIT_EVENTS) && TTF_Init(), "Input/font init");
       Editor a;
-      a.s.start(sort2(), a.w, a.h - 88);
+      a.s.start(sort2(), a.w, a.h - kHeaderHeight);
       a.directory = tmp;
       auto original = a.graph();
       NSView* host = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, a.w, a.h)];

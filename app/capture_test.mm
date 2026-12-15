@@ -102,13 +102,13 @@ void backing_scale_test(const fs::path& dir) {
 }
 void grid_test(const fs::path& dir) {
   Editor e;
-  e.s.start(sort2(), e.w, e.h - 88);
+  e.s.start(sort2(), e.w, e.h - kHeaderHeight);
   e.s.settings.reduced = true;
   e.workspace_writable = e.prefs_writable = false;
   e.capture_file = dir / "grid.png";
   auto draw = std::unique_ptr<Draw>(Draw::offscreen(e.w, e.h, 2));
   draw->clear(kBoard);
-  e.s.camera = {110, 142, 1};
+  e.s.camera = {110, 400 - kHeaderHeight - 170, 1};
   for (float z : {.55f, 1.f, 1.8f}) {
     // Exercise the actual pointer-centered zoom; the world dot (210,170) stays fixed.
     e.zoom({320, 400}, z / e.s.camera.z);
@@ -162,7 +162,7 @@ void test(const fs::path& dir, const fs::path& evidence) {
   SaveSheet sheet(e);
   e.platform = &sheet;
   e.workspace_writable = e.prefs_writable = false;
-  e.s.start(sort2(), e.w, e.h - 88);
+  e.s.start(sort2(), e.w, e.h - kHeaderHeight);
   e.s.settings.reduced = true;
   e.capture_file = dir / "pending.png";
   e.thumbnail_file = dir / "last.png";
@@ -226,7 +226,7 @@ void test(const fs::path& dir, const fs::path& evidence) {
     check(differences(visible.get(), negative.get(), int(gate.x * 2 - 100), int(gate.y * 2 - 120), 200, 170) > 0,
           "Restoring values did not restore the ReLU activation");
     e.action("capture-close");
-    e.s.start(sort2(), e.w, e.h - 88);
+    e.s.start(sort2(), e.w, e.h - kHeaderHeight);
     e.s.settings.reduced = true;
   }
   e.say("변경 내용을 적용했어요 · 선 +2", true);
@@ -291,7 +291,7 @@ void test(const fs::path& dir, const fs::path& evidence) {
   click(e, "capture");
   e.key(SDLK_F10, SDL_KMOD_SHIFT);
   e.key(SDLK_RETURN, SDL_KMOD_NONE);
-  check(e.crop && e.crop->x == 0 && e.crop->y == 88 && e.crop->w == e.w && e.crop->h == e.h - 88,
+  check(e.crop && e.crop->x == 0 && e.crop->y == kHeaderHeight && e.crop->w == e.w && e.crop->h == e.h - kHeaderHeight,
         "Full board option");
   auto resize = [&](int width, int height) {
     SDL_Event event{};
@@ -301,7 +301,7 @@ void test(const fs::path& dir, const fs::path& evidence) {
 
     dispatch_input(e, event, SDL_KMOD_NONE);
     draw->resize_target(2 * width, 2 * height, 2);
-    check(e.crop->w == width && e.crop->h == height - 88, "Full capture failed to track resized board");
+    check(e.crop->w == width && e.crop->h == height - kHeaderHeight, "Full capture failed to track resized board");
   };
   resize(1100, 720);
   resize(1440, 900);
@@ -395,7 +395,7 @@ void test(const fs::path& dir, const fs::path& evidence) {
   check(sheet.calls == direct_calls + 3, "Non-pointer activation did not export once per command");
   check(e.crop && !e.thumbnail_until, "Cancelled save claimed success");
   auto full = load(e.capture_file);
-  check(full->w == e.w * 2 && full->h == (e.h - 88) * 2, "Wrong 2x output");
+  check(full->w == e.w * 2 && full->h == (e.h - kHeaderHeight) * 2, "Wrong 2x output");
   option("capture-grid");
   save();
   auto noGrid = load(e.capture_file);
@@ -405,7 +405,7 @@ void test(const fs::path& dir, const fs::path& evidence) {
   auto noLabels = load(e.capture_file);
   const auto* input = e.graph().find(io_node(e.graph(), "a"));
   auto q = e.screen(anchor(*input));
-  int cx = int(q.x * 2), cy = int((q.y - 88) * 2);
+  int cx = int(q.x * 2), cy = int((q.y - kHeaderHeight) * 2);
   int label_y = cy - int(std::lround(2 * e.s.camera.z * 37));
   check(differences(noGrid.get(), noLabels.get(), cx - 32, label_y - 18, 64, 36) > 0, "Input name still visible");
   check(differences(noGrid.get(), noLabels.get(), cx - 45, cy - 34, 90, 68) == 0,
@@ -529,11 +529,11 @@ void test(const fs::path& dir, const fs::path& evidence) {
   capture_resize(e, 1100, 720);
   draw->resize_target(2 * e.w, 2 * e.h, 2);
   for (const auto& puzzle : {neuron(), sort2(), sort3()}) {
-    e.s.start(puzzle, e.w, e.h - 88);
+    e.s.start(puzzle, e.w, e.h - kHeaderHeight);
     e.s.drawer = true;
     auto box = ctl(e, "capture-thumbnail");
     if (puzzle.id == "2-3" && !evidence.empty()) frame(evidence / "three-outputs.bmp");
-    check(box.y >= 94 && !box.overlaps(e.dock_box()), "Thumbnail outside board or on dock");
+    check(box.y >= kHeaderHeight + 6 && !box.overlaps(e.dock_box()), "Thumbnail outside board or on dock");
     for (const auto& n : e.graph().nodes) {
       if (n.kind != Kind::Output) continue;
       auto p = e.screen(anchor(n));

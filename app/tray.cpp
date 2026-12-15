@@ -164,13 +164,14 @@ void Editor::draw_tray_piece(Draw& d, const Control& c, const Node& n, int limit
 Box Editor::stock_tip(Box piece, float width) const {
   const auto dock = dock_box();
   const float x = std::clamp(piece.center().x - width / 2, 6.f, w - width - 6);
-  const float y = std::clamp(piece.center().y - 12, 94.f, dock.y - 30);
+  constexpr float top = kHeaderHeight + 6;
+  const float y = std::clamp(piece.center().y - 12, top, dock.y - 30);
   Box above{x, std::min(piece.y - 36, dock.y - 31), width, 24};
   Box below{x, piece.y + piece.h + 18, width, 24};
   Box left{piece.x - width - 12, y, width, 24}, right{piece.x + piece.w + 12, y, width, 24};
   // A neighbouring number or a socket may occupy the only space between the piece and the tray.
-  for (Box b : {paste ? below : above, paste ? above : below, right, left, Box{x, 96, width, 24}}) {
-    if (b.x < 6 || b.x + width > w - 6 || b.y < 94 || b.y + 30 > h || b.overlaps(dock) || b.overlaps(piece) ||
+  for (Box b : {paste ? below : above, paste ? above : below, right, left, Box{x, top + 2, width, 24}}) {
+    if (b.x < 6 || b.x + width > w - 6 || b.y < top || b.y + 30 > h || b.overlaps(dock) || b.overlaps(piece) ||
         b.overlaps(history_box()) || b.overlaps(inspection_box()))
       continue;
     if (std::any_of(controls.begin(), controls.end(), [&](const Control& c) { return c.box.overlaps(b); }))
@@ -180,7 +181,7 @@ Box Editor::stock_tip(Box piece, float width) const {
                      [&](const Node& n) { return node_bounds(n).overlaps(clear); }))
       return b;
   }
-  return {x, std::clamp(above.y, 94.f, dock.y - 30), width, 24};
+  return {x, std::clamp(above.y, top, dock.y - 30), width, 24};
 }
 
 // Keep the targets fixed. Only fade ink the moving piece would obscure.

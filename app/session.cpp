@@ -140,8 +140,8 @@ bool Session::open(std::string id, int slot, OpenMode mode, double w, double h, 
     next.drawer = id == "2-3";
   }
   auto& active = static_cast<Workspace&>(*this);
-  if (!here) {
-    auto& from = books.at(puzzle.id);
+  if (auto previous = books.find(puzzle.id); !here && previous != books.end()) {
+    auto& from = previous->second;
     from.inactive[from.last] = std::move(active);
   }
   books[id].last = slot;

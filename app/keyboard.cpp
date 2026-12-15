@@ -44,11 +44,11 @@ void reveal(Editor& a) {
   bool over_dock = box.x + dx < dock.x + dock.w && box.x + dx + box.w > dock.x;
   float bottom = (over_dock ? dock.y : a.inspection_box().y) - 10;
   // If a tall saved block cannot fit, keep the actual keyboard target in view.
-  if (box.h > bottom - 98) {
+  if (box.h > bottom - kHeaderHeight - 10) {
     box.y = a.screen(*a.board_point()).y - 20;
     box.h = 40;
   }
-  float dy = std::clamp(box.y, 98.f, std::max(98.f, bottom - box.h)) - box.y;
+  float dy = std::clamp(box.y, kHeaderHeight + 10.f, std::max(kHeaderHeight + 10.f, bottom - box.h)) - box.y;
   if (dx || dy) {
     a.s.camera.x += dx;
     a.s.camera.y += dy;

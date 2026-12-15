@@ -45,16 +45,6 @@ const Node* unused_difference(const Graph& g, const Trace& tr) {
       return &n;
   return nullptr;
 }
-std::string goal(const std::string& id) {
-  if (id == "1-1") return "입력과 같은 수를 출력하세요.";
-  if (id == "1-2") return "위의 수에서 아래 수를 빼세요.";
-  if (id == "2-1") return "두 수 중 큰 쪽을 출력하세요.";
-  if (id == "2-2") return "작은 수는 위에, 큰 수는 아래에.";
-  if (id == "3-1") return "두 입력이 다르면 1, 같으면 0.";
-  if (id == "1-3") return "y = ReLU(1.5x − 2)를 만드세요.";
-  return "위에서부터 오름차순으로 정렬하세요.";
-}
-
 // Derive the next action from actual connections. Undo, switching cases and
 // resuming a saved board must give the same cue as arriving here by hand.
 struct Cue {
@@ -107,7 +97,7 @@ Cue next_action(const Editor& e, const Trace& tr) {
       return {"빼기의 아래 입력을 더하기에도 이으세요.", source(g, sub, 1), plus, 1};
     if (!source(g, plus, 0)) {
       if (id == "2-1" && s.sample == 0 && !e.draft && !e.showing_hint)
-        return point("‘(1, 3) 보기’를 눌러 두 수를 바꿔 보세요.", "guide-compare");
+        return point("", "guide-compare");
       return {"ReLU의 출력을 더하기의 빈 칸에 이으세요.", relu, plus};
     }
     if (!source(g, io("hi"), 0)) return {"더하기를 오른쪽 출력에 이으세요.", plus, io("hi")};
@@ -144,7 +134,7 @@ Cue next_action(const Editor& e, const Trace& tr) {
     if (source(g, chip, 0) == source(g, chip, 1))
       return {"한 선을 Delete로 지우고 다른 입력을 이으세요."};
     if (s.sample == 1 && !e.showing_hint)
-      return point("‘(1, 1) 보기’로 두 출력을 비교하세요.", "guide-compare");
+      return point("", "guide-compare");
     return point("정렬기 옆에 빼기 조각을 놓으세요.", "part-0",
                  {e.w * .68f, e.h * .49f});
   }
@@ -185,25 +175,6 @@ std::string prompt(const Cue& cue, const Editor& e, const Trace& tr, Draw& d, st
     }
     if (keys) return "방향키로 입력을 고르고 Enter로 연결하세요.";
     return e.gesture == Gesture::Draft ? "밝게 표시된 네모 위에서 손을 놓으세요." : "밝게 표시된 네모를 누르세요.";
-  }
-  if (e.showing_hint) {
-    if (id == "1-1") {
-      if (!g.edges.empty()) return inspect;
-      return "마우스로 원에서 네모까지 끌거나 W, Enter, Enter를 누르세요.";
-    }
-    if (id == "1-2") return "빼기 조각은 위쪽 네모의 수에서 아래쪽 네모의 수를 뺍니다.";
-    if (id == "2-1") return "ReLU는 음수를 0으로 바꿉니다. 양수는 그대로 둡니다.";
-    if (id == "2-2") {
-      if (auto path = increase(g))
-        return path->base->name + "에 더한 만큼을 " + path->start->name + "에서 빼면 어떻게 될까요?";
-      return "한쪽에 더한 만큼 다른 쪽에서 빼세요.";
-    }
-    if (id == "3-1") {
-      if (!chip || !tr.ports.contains({chip->id, 1})) return "정렬기에 왼쪽의 두 수를 각각 연결하세요.";
-      return "작은 수와 큰 수의 차이를 구하세요.";
-    }
-    if (id == "1-3") return "상수 창을 눌러 값을 바꿀 수 있어요.";
-    return "먼저 두 수를 정렬하고 큰 쪽을 남은 수와 비교하세요.";
   }
   if (bypassed_output(e, sub)) {
     if (source(g, sub, 0) && source(g, sub, 1)) return "오른쪽 네모의 선을 선택해 Delete로 지우세요.";
@@ -258,6 +229,14 @@ std::string prompt(const Cue& cue, const Editor& e, const Trace& tr, Draw& d, st
   if (cue.control == "part-0" && e.keyboard_focus)
     return id == "3-1" ? "2를 눌러 빼기를 집고 정렬기 오른쪽에 놓으세요." : "1을 눌러 빼기 조각을 집으세요.";
   if (cue.control == "check") return inspect;
+  if (id == "1-1" && g.edges.empty()) return "작은 원을 네모까지 끌어 보세요. 키보드로는 W, Enter, Enter.";
+  if (id == "2-1" && cue.from && cue.from->kind == Kind::Relu)
+    return "ReLU는 음수를 0으로 바꿉니다. 오른쪽 원을 더하기에 연결하세요.";
+  if (id == "2-2" && cue.control == "part-0")
+    if (auto path = increase(g))
+      return path->base->name + "에 더한 만큼을 " + path->start->name + "에서 빼 보세요.";
+  if (id == "1-3") return "상수 칸을 눌러 곱할 수와 더할 수를 바꾸세요.";
+  if (id == "2-3") return "먼저 두 수를 정렬하고 큰 쪽을 남은 수와 비교하세요.";
   if (!cue.action.empty()) return cue.action;
   if (s.puzzle.sorters) return "같은 정렬기를 여러 번 놓을 수 있어요.";
   if (std::all_of(s.puzzle.output_names.begin(), s.puzzle.output_names.end(),
@@ -310,10 +289,10 @@ int Editor::comparison_case() const {
   return s.sample == a ? b : a;
 }
 void Editor::tutorial_controls() {
-  controls.push_back({{16, 13, 144, 30}, "guide-title", s.guide ? "안내 접기" : "안내 보기"});
+  constexpr float top = kHeaderCenter - 19;
   const float fold = w - 210.f;
   if (!s.guide) {
-    controls.push_back({{fold - 62, 25, 98, 38}, "guide-open", "안내 보기"});
+    controls.push_back({{fold - 62, top, 98, 38}, "guide-open", "안내 보기"});
     return;
   }
   // Leave the optional case switch to the left so wiring never moves the help controls.
@@ -326,25 +305,23 @@ void Editor::tutorial_controls() {
     const auto& pins = s.puzzle.input_names;
     std::string text = number(input.at(pins.front()));
     if (pins.size() == 2) text = "(" + text + ", " + number(input.at(pins.back())) + ")";
-    const float width = pins.size() == 1 ? 84 : 108;
-    controls.push_back({{example - 10 - width, 25, width, 38}, "guide-compare", text + " 보기"});
+    const float width = pins.size() == 1 ? 68 : 96;
+    controls.push_back({{example - 10 - width, top, width, 38}, "guide-compare", text + " 보기"});
   }
-  if (s.puzzle.in_tutorial() && (!xor_puzzle || passed || saved_sorter()))
-    controls.push_back({{example, 25, 60, 38}, "guide-example", review ? "내 XOR" : "예시"});
+  controls.push_back({{example, top, 60, 38}, "guide-example", review ? "내 XOR" : "예시"});
   const char* label = review ? (showing_hint ? "식 닫기" : "선형식") : (showing_hint ? "힌트 닫기" : "힌트");
-  controls.push_back({{hint, 25, 72, 38}, "guide-hint", label, !passed || xor_puzzle});
-  controls.push_back({{fold, 25, 36, 38}, "guide-close", "안내 접기"});
+  controls.push_back({{hint, top, 72, 38}, "guide-hint", label, !passed || xor_puzzle});
+  controls.push_back({{fold, top, 36, 38}, "guide-close", "안내 접기"});
 }
 
-void Editor::draw_tutorial(Draw& d, const Trace& tr, Box keyboard_hint, Uint64 now) {
-  constexpr float left = 193;
+void Editor::draw_tutorial(Draw& d, const Trace& tr, Box keyboard_hint, Uint64 now, bool& suggest_compare) {
+  constexpr float left = 174;
   const auto& g = graph();
   const auto& id = s.puzzle.id;
   float right = w - 174.f;
   for (const auto& c : controls)
-    if (c.id.starts_with("guide-") && c.id != "guide-title") right = std::min(right, c.box.x - 16);
+    if (c.id.starts_with("guide-")) right = std::min(right, c.box.x - 16);
   auto line = [&](const std::string& text, float y, Color ink, Font font, const std::string& formula = "") {
-    // The Korean UI face lacks the mathematical minus in the ReLU formula.
     if (text.find("−") != std::string::npos) font = Font::Mono;
     float math = d.text_width(formula, Font::Mono);
     float offset = formula.empty() ? 0.f : math + 14;
@@ -358,41 +335,30 @@ void Editor::draw_tutorial(Draw& d, const Trace& tr, Box keyboard_hint, Uint64 n
     state += playback->step == 0                      ? "입력"
              : playback->step == playback->trace.last ? "출력"
                                                       : "계산 " + std::to_string(playback->step);
-    if (s.guide && s.puzzle.in_tutorial()) {
-      line(state, 28, kInk, Font::Goal);
-      const char* action = playback->playing ? "Space로 멈추고 숫자가 어디까지 왔는지 확인하세요."
-                          : playback->step == 0 ? "오른쪽 화살표로 한 단계씩, Space로 천천히 재생하세요."
-                          : playback->step == playback->trace.last ? "왼쪽 화살표로 되감거나 Esc로 회로에 돌아가세요."
-                                                                 : "좌우 화살표로 앞뒤 단계를 비교하세요. Esc로 돌아가요.";
-      line(action, 60, accent, Font::Body);
-    } else line(state, 44, kInk, Font::Goal);
+    line(state, kHeaderCenter, kInk, Font::Body);
     return;
   }
-  const bool finished = id == "3-1" && s.passed() && s.tutorial_complete();
-  if (!s.guide) {
-    line(finished ? "튜토리얼 완료" : goal(id), 44, kInk, Font::Goal);
-    return;
-  }
+  if (!s.guide) return;
   auto cue = next_action(*this, tr);
   if (showing_hint && id == "3-1" && s.passed() && !armed && !draft) {
     // Read down each column to compare the same pair of inputs.
     constexpr float relation = left + 277, gap = 65;
-    line("f(x,y) = ax + by + c", 28, kInk, Font::Goal);
-    line("f(x,y) = XOR(x,y)", 60, accent, Font::Body);
-    d.fixed_label("f(0,0) + f(1,1)", {relation - gap, 28}, Font::Goal, kInk);
-    d.fixed_label("=", {relation, 28}, Font::Goal, kInk);
-    d.fixed_label("f(0,1) + f(1,0)", {relation + gap, 28}, Font::Goal, kInk);
-    d.fixed_label("0 + 0 = 0", {relation - gap, 60}, Font::Body, accent);
-    d.fixed_label("≠", {relation, 60}, Font::Goal, accent);
-    d.fixed_label("1 + 1 = 2", {relation + gap, 60}, Font::Body, accent);
-  } else {
+    constexpr float top = kHeaderCenter - 12, bottom = kHeaderCenter + 12;
+    line("f(x,y) = ax + by + c", top, kInk, Font::Goal);
+    line("f(x,y) = XOR(x,y)", bottom, accent, Font::Body);
+    d.fixed_label("f(0,0) + f(1,1)", {relation - gap, top}, Font::Goal, kInk);
+    d.fixed_label("=", {relation, top}, Font::Goal, kInk);
+    d.fixed_label("f(0,1) + f(1,0)", {relation + gap, top}, Font::Goal, kInk);
+    d.fixed_label("0 + 0 = 0", {relation - gap, bottom}, Font::Body, accent);
+    d.fixed_label("≠", {relation, bottom}, Font::Goal, accent);
+    d.fixed_label("1 + 1 = 2", {relation + gap, bottom}, Font::Body, accent);
+  } else if (showing_hint) {
     std::string calculation;
     auto help = prompt(cue, *this, tr, d, calculation);
-    if (finished && help.empty()) help = "튜토리얼 완료";
-    line(goal(id), 28, kInk, Font::Goal);
-    if (!help.empty()) line(help, 60, accent, Font::Body, calculation);
+    if (!help.empty()) line(help, kHeaderCenter, accent, Font::Body, calculation);
   }
   if (paste || s.drawer || !s.folded.empty() || page != Page::None) return;
+  const bool guide_actions = showing_hint || s.puzzle.introductory();
   const bool quiet = !armed && !draft && gesture == Gesture::None && !preview;
   const bool reduced = s.settings.reduced;
   const float wave = reduced ? 0 : .5f - .5f * std::cos((now % 2500000000ull) * 6.283185f / 2500000000.f);
@@ -406,19 +372,19 @@ void Editor::draw_tutorial(Draw& d, const Trace& tr, Box keyboard_hint, Uint64 n
           if (!store) d.ring(p.x, p.y, 32 + 2 * wave, 1.5f, accent);
           draw_check_tag(d, store ? "회로 저장" : "검사  ·  Space", false);
         } else if (c.id == "guide-compare") {
-          d.round_rect(c.box.x, c.box.y + 2, c.box.w, c.box.h - 4, 8, kGuidePaper);
-        } else if (!keyboard_focus && !tray_box().has(mouse)) {
+          suggest_compare = true;
+        } else if (guide_actions && !keyboard_focus && !tray_box().has(mouse)) {
           std::string name = c.id == "reuse-chip" ? "정렬기" : part_name(tray_kinds()[c.id.back() - '0']);
           d.centered(name + " 집기", {p.x, c.box.y - 18 - 3 * wave}, Font::Body, accent);
           d.frame(c.box.x - 2, c.box.y - 2, c.box.w + 4, c.box.h + 4, 1.5f, accent, 10);
         }
       }
-    if (cue.drop.x > 0 && !(id == "1-2" && !g.edges.empty())) {
+    if (guide_actions && cue.drop.x > 0 && !(id == "1-2" && !g.edges.empty())) {
       // Find a free patch after resizing, panning or resuming a moved circuit.
       for (Pt offset : {Pt{0, 0}, Pt{0, -110}, Pt{-140, 0}, Pt{0, 110}, Pt{140, 0}, Pt{-240, 0}}) {
         auto p = Pt{cue.drop.x + offset.x, cue.drop.y + offset.y};
         Box r{p.x - 106, p.y - 44, 212, 88};
-        if (r.x < 5 || r.x + r.w > w - 5 || r.y < 107 || r.y + r.h > h - 120 ||
+        if (r.x < 5 || r.x + r.w > w - 5 || r.y < kHeaderHeight + 19 || r.y + r.h > h - 120 ||
             std::any_of(g.nodes.begin(), g.nodes.end(),
                         [&](const Node& n) { return node_bounds(n).overlaps(r); }))
           continue;
@@ -436,7 +402,7 @@ void Editor::draw_tutorial(Draw& d, const Trace& tr, Box keyboard_hint, Uint64 n
   if (armed || (draft && draft->replace)) return;
   auto mark = [&](const Node& n, Side side, int index = 0) {
     auto at = screen(port(n, side, index));
-    if (at.y < 109 || at.y > h - 18 || dock_box().has(at)) return;
+    if (at.y < kHeaderHeight + 21 || at.y > h - 18 || dock_box().has(at)) return;
     const float r = std::max(13.f, float(pin_radius(n) * s.camera.z + 7));
     if (side == Side::Out) {
       d.ring(at.x, at.y, r, 2.2f, accent);
@@ -444,8 +410,10 @@ void Editor::draw_tutorial(Draw& d, const Trace& tr, Box keyboard_hint, Uint64 n
     } else
       draw_input_focus(d, at, r, 1.8f, accent);
   };
-  if (cue.from && !draft) mark(*cue.from, Side::Out, cue.output);
-  if (cue.to && !snap_target) mark(*cue.to, Side::In, cue.input);
+  if (guide_actions) {
+    if (cue.from && !draft) mark(*cue.from, Side::Out, cue.output);
+    if (cue.to && !snap_target) mark(*cue.to, Side::In, cue.input);
+  }
   if (id == "1-1" && cue.from && cue.to && quiet) {
     auto a = screen(port(*cue.from, Side::Out)), b = screen(port(*cue.to, Side::In));
     if (a.x > 50 && b.x < w - 50 && b.x - a.x > 270 && std::abs(b.y - a.y) < 1 && a.y > 170 && a.y < h - 165 &&
@@ -467,7 +435,7 @@ void Editor::draw_tutorial(Draw& d, const Trace& tr, Box keyboard_hint, Uint64 n
     float width = d.text_width(text, font) + 14;
     Box box{pt.x - width / 2, pt.y - 13, width, 26};
     if (box.overlaps(keyboard_hint)) box.y = keyboard_hint.y + (pt.y < keyboard_hint.center().y ? -30 : 30);
-    if (box.y < 91 || box.x < 0 || box.x + width > w || box.y + box.h > h || box.overlaps(dock_box())) return;
+    if (box.y < kHeaderHeight + 3 || box.x < 0 || box.x + width > w || box.y + box.h > h || box.overlaps(dock_box())) return;
     for (const auto& c : controls)
       if (c.box.overlaps(box)) return;
     for (const auto& n : g.nodes)
@@ -476,18 +444,16 @@ void Editor::draw_tutorial(Draw& d, const Trace& tr, Box keyboard_hint, Uint64 n
     d.centered(text, box.center(), font, accent);
   };
   if (id == "2-2") {
-    if (showing_hint || (!tr.output.at("lo") && tr.output.at("hi"))) {
-      if (auto path = increase(g)) {
-        const auto& values = tr.node;
-        auto p = screen(port(*path->amount, Side::Out));
-        auto hi = node_bounds(*g.find(io_node(g, "hi")));
-        auto element = [&](const Node* n) { return number(values.at(n->id)); };
-        label({p.x + 29, p.y - 36}, "더한 양 " + element(path->amount), Font::Body, path->amount->id);
-        if (showing_hint && cue.from != path->amount) mark(*path->amount, Side::Out);
-        const auto formula =
-            element(path->base) + " + " + element(path->amount) + " = " + number(*tr.output.at("hi"));
-        label({std::min(hi.center().x, w - 104.f), hi.y - 24}, formula, Font::Mono);
-      }
+    if (auto path = increase(g); showing_hint && path) {
+      const auto& values = tr.node;
+      auto p = screen(port(*path->amount, Side::Out));
+      auto hi = node_bounds(*g.find(io_node(g, "hi")));
+      auto element = [&](const Node* n) { return number(values.at(n->id)); };
+      label({p.x + 29, p.y - 36}, "더한 양 " + element(path->amount), Font::Body, path->amount->id);
+      if (cue.from != path->amount) mark(*path->amount, Side::Out);
+      const auto formula =
+          element(path->base) + " + " + element(path->amount) + " = " + number(*tr.output.at("hi"));
+      label({std::min(hi.center().x, w - 104.f), hi.y - 24}, formula, Font::Mono);
     }
     return;
   }

@@ -17,7 +17,7 @@ void setup_preset(Editor& a, const std::string& name) {
     return;
   auto g = a.s.history.now();
   auto put = [&](Kind k, double x, double y) {
-    auto p = a.world({float(x * a.w), float(88 + y * (a.h - 88))});
+    auto p = a.world({float(x * a.w), float(kHeaderHeight + y * (a.h - kHeaderHeight))});
     auto e = add_node(g, k, p.x, p.y);
     g = std::move(e.graph);
     return e.id;
@@ -103,13 +103,14 @@ int main(int argc, char** argv) try {
       fprintf(stderr, "Display timing requires --interactive and a dedicated display.\n");
       return 2;
     }
+    const char last_step = script == "lobby" ? '5' : '4';
     std::map<int, std::string> shots;
     std::stringstream ss(shots_arg);
     std::string item;
     while (std::getline(ss, item, ',')) {
-      if (script.empty() || item.size() < 3 || item[0] < '0' || item[0] > '4' || item[1] != ':' ||
+      if (script.empty() || item.size() < 3 || item[0] < '0' || item[0] > last_step || item[1] != ':' ||
           !shots.emplace(item[0] - '0', item.substr(2)).second) {
-        fprintf(stderr, "--shots expects distinct replay steps 0..4 and output paths.\n");
+        fprintf(stderr, "--shots expects distinct replay steps 0..%c and output paths.\n", last_step);
         return 2;
       }
     }
@@ -151,7 +152,7 @@ int main(int argc, char** argv) try {
   std::unique_ptr<Platform> platform(Platform::create(a.win, [&](auto k, auto v) { a.action(k, v); }));
   a.platform = platform.get();
   a.s.settings.reduced = platform->reduce_motion();
-  a.s.start(preset.empty() ? campaign().front() : sort2(), a.w, a.h - 88);
+  a.s.start(preset.empty() ? campaign().front() : sort2(), a.w, a.h - kHeaderHeight);
   if (!dir.empty())
     a.directory = dir;
   else if (preset.empty() && csv.empty()) {

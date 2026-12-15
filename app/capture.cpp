@@ -4,7 +4,7 @@
 
 namespace nnc {
 namespace {
-Box screen_area(const Editor& e) { return {0, 88, float(e.w), float(e.h - 88)}; }
+Box screen_area(const Editor& e) { return {0, kHeaderHeight, float(e.w), float(e.h - kHeaderHeight)}; }
 Box constrain(Box box, Box area) {
   box.w = std::clamp(box.w, std::min(40.f, area.w), area.w);
   box.h = std::clamp(box.h, std::min(40.f, area.h), area.h);
@@ -58,7 +58,7 @@ void start_capture(Editor& e) {
   e.focus = "capture-save";
 }
 Box menu_box(const Editor& e) {
-  return {std::clamp(e.crop_menu->x, 6.f, e.w - 166.f), std::clamp(e.crop_menu->y, 92.f, e.h - 152.f), 160,
+  return {std::clamp(e.crop_menu->x, 6.f, e.w - 166.f), std::clamp(e.crop_menu->y, kHeaderHeight + 4.f, e.h - 152.f), 160,
           146};
 }
 float thumb_progress(const Editor& e, Uint64 now) {
@@ -76,7 +76,7 @@ Box thumbnail_box(const Editor& e, Uint64 now) {
   const float right = e.w - 24.f;
   float bottom = e.h - 24.f;
   for (const auto& c : e.controls)
-    if (c.box.y >= 88 && c.box.x + c.box.w > right - width)
+    if (c.box.y >= kHeaderHeight && c.box.x + c.box.w > right - width)
       bottom = std::min(bottom, c.box.y - 24);
 
   // Moving above one output can put the thumbnail on another. Recheck the entire bank.
@@ -88,7 +88,7 @@ Box thumbnail_box(const Editor& e, Uint64 now) {
       auto terminal = e.node_bounds(n);
       if (sweep.overlaps(terminal)) next = std::min(next, terminal.y - slide - 2);
     }
-    if (next == bottom || next - height < 96) break;
+    if (next == bottom || next - height < kHeaderHeight + 8) break;
     bottom = next;
   }
   return {right - width * scale, bottom - height * scale + slide * (1 - transition), width * scale, height * scale};
@@ -109,7 +109,7 @@ void present_capture(Editor& e, Draw& d) {
 }
 void capture_resize(Editor& e, int width, int height) {
   e.pressed_control.clear();
-  if (width <= 0 || height <= 88) return;
+  if (width <= 0 || height <= kHeaderHeight) return;
   Box old = screen_area(e);
   const bool full =
       e.crop && e.crop->x == old.x && e.crop->y == old.y && e.crop->w == old.w && e.crop->h == old.h;
@@ -230,7 +230,7 @@ void capture_controls(Editor& e, Uint64 now) {
   Box b = *e.crop;
   float right = std::clamp(b.x + b.w - 16, 153.f, float(e.w - 6));
   float y = b.h >= 76 && b.w >= 178 ? b.y + b.h - 44 : b.y + b.h + 8;
-  if (y + 36 > e.h - 4) y = std::max(92.f, b.y - 44);
+  if (y + 36 > e.h - 4) y = std::max(kHeaderHeight + 4.f, b.y - 44);
   add({right - 147, y, 36, 36}, "capture-close", "캡처 닫기");
   add({right - 104, y, 104, 36}, "capture-save", e.export_busy ? "저장 중" : "이미지 저장");
 }
@@ -259,7 +259,7 @@ void capture_down(Editor& e, Pt p) {
 void capture_move(Editor& e, Pt point) {
   if (!e.crop_drag_origin || e.export_busy) return;
   Box area = screen_area(e), b = *e.crop_drag_origin;
-  Pt p{std::clamp(point.x, 0.f, float(e.w)), std::clamp(point.y, 88.f, float(e.h))};
+  Pt p{std::clamp(point.x, 0.f, float(e.w)), std::clamp(point.y, float(kHeaderHeight), float(e.h))};
   float dx = p.x - e.start.x, dy = p.y - e.start.y;
   if (!e.moved && std::hypot(dx, dy) <= 3) return;
   e.moved = true;
@@ -275,7 +275,7 @@ void capture_move(Editor& e, Pt point) {
     else
       right = std::clamp(right + dx, b.x + 40, float(e.w));
     if (e.crop_handle < 2)
-      b.y = std::clamp(b.y + dy, 88.f, end - 40);
+      b.y = std::clamp(b.y + dy, float(kHeaderHeight), end - 40);
     else
       end = std::clamp(end + dy, b.y + 40, float(e.h));
     b.w = right - b.x;
@@ -318,7 +318,7 @@ bool capture_key(Editor& e, SDL_Keycode key, SDL_Keymod mods) {
 void draw_capture(Editor& e, Draw& d) {
   auto c = *e.crop;
   Color dim{kInk.r, kInk.g, kInk.b, .32f};
-  d.rect(0, 88, e.w, c.y - 88, dim);
+  d.rect(0, kHeaderHeight, e.w, c.y - kHeaderHeight, dim);
   d.rect(0, c.y + c.h, e.w, e.h - c.y - c.h, dim);
   d.rect(0, c.y, c.x, c.h, dim);
   d.rect(c.x + c.w, c.y, e.w - c.x - c.w, c.h, dim);

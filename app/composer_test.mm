@@ -168,7 +168,7 @@ static void checkPassThroughInk(const std::filesystem::path& shots) {
 // A temporary directory also isolates explicit failure injection from the user's game.
 // The puzzle exposes lo before hi, while the adder for hi appears before the subtractor for lo.
 static void checkWholeCircuit(Editor& a, NSView* host, const std::filesystem::path& shots) {
-  a.s.start(sort2(), a.w, a.h - 88);
+  a.s.start(sort2(), a.w, a.h - kHeaderHeight);
   auto g = a.graph();
   auto put = [&](Kind kind, double x, double y) {
     auto edit = add_node(g, kind, x, y);
@@ -270,7 +270,7 @@ static void checkWholeCircuit(Editor& a, NSView* host, const std::filesystem::pa
 // fits the original puzzle on its own; the combined replacement initially exceeds its ReLU budget.
 static void checkBatchRevision(Editor& a, NSView* host, const std::filesystem::path& shots) {
   a.s = Session{};
-  a.s.start(sort2(), a.w, a.h - 88);
+  a.s.start(sort2(), a.w, a.h - kHeaderHeight);
   auto g = a.graph();
   auto wire = [](Graph& graph, NodeId from, NodeId to, int slot = 0) {
     auto edit = connect(graph, {from, Side::Out, 0}, {to, Side::In, slot});
@@ -398,7 +398,7 @@ int main(int argc, char** argv) {
           std::unique_ptr<Platform>(create_cocoa_platform(host, [&](auto k, auto v) { a.action(k, v); }));
       a.platform = platform.get();
       a.directory = root;
-      a.s.start(sort2(), a.w, a.h - 88);
+      a.s.start(sort2(), a.w, a.h - kHeaderHeight);
       auto board = a.graph();
       auto op = add_node(board, Kind::Sub, 530, 300);
       board = op.graph;

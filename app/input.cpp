@@ -27,10 +27,10 @@ bool dispatch_input(Editor& a, const SDL_Event& e, SDL_Keymod mods) {
       // Only follow a shrinking window when it would cut off an otherwise visible circuit.
       const int width = e.window.data1, height = e.window.data2;
       bool refit = false;
-      if ((width < a.w || height < a.h) && width > 0 && height > 88 && !a.crop && !a.editing &&
+      if ((width < a.w || height < a.h) && width > 0 && height > kHeaderHeight && !a.crop && !a.editing &&
           a.page == Page::None && a.gesture == Gesture::None && !a.armed && !a.draft && !a.paste) {
         auto b = a.circuit_bounds(a.graph());
-        refit = b.x >= 0 && b.y >= 88 && b.x + b.w <= a.w && b.y + b.h <= a.h &&
+        refit = b.x >= 0 && b.y >= kHeaderHeight && b.x + b.w <= a.w && b.y + b.h <= a.h &&
                 (b.x + b.w > width || b.y + b.h > height);
       }
       capture_resize(a, width, height);

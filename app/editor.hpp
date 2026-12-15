@@ -23,6 +23,7 @@ struct Intro {
   int sample = 1;
   bool revealing = false;
   float spread = 0;
+  int arrived = 0;
 };
 struct Editor {
   std::optional<Intro> intro;
@@ -206,10 +207,10 @@ struct Editor {
   std::vector<Control> controls;
   const Graph& graph() const { return preview ? *preview : s.history.now(); }
   Pt world(Pt p) const {
-    return {float((p.x - s.camera.x) / s.camera.z), float((p.y - 88 - s.camera.y) / s.camera.z)};
+    return {float((p.x - s.camera.x) / s.camera.z), float((p.y - kHeaderHeight - s.camera.y) / s.camera.z)};
   }
   Pt screen(Pt p) const {
-    return {float(s.camera.x + p.x * s.camera.z), float(88 + s.camera.y + p.y * s.camera.z)};
+    return {float(s.camera.x + p.x * s.camera.z), float(kHeaderHeight + s.camera.y + p.y * s.camera.z)};
   }
   bool current_result() const {
     return s.checked && !(editing && invalid_constant) && same_circuit(graph(), *s.checked);
@@ -227,7 +228,7 @@ struct Editor {
   void draw_check_tag(Draw&, const std::string&, bool next) const;
   bool tutorial_check_at(Pt) const;
   int comparison_case() const;
-  void draw_tutorial(Draw&, const Trace&, Box keyboard_hint, Uint64 now);
+  void draw_tutorial(Draw&, const Trace&, Box keyboard_hint, Uint64 now, bool& suggest_compare);
   void save(bool prefs = false);
   void say(std::string, bool undo = false);
   void sound(const std::string&);

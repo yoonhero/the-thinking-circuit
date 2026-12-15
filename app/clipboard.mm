@@ -141,7 +141,7 @@ void Editor::position_paste() {
   Box b = preview_bounds(paste->at);
   float bottom = dock_box(true).y - 12;
   auto available = [&](Box box) {
-    return box.x >= 12 && box.x + box.w <= w - 12 && box.y >= 100 && box.y + box.h <= bottom &&
+    return box.x >= 12 && box.x + box.w <= w - 12 && box.y >= kHeaderHeight + 12 && box.y + box.h <= bottom &&
            std::none_of(graph().nodes.begin(), graph().nodes.end(),
                         [&](const Node& n) { return box.overlaps(node_bounds(n)); });
   };

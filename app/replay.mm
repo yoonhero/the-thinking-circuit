@@ -426,7 +426,7 @@ int replay(const std::string& preset, const std::string& fixture_dir, int sample
     Editor a;
     a.prefs_writable = a.workspace_writable = false;
     const bool campaign_board = preset.empty() && (script.empty() || script == "lobby");
-    a.s.start(campaign_board ? campaign().front() : sort2(), a.w, a.h - 88);
+    a.s.start(campaign_board ? campaign().front() : sort2(), a.w, a.h - kHeaderHeight);
     std::string err;
     if (!fixture_dir.empty()) {
       if (!read_session(fixture_dir, a.s, true, err) ||
@@ -455,14 +455,17 @@ int replay(const std::string& preset, const std::string& fixture_dir, int sample
       step(1);
       click_control(a, "intro-dot-3");
       step(2);
-      if (a.has_session) click_control(a, "intro-back");
+      click_control(a, a.has_session ? "intro-back" : "intro-go");
+      require(a.intro && a.intro->view == (a.has_session ? Intro::Lobby : Intro::Example),
+              "Wrong task preview or resume screen");
+      step(3);
       click_control(a, "intro-go");
       require(!a.intro && a.has_session, "Could not enter board");
-      step(3);
+      step(4);
       click_control(a, "puzzles");
       a.action("lobby");
       require(a.intro && a.intro->view == Intro::Lobby, "Could not return to lobby");
-      step(4);
+      step(5);
     }
     if(script=="trace")trace_journey(a,*draw,shots);
     if (script == "fix")

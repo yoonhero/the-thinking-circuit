@@ -38,13 +38,13 @@ cmake --build app/build --target demo --parallel 10
 
 **[문서·소스]** [실행 진입점](../app/workbench.cpp)에서 데모는 `~/Library/Application Support/The Thinking Circuit/Demo/`, 일반 작업대는 `~/Library/Application Support/NN Complete/Workbench/`를 사용한다. 문제별 작업본과 보관함은 `campaign.json`, 환경 설정은 `settings.json`에 기록한다.
 
-**[문서·소스]** 기본 실행은 [로고와 튜토리얼](local/tutorial-lobby-2026-12-14.md)에서 시작한다. 아래 명령으로 로비, XOR 표, 첫 작업대를 무창으로 확인할 수 있다. 일반 `--shot`은 작업대를 직접 캡처한다.
+**[문서·소스]** 기본 실행은 [로고와 튜토리얼](local/tutorial-lobby-2026-12-14.md)에서 시작한다. `--script lobby`는 로비, XOR 표, 점 선택, 과제 소개, 작업대, 다시 돌아온 로비 순서로 진행한다. 저장본이 있으면 과제 소개 위치에 이어하기 화면이 나온다. 일반 `--shot`은 작업대를 직접 캡처한다.
 
 ```sh
-SDL_VIDEO_DRIVER=no-video-allowed app/build/workbench --script lobby --shots '0:/tmp/lobby.bmp,1:/tmp/xor.bmp,3:/tmp/board.bmp'
+SDL_VIDEO_DRIVER=no-video-allowed app/build/workbench --script lobby --shots '0:/tmp/lobby.bmp,1:/tmp/xor.bmp,3:/tmp/preview.bmp,4:/tmp/board.bmp,5:/tmp/resume.bmp'
 ```
 
-**[문서·소스] 실측(Apple M3 Pro / macOS 27.2.1, 2026-12-15)**　[예시와 힌트 버튼](local/toolbar-2026-12-13.md#예시와-힌트)을 다듬은 데모 0.1.8의 ZIP에서 꺼낸 arm64 Release 앱을 macOS Launch Services와 실행 파일 경로에서 각각 무창으로 열었다. 첫 화면의 BMP가 일치했다. 기존 저장본의 사본을 열어 복원한 화면과 `--preset wrong --script fix`에서 4/6과 6/6을 보여 주는 두 프레임을 개발 빌드와 대조했다. 모두 일치했다. 교체 전후 진행 상황과 설정 파일의 SHA-256도 같았다.
+**[문서·소스] 실측(Apple M3 Pro / macOS 27.2.1, 2026-12-15)**　데모 0.1.9 빌드 10의 arm64 Release ZIP을 풀어 임시 서명과 실행 파일을 확인했다. macOS Launch Services와 직접 실행한 앱의 로비가 일치했다. [첫 과제 소개](local/tutorial-lobby-2026-12-14.md#처음-여는-과제), 작업대, 로비 복귀, 기존 진행 상황의 사본으로 이어하기, `--preset wrong --script fix`의 4/6과 6/6 화면을 개발 빌드와 바이트 단위로 대조했다. 원본 진행 상황과 설정 파일의 SHA-256은 교체 전후 동일했다.
 
 **[문서·소스] 실측(Apple M3 Pro / macOS 27.2.1, 2026-12-14)**　초기 데모의 압축을 푼 arm64 Release 앱을 macOS Launch Services와 실행 파일 경로에서 각각 무창으로 열었다. [첫 화면](../app/results/demo-2026-12-14/start.png)의 원본 BMP가 일치했다. [캠페인 검사](../app/campaign_test.mm)에서 SDL 포인터·키보드 이벤트로 [튜토리얼 완료](../app/results/demo-2026-12-14/finish.png)까지 진행하고 정렬기 입력만 배선한 저장본을 데모에서 다시 열었다. CTest 18개가 통과했다. 실제 시스템 입력과 스피커 청취는 미확인이다.
 

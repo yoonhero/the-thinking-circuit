@@ -52,7 +52,7 @@ static void check_sorting_progression(const std::filesystem::path& directory,
   std::unique_ptr<Platform> platform(create_cocoa_platform(host, [&](auto k, auto v) { e.action(k, v); }));
   e.platform = platform.get();
   e.directory = directory;
-  e.s.start(sort2(), e.w, e.h - 88);
+  e.s.start(sort2(), e.w, e.h - kHeaderHeight);
   e.s.settings.reduced = true;
   auto press = [&](const char* id) { click(e, control(e, id).center()); };
   auto hover = [&](const char* id, const char* name) {
@@ -147,6 +147,8 @@ static void check_sorting_progression(const std::filesystem::path& directory,
          reopened.saved_sorter(true) == std::optional<size_t>(1),
          "Save-and-fold must preserve the sorted output roles and select the new definition");
   click(reopened, control(reopened, "next-puzzle").center());
+  expect(reopened.intro && reopened.intro->view == Intro::Example, "Missing preview for first XOR");
+  reopened.action("intro-go");
   expect(reopened.s.puzzle.id == "3-1" && reopened.s.tray_sorter_id == reopened.s.library[1].id,
          "Folded board did not progress with its own chip");
   shot(e, draw, shots, "progression-saved");
@@ -156,6 +158,8 @@ static void check_sorting_progression(const std::filesystem::path& directory,
   e.workspace_writable = true;
   e.action("puzzles");
   e.action("open-2-3");
+  expect(e.intro && e.intro->view == Intro::Example, "Missing preview for first three-way sort");
+  press("intro-go");
   expect(e.s.puzzle.id == "2-3" && e.s.drawer && e.tray_kinds().empty() && !e.graph().operation_count(),
          "Next puzzle did not open an empty board with the player's library");
   case_label("현재 사례 1 · 미검사");
@@ -261,7 +265,7 @@ static void check_input_ownership() {
   NSView* host = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, e.w, e.h)];
   std::unique_ptr<Platform> platform(create_cocoa_platform(host, [&](auto k, auto v) { e.action(k, v); }));
   e.platform = platform.get();
-  e.s.start(sort2(), e.w, e.h - 88);
+  e.s.start(sort2(), e.w, e.h - kHeaderHeight);
   e.s.settings.reduced = true;
   e.arm(0, false);
   e.place({450, 350});
@@ -335,7 +339,7 @@ static void check_card_navigation(const std::filesystem::path& directory) {
   NSView* host = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, e.w, e.h)];
   std::unique_ptr<Platform> platform(create_cocoa_platform(host, [&](auto k, auto v) { e.action(k, v); }));
   e.platform = platform.get();
-  e.s.start(neuron(), e.w, e.h - 88);
+  e.s.start(neuron(), e.w, e.h - kHeaderHeight);
   for (const char* name : {"첫째", "둘째", "셋째", "넷째"})
     e.s.library.push_back({name, "1-3", definition(), e.s.next_definition++, 1});
   e.setup_controls(); // Closed dock, normal motion.
@@ -404,7 +408,7 @@ static void compact_library(const std::filesystem::path& shots) {
   for (auto name : {"첫째", "둘째", "셋째", "넷째"})
     e.s.library.push_back({name, "1-3", definition(), e.s.next_definition++, 1});
   for (const auto& puzzle : {neuron(), sort3(), sort2()}) {
-    e.s.start(puzzle, e.w, e.h - 88);
+    e.s.start(puzzle, e.w, e.h - kHeaderHeight);
     e.s.settings.reduced = false;
     const Uint64 start = SDL_GetTicksNS();
     e.dock_motion.sample(false, true, start);
@@ -505,7 +509,7 @@ int main(int argc, char** argv) {
           std::unique_ptr<Platform>(create_cocoa_platform(host, [&](auto k, auto v) { e.action(k, v); }));
       e.platform = p.get();
       e.directory = tmp;
-      e.s.start(sort2(), e.w, e.h - 88);
+      e.s.start(sort2(), e.w, e.h - kHeaderHeight);
       e.s.settings.reduced = true;
       auto defs = definition();
       for (const char* name : {"Alpha", "테스트", "Alpha 2", "Alpha 3", "Final"}) {

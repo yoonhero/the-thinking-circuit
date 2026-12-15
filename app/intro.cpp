@@ -1,6 +1,7 @@
 #include "editor.hpp"
 #include <algorithm>
 #include <cmath>
+#include <numeric>
 
 namespace nnc {
 namespace {
@@ -27,20 +28,29 @@ void symbol(Draw& d, Pt p, const char* name, float size, Color c) {
 }  // namespace
 
 void Editor::open_intro(Intro::View view) {
+  // The default graph is only a preview until the first board is actually opened.
+  if (view == Intro::Lobby && !has_session) s.books.erase(s.puzzle.id);
   cancel();
   clear_board_motion();
   reset_selection();
   hover.clear();
   focus = "intro-go";
   mouse_after_focus = false;
-  const int sample = view == Intro::Review ? s.sample : view == Intro::Mission ? 1 : 0;
+  int sample = view == Intro::Review ? s.sample : view == Intro::Mission ? 1 : 0;
+  if (view == Intro::Example) {
+    // Start with a crossing, a positive activation, or two different bits.
+    if (s.puzzle.id == "2-3" || s.puzzle.id == "1-3") sample = 3;
+    if (s.puzzle.id == "3-1") sample = 1;
+  }
   const float spread = intro && intro->view == Intro::Lobby ? intro->spread : 0;
   intro = Intro{view, SDL_GetTicksNS(), sample, view == Intro::Mission && !s.settings.reduced, spread};
 }
 void Editor::enter_board() {
   intro.reset();
+  if (!has_session) s.books.try_emplace(s.puzzle.id);
   has_session = true;
   guide_started = SDL_GetTicksNS();
+  if (returning) returning->start = guide_started;
   focus.clear();
   hover.clear();
   if (keyboard_focus && s.puzzle.sorters && saved_sorter()) focus = "reuse-chip";
@@ -70,9 +80,17 @@ void Editor::intro_controls() {
               (i == 1 || i == 2 ? " 켜짐" : " 꺼짐"));
     add({-405, -271}, 140, 40, "intro-back", review ? "작업대" : "시작 화면");
   } else {
-    add({121, 163}, 218, 52, "intro-go", "작업대로");
-    add({-121, 163}, 218, 52, "intro-swap",
-        s.puzzle.id == "1-1" || s.puzzle.id == "3-1" ? "입력 바꾸기" : "두 수 바꾸기");
+    const auto& row = s.puzzle.cases.at(intro->sample);
+    auto describe = [](const auto& names, const auto& values) {
+      std::string text;
+      for (const auto& name : names) text += (text.empty() ? "" : ", ") + number(values.at(name));
+      return text;
+    };
+    // Make the visual example readable from the primary accessibility action as well.
+    add({118, 169}, 210, 52, "intro-go",
+        "작업대로 · " + s.puzzle.title + " · 입력 " + describe(s.puzzle.input_names, row.inputs) +
+            " · 출력 " + describe(s.puzzle.output_names, row.target));
+    add({-118, 169}, 210, 52, "intro-swap", "다른 입력");
   }
 }
 void Editor::intro_action(std::string id) {
@@ -92,7 +110,11 @@ void Editor::intro_action(std::string id) {
              (id == "intro-go" && intro->view == Intro::Lobby && !has_session))
     open_intro(Intro::Mission);
   else if (id == "intro-go") {
-    if (has_session && intro->view == Intro::Mission) {
+    if (intro->view == Intro::Mission) {
+      if (!has_session) {
+        open_intro(Intro::Example);
+        return;
+      }
       if (int slot = s.unused_tutorial_slot(); slot >= 0) {
         switch_workspace("1-1", slot);
         return;
@@ -105,9 +127,14 @@ void Editor::intro_action(std::string id) {
       sample(selected);
       playback_action("trace");
     }
-  } else if (id == "intro-swap") {
-    intro->sample ^= 1;
+  } else if (id == "intro-swap" || id == "intro-prev") {
+    const int step = id == "intro-prev" ? -1 : 1;
+    const int count = int(s.puzzle.cases.size());
+    // XOR changes one bit at a time, so the result changes on every press.
+    auto order = [&](int i) { return s.puzzle.id == "3-1" ? i ^ (i >> 1) : i; };
+    intro->sample = order((order(intro->sample) + step + count) % count);
     intro->started = SDL_GetTicksNS();
+    intro->arrived = 0;
     sound("connect");
   } else if (id.starts_with("intro-dot-")) {
     intro->sample = id.back() - '0';
@@ -135,7 +162,7 @@ void Editor::intro_key(SDL_Keycode k, SDL_Keymod mod) {
       const int index = intro->sample ^ (k == SDLK_LEFT || k == SDLK_RIGHT ? 1 : 2);
       intro_action("intro-dot-" + std::to_string(index));
     } else if (intro->view == Intro::Example)
-      intro_action("intro-swap");
+      intro_action(k == SDLK_LEFT || k == SDLK_UP ? "intro-prev" : "intro-swap");
     else
       tab_focus(k == SDLK_UP || k == SDLK_LEFT ? -1 : 1);
   }
@@ -190,103 +217,110 @@ void mission(Draw& d, const Editor& e, float a) {
     d.centered("기존 작업본 유지", {232, 197}, Font::Body, soft);
 }
 
-// A small, reversible experiment before the new part is used on the workbench.
-// These numbers are examples only. No wires, history or selected cases are changed.
-void example(Draw& d, const Editor& e, float ms) {
-  const auto& id = e.s.puzzle.id;
-  const bool flipped = e.intro->sample;
-  const int a = flipped ? 1 : 3, b = 4 - a, amount = std::max(0, a - b);
-  const float phase = std::clamp((ms - 240) / 1850.f, 0.f, 1.f);
-  auto outlet = [](Pt center) { return Pt{center.x + 38, center.y}; };
-  auto inlet = [](Pt center) { return Pt{center.x - 36, center.y}; };
-  auto wire = [&](Pt from, Pt to, float t) {
-    auto r = route(from, to);
-    d.cable(r.points, 3, kCableInk);
-    if (t > 0 && t < 1) {
-      auto p = r.at(t);
-      d.disc(p.x, p.y, 7, paper);
-      d.disc(p.x, p.y, 5, rust);
+// Render only the relation between the puzzle's own inputs and targets, never a solution graph.
+void example(Draw& d, Editor& e, float ms) {
+  const auto& puzzle = e.s.puzzle;
+  const auto& sample = puzzle.cases.at(e.intro->sample);
+  const int inputs = int(puzzle.input_names.size()), outputs = int(puzzle.output_names.size());
+  constexpr float mid = -36, side = 286;
+  auto row = [](int i, int n) { return mid + (i - (n - 1) / 2.f) * (n == 3 ? 96 : 124); };
+  auto value = [&](int i) { return sample.inputs.at(puzzle.input_names[i]); };
+  auto digit = [&](Pt at, double v, Color c, float size = 1.f) {
+    const auto label = number(v);
+    d.centered(label, at, Font::Value, c, size * std::min(1.65f, 48.f / d.text_width(label, Font::Value)));
+  };
+  auto travel = [](Pt a, Pt b, float t) {
+    return Pt{std::lerp(a.x, b.x, t), std::lerp(a.y, b.y, smooth(t))};
+  };
+  auto trail = [&](Pt a, Pt b, float t) {
+    const int n = std::max(1, int((b.x - a.x) / 13));
+    for (int i = 0; i <= n; ++i) {
+      const float u = float(i) / n;
+      auto p = travel(a, b, u);
+      d.disc(p.x, p.y, 1.6f, u < t ? fade(green, .48f) : hair);
     }
   };
-  auto input = [&](Pt at, int v) {
-    d.stroke({at, outlet(at)}, 3, kCableInk);
-    d.disc(at.x, at.y, 25, paper);
-    d.ring(at.x, at.y, 25, 2, ink);
-    d.centered(number(v), at, Font::Value, ink);
-    draw_pin(d, outlet(at), Side::Out, 1.35f);
-  };
-  auto output = [&](Pt at, int v) {
-    d.stroke({inlet(at), at}, 3, kCableInk);
-    d.round_rect(at.x - 23, at.y - 24, 46, 48, 5, green);
-    d.centered(number(v), at, Font::Value, paper);
-    draw_pin(d, inlet(at), Side::In, 1.35f);
-  };
-  std::string result;
-  if (id == "1-1") {
-    int n = flipped ? 0 : 3;
-    wire(outlet({-409, -51}), inlet({-55, -51}), phase);
-    input({-409, -51}, n);
-    output({-55, -51}, n);
-    result = number(n) + "  →  " + number(n);
-  } else if (id == "1-2") {
-    Node sub{1, Kind::Sub, "", -232, -52};
-    for (int i = 0; i < 2; ++i) {
-      Pt p{-409, -52.f + (i ? 49 : -49)};
-      wire(outlet(p), port(sub, Side::In, i), 2 * phase);
-      input(p, i ? b : a);
-    }
-    wire(port(sub, Side::Out), inlet({-55, -52}), 2 * phase - 1);
-    draw_gate(d, sub, anchor(sub), 1);
-    output({-55, -52}, a - b);
-    result = number(a) + " − " + number(b) + " = " + number(a - b);
-  } else if (id == "2-1") {
-    Node relu{1, Kind::Relu, "", -232, -42};
-    wire(outlet({-409, -42}), port(relu, Side::In), 2 * phase);
-    wire(port(relu, Side::Out), inlet({-55, -42}), 2 * phase - 1);
-    input({-409, -42}, a - b);
-    output({-55, -42}, amount);
-    draw_gate(d, relu, anchor(relu), 1, amount > 0);
-    d.centered(number(a) + " − " + number(b), {-409, -113}, Font::Constant, grey);
-    d.centered("ReLU", {-232, -136}, Font::Constant, grey);
-    d.centered("더할 양", {-55, -113}, Font::Body, grey);
-    result = number(b) + " + " + number(amount) + " = " + number(b + amount);
-  } else if (id == "2-2") {
-    for (int i = 0; i < 2; ++i) {
-      const float y = -94 + i * 100;
-      wire(outlet({-410, y}), inlet({-55, y}), phase);
-      input({-410, y}, i ? b : a);
-      output({-55, y}, i ? b + amount : a - amount);
-      d.round_rect(-277, y - 22, 92, 44, 6, paper);
-      d.frame(-277, y - 22, 92, 44, 1.7f, i ? hair : green, 6);
-      d.centered(std::string(i ? "+ " : "− ") + number(amount), {-231, y}, Font::Value, i ? ink : green);
-    }
-    d.centered("작은 수", {-55, -143}, Font::Body, green);
-    d.centered("큰 수", {-55, 55}, Font::Body, grey);
-    result = number(a) + " − " + number(amount) + " = " + number(a - amount) + "       " +
-             number(b) + " + " + number(amount) + " = " + number(b + amount);
-  } else {
-    const int x = flipped ? 1 : 0;
-    Node chip{1, Kind::Circuit, "", -232, -50};
-    if (auto saved = e.saved_sorter()) {
-      const auto& piece = e.s.library[*saved];
-      chip.circuit = std::shared_ptr<const Graph>(std::shared_ptr<const Graph>{}, &piece.graph);
-      chip.name = piece.name;
-    }
-    if (chip.circuit) {
-      for (int i = 0; i < 2; ++i) {
-        Pt from{-409, -50.f + (i ? 48 : -48)}, to{-55, from.y};
-        wire(outlet(from), port(chip, Side::In, i), 2 * phase);
-        wire(port(chip, Side::Out, i), inlet(to), 2 * phase - 1);
-        input(from, i ? 1 : x);
-        output(to, i ? 1 : x);
-      }
-      draw_gate(d, chip, anchor(chip), 1);
-      d.centered("작은 값", {-55, -146}, Font::Body, green);
-      d.centered("큰 값", {-55, 48}, Font::Body, grey);
-    }
-    result = x ? "(1, 1)  →  0" : "(0, 1)  →  1";
+
+  d.centered("입력", {-side, -192}, Font::Goal, grey);
+  d.centered("출력", {side, -192}, Font::Goal, grey);
+  for (int i = 0; i < inputs; ++i) {
+    const float y = row(i, inputs);
+    d.centered(puzzle.input_names[i], {-side - 60, y}, Font::Constant, grey);
+    d.ring(-side, y, 34, 2, ink);
+    d.ring(-side, y, 30, 1, hair);
+    digit({-side, y}, value(i), ink);
   }
-  d.centered(result, {-231, 81}, Font::Value, ink, .94f);
+
+  const bool neuron = puzzle.id == "1-3", maximum = puzzle.id == "2-1";
+  const bool expression = neuron || maximum || puzzle.id == "1-2" || puzzle.id == "3-1";
+  if (neuron) {
+    const float t = smooth((ms - 420) / 850);
+    trail({-side + 52, mid}, {-53, mid}, t);
+    d.centered("ReLU(1.5x − 2)", {0, mid - 37}, Font::Constant, ink, 1.22f);
+    d.centered("x = " + number(value(0)), {0, mid}, Font::Constant, fade(green, t), 1.2f);
+  } else if (expression) {
+    for (int i = 0; i < 2; ++i) {
+      const int sign = i ? 1 : -1;
+      const Pt start{-side + 52, row(i, 2)};
+      const float t = smooth((ms - 420 - 110 * i) / 940);
+      // Keep each number on its own row until it has passed the operator.
+      trail(start, {-108, mid + sign * 37}, t);
+      const Pt p{std::lerp(start.x, sign * 54.f, smooth(t * 1.22f)),
+                 std::lerp(start.y, mid, smooth((t - .53f) / .47f))};
+      const bool winner = maximum && value(i) == sample.target.at("hi") && ms >= 1550;
+      d.disc(p.x, p.y, 28, fade(paper, smooth(t * 6)));
+      digit(p, value(i), fade(winner ? green : ink, smooth(t * 6)), .88f);
+    }
+    if (maximum) {
+      auto sign = value(0) == value(1) ? "=" : value(0) > value(1) ? ">" : "<";
+      d.centered(sign, {0, mid}, Font::Value, fade(ink, smooth((ms - 1190) / 240)), 1.45f);
+    } else if (puzzle.id == "1-2")
+      d.rect(-12, mid - 1.6f, 24, 3.2f, ink);
+    else {
+      d.ring(0, mid, 14, 2.4f, ink);
+      d.rect(-13, mid - 1.2f, 26, 2.4f, ink);
+      d.rect(-1.2f, mid - 13, 2.4f, 26, ink);
+    }
+  }
+
+  // Equal numbers retain their order. Paint all paths before moving any values across them.
+  std::vector<int> order(outputs);
+  std::iota(order.begin(), order.end(), 0);
+  if (outputs > 1)
+    std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return value(a) < value(b); });
+  auto start = [&](int i) {
+    return expression ? Pt{neuron ? 53.f : 108.f, mid} : Pt{-side + 52, row(order[i], inputs)};
+  };
+  const float duration = expression ? 820 : 1260;
+  auto age = [&](int i) { return ms - (expression ? 1880 : 480 + 440 * i); };
+  for (int i = 0; i < outputs; ++i)
+    trail(start(i), {side - 52, row(i, outputs)}, smooth(age(i) / duration) * 1.1f);
+  for (int i = 0; i < outputs; ++i) {
+    const auto& pin = puzzle.output_names[i];
+    const float y = row(i, outputs);
+    const float t = smooth(age(i) / duration);
+    const float hit = std::clamp((age(i) - duration) / 320, 0.f, 1.f);
+    const float settle = std::sin(hit * 6.283185f) * (1 - hit);
+    auto p = travel(start(i), {side, y}, t);
+    const float alpha = smooth(t * 7);
+    d.disc(p.x, p.y, 29, fade(paper, alpha));
+    const bool inside = p.x >= side - 36;
+    const auto color = inside ? green : grey;
+    d.centered(pin, {side + 64, y}, Font::Constant, grey);
+    for (int sign : {-1, 1}) {
+      const float x = side + sign * (36 + 3 * settle);
+      const float opening = 23 * smooth((36 - std::abs(x - p.x)) / 14);
+      for (int half : {-1, 1}) {
+        const float end = y + half * 31;
+        d.stroke({{x - sign * 9, end}, {x, end}, {x, y + half * opening}}, 2.2f, color);
+      }
+    }
+    if (t > 0) digit(p, sample.target.at(pin), fade(inside ? green : rust, alpha), 1 + .11f * settle);
+    if (age(i) >= duration && i >= e.intro->arrived) {
+      e.intro->arrived = i + 1;
+      if (!e.s.settings.reduced && age(i) - duration < 120) e.sound("layer" + std::to_string(i));
+    }
+  }
 }
 }  // namespace
 
@@ -319,21 +353,11 @@ void Editor::draw_intro(Draw& d, Uint64 now) {
       mission(d, *this, arrive);
       logo(d, intro->revealing ? ms : 1350, true, false, intro->spread);
     } else {
-      left(d, -468, -272, s.puzzle.title, Font::Title, ink);
-      d.transform(w / 2.f + 231 * z * 1.27f, h / 2.f - 16 * z, z * 1.27f);
+      left(d, -468, -272, s.puzzle.id, Font::Constant, grey);
+      left(d, -407, -272, s.puzzle.title, Font::Title, ink, 1.15f);
       example(d, *this, ms);
-      d.transform(w / 2.f, h / 2.f, z);
     }
-    std::string label = view == Intro::Review ? "내 XOR" : "";
-    if (!mission_view) {
-      int n = 0, count = 0;
-      for (const auto& puzzle : campaign()) {
-        if (puzzle.in_tutorial()) ++count;
-        if (s.puzzle.id == puzzle.id) n = count;
-      }
-      label = "예시     " + std::to_string(n) + "   /   " + std::to_string(count);
-    }
-    d.centered(label, {470 - d.text_width(label, Font::Body) / 2, -272}, Font::Body, fade(grey, arrive));
+    if (view == Intro::Review) d.centered("내 XOR", {444, -272}, Font::Body, grey);
   }
   d.transform(0, 0, 1);
   for (const auto& c : controls) {
@@ -355,9 +379,10 @@ void Editor::draw_intro(Draw& d, Uint64 now) {
         d.round_rect(r.x, p.y - r.h / 2, r.w, r.h, 10, fade(over ? green : ink, arrive));
       else
         d.frame(r.x, r.y, r.w, r.h, 1.5f, over ? green : grey, 10);
-      d.centered(c.label, {p.x - 13 * z, p.y}, Font::Goal, color, z * 1.06f);
+      d.centered(primary && view == Intro::Example ? "작업대로" : c.label,
+                 {p.x - 13 * z, p.y}, Font::Goal, color, z * 1.06f);
       symbol(d, {p.x + (primary ? r.w / 2 - 31 * z : 71 * z), p.y},
-             primary ? "arrow.right" : "arrow.left.arrow.right", 19 * z, color);
+             primary ? "arrow.right" : "arrow.clockwise", 19 * z, color);
     } else {
       if (over) color = fade(green, arrive);
       d.centered(c.label, p, Font::Goal, color, z);

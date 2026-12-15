@@ -36,7 +36,7 @@ int main() {
   {
     Editor e;
     e.workspace_writable = false;
-    e.s.start(sort2(), e.w, e.h - 88);
+    e.s.start(sort2(), e.w, e.h - kHeaderHeight);
     e.platform = &platform;
     e.s.settings.sound = true;
     e.key(SDLK_2, SDL_KMOD_NONE);
@@ -51,7 +51,7 @@ int main() {
   }
   {
     Editor e;
-    e.s.start(campaign().front(), e.w, e.h - 88);
+    e.s.start(campaign().front(), e.w, e.h - kHeaderHeight);
     e.platform = &platform;
     e.s.settings.sound = true;
     e.s.settings.reduced = true;
@@ -60,16 +60,18 @@ int main() {
     e.action("trace");
     e.action("puzzles");
     e.action("slot-1-2-C");
+    REQUIRE(e.intro && e.intro->view == Intro::Example);
+    e.action("intro-go");
     REQUIRE(platform.cues.empty() && !e.playback && !e.last_check && !e.cascade);
     e.arm(0, false);
     e.action("puzzles");
     e.action("open-1-1");
-    REQUIRE(!e.armed && !e.s.workspace("1-2", 2)->history.now().operation_count());
+    REQUIRE(!e.intro && !e.armed && !e.s.workspace("1-2", 2)->history.now().operation_count());
   }
   {
     Editor e;
     e.workspace_writable = false;
-    e.s.start(neuron(), e.w, e.h - 88);
+    e.s.start(neuron(), e.w, e.h - kHeaderHeight);
     e.platform = &platform;
     e.s.settings.sound = true;
     e.s.settings.reduced = true;
@@ -110,7 +112,7 @@ int main() {
   Editor a;
   a.platform = &platform;
   platform.on_blur = [&] { a.action("constant-done", platform.text); };
-  a.s.start(neuron(), a.w, a.h - 88);
+  a.s.start(neuron(), a.w, a.h - kHeaderHeight);
   a.key(SDLK_1, SDL_KMOD_GUI);
   a.key(SDLK_2, SDL_KMOD_ALT);
   a.key(SDLK_RIGHTBRACKET, SDL_KMOD_GUI);
@@ -118,7 +120,7 @@ int main() {
   REQUIRE(a.s.camera.z == 1.35);
   for (auto& n : a.graph().nodes) {
     auto at = a.screen(anchor(n));
-    REQUIRE(at.x >= 60 && at.x <= a.w - 60 && at.y >= 88 && at.y < a.h - 100);
+    REQUIRE(at.x >= 60 && at.x <= a.w - 60 && at.y >= kHeaderHeight && at.y < a.h - 100);
   }
   auto point = [&](NodeId i, Side side, int index = 0) {
     return a.screen(port(*a.graph().find(i), side, index));
@@ -283,7 +285,7 @@ int main() {
   // Stage B 재고 transaction: 부족해도 집을 수 있고, 부족 이유 표시, 놓기는 거부(부분 배치/차감 없음)
   Editor b;
   b.platform = &platform;
-  b.s.start(sort2(), b.w, b.h - 88);  // 한도: 빼기 2 · 더하기 1 · ReLU 2
+  b.s.start(sort2(), b.w, b.h - kHeaderHeight);  // 한도: 빼기 2 · 더하기 1 · ReLU 2
   auto before = b.graph();
   for (int k = 0; k < 2; ++k) {  // ReLU 2개를 한도까지 배치
     b.arm(2, false);
@@ -312,7 +314,7 @@ int main() {
   // Stage B 다중 선택: Shift 토글 · 그룹 이동 1 undo · 그룹 삭제 1 undo
   Editor c;
   c.platform = &platform;
-  c.s.start(sort2(), c.w, c.h - 88);
+  c.s.start(sort2(), c.w, c.h - kHeaderHeight);
   auto body = [&](NodeId id) { return c.screen(anchor(*c.graph().find(id))); };
   c.arm(0, false);
   c.place({300, 300});
@@ -351,7 +353,7 @@ int main() {
   // 수정 1: 사례 점을 마우스로 누른 직후 Space 한 번으로 전체 검사 (focus가 Space를 가로채지 않음)
   Editor sp;
   sp.platform = &platform;
-  sp.s.start(sort2(), sp.w, sp.h - 88);
+  sp.s.start(sort2(), sp.w, sp.h - kHeaderHeight);
   {  // 오답 정렬 회로를 직접 조립: 4/6·첫 반례 사례 5
     Graph g = sp.s.history.now();
     auto putp = [&](Kind k, double x, double y) {
@@ -395,7 +397,7 @@ int main() {
   // 수정 2: 재고를 모두 쓴 트레이를 마우스로 눌러도(비활성) 부족 이유가 뜨고 집힌다
   Editor sh;
   sh.platform = &platform;
-  sh.s.start(sort2(), sh.w, sh.h - 88);
+  sh.s.start(sort2(), sh.w, sh.h - kHeaderHeight);
   for (int k = 0; k < 2; ++k) {       // ReLU 한도까지
     sh.arm(2, false);
     sh.place({float(400 + k * 120), 300});
@@ -413,7 +415,7 @@ int main() {
   // Stage C 부분 저장: 선택한 두 연산을 추출해 저장. 통과 불필요, 원본 유지.
   Editor pc;
   pc.platform = &platform;
-  pc.s.start(sort2(), pc.w, pc.h - 88);
+  pc.s.start(sort2(), pc.w, pc.h - kHeaderHeight);
   NodeId A2 = 0, B2 = 0;
   for (auto& n : pc.graph().nodes) {
     if (n.name == "a") A2 = n.id;
@@ -477,7 +479,7 @@ int main() {
   // 수정 1: 부분 접기 후 undo 한 번으로 접기 직전 회로 복원 (데이터 손실 버그)
   Editor fo;
   fo.platform = &platform;
-  fo.s.start(sort2(), fo.w, fo.h - 88);
+  fo.s.start(sort2(), fo.w, fo.h - kHeaderHeight);
   NodeId A3 = 0, B3 = 0;
   for (auto& n : fo.graph().nodes) {
     if (n.name == "a") A3 = n.id;
@@ -513,13 +515,13 @@ int main() {
 
   Editor cap;
   cap.platform = &platform;
-  cap.s.start(sort2(), cap.w, cap.h - 88);
+  cap.s.start(sort2(), cap.w, cap.h - kHeaderHeight);
   cap.action("capture");
   REQUIRE(cap.crop && cap.crop->w >= 40 && cap.crop->h >= 40);
   cap.down({10, 500});            // 프레임 밖 클릭 (드래그 없음)
   cap.up({10, 500});
   REQUIRE(cap.crop && cap.crop->w >= 40 && cap.crop->h >= 40);  // 0×0로 줄지 않음
-  REQUIRE(cap.crop->x >= 0 && cap.crop->y >= 88 &&
+  REQUIRE(cap.crop->x >= 0 && cap.crop->y >= kHeaderHeight &&
           cap.crop->x + cap.crop->w <= cap.w && cap.crop->y + cap.crop->h <= cap.h);  // 창 안
   cap.action("capture-saved");   // 성공 시 캡처 모드 종료
   REQUIRE(!cap.crop);
@@ -538,7 +540,7 @@ int main() {
   // 수정 6: 캡처 중 Esc가 카메라를 움직이지 않는다 (범위 드래그가 gesture=Pan을 남겨도)
   Editor ce;
   ce.platform = &platform;
-  ce.s.start(sort2(), ce.w, ce.h - 88);
+  ce.s.start(sort2(), ce.w, ce.h - kHeaderHeight);
   Camera cam0 = ce.s.camera;
   ce.action("capture");
   ce.down({10, 500});           // 프레임 밖에서 새 범위 드래그 시작 (gesture=Pan)
@@ -551,7 +553,7 @@ int main() {
   // 수정 5: 저장 쓰기 실패 시 선택·보관함 위치 유지
   Editor sf;
   sf.platform = &platform;
-  sf.s.start(sort2(), sf.w, sf.h - 88);
+  sf.s.start(sort2(), sf.w, sf.h - kHeaderHeight);
   NodeId A4 = 0, B4 = 0;
   for (auto& n : sf.graph().nodes) { if (n.name == "a") A4 = n.id; else if (n.name == "b") B4 = n.id; }
   sf.arm(0, false); sf.place({300, 300}); NodeId s4sub = sf.node_id;
@@ -586,7 +588,7 @@ int main() {
   {
     Editor selects;
     selects.platform = &platform;
-    selects.s.start(neuron(), selects.w, selects.h - 88);
+    selects.s.start(neuron(), selects.w, selects.h - kHeaderHeight);
     selects.arm(0, false);
     selects.place({330, 340});
     auto left = selects.node_id;
@@ -632,7 +634,7 @@ int main() {
   // 변경 적용(D): 정의 수정 후 배치본은 그대로, 명시적 적용으로만 갱신 (한 번의 undo)
   Editor rv;
   rv.platform = &platform;
-  rv.s.start(sort2(), rv.w, rv.h - 88);
+  rv.s.start(sort2(), rv.w, rv.h - kHeaderHeight);
   // 보관함에 간단한 정의(입력 in1 → ReLU → 출력 out1) 수동 등록
   {
     Graph def;
@@ -734,7 +736,7 @@ int main() {
 
   // Port hit areas remain 28 screen points across zoom levels.
   Editor hit;
-  hit.s.start(sort2(),hit.w,hit.h-88);
+  hit.s.start(sort2(),hit.w,hit.h-kHeaderHeight);
   hit.arm(2,false); hit.place({580,400});
   NodeId hit_gate=hit.node_id;
   for (double zoom : {.55,1.,1.8}) {
@@ -750,7 +752,7 @@ int main() {
   edge.workspace_writable = edge.prefs_writable = false;
   edge.w = 1100;
   edge.h = 720;
-  edge.s.start(neuron(), edge.w, edge.h - 88);
+  edge.s.start(neuron(), edge.w, edge.h - kHeaderHeight);
   edge.s.drawer = edge.s.settings.reduced = true;
   auto number_gate = add_node(edge.graph(), Kind::MulConst, 300, 160);
   number_gate.graph.nodes.back().constant = -1.234567891234567;
@@ -759,10 +761,10 @@ int main() {
   auto slot_center = constant_slot(gate).center();
   for (double zoom : {.55, 1., 1.8}) {
     for (Pt near : {Pt{20, 100}, Pt{1090, 670}, Pt{500, 600}}) {
-      edge.s.camera = {near.x - slot_center.x * zoom, near.y - 88 - slot_center.y * zoom, zoom};
+      edge.s.camera = {near.x - slot_center.x * zoom, near.y - kHeaderHeight - slot_center.y * zoom, zoom};
       edge.edit_constant(gate);
       auto b = platform.field_bounds;
-      REQUIRE(b.x >= 9 && b.x + b.w < edge.w && b.y >= 98 && b.y + b.h < edge.h);
+      REQUIRE(b.x >= 9 && b.x + b.w < edge.w && b.y >= kHeaderHeight + 10 && b.y + b.h < edge.h);
       REQUIRE(b.y + b.h < edge.dock_box().y || b.x + b.w < edge.dock_box().x || b.x > edge.dock_box().x + edge.dock_box().w);
       REQUIRE(std::abs(b.center().x - edge.screen(slot_center).x) < .01 && std::abs(b.center().y - edge.screen(slot_center).y) < .01);
       edge.action("constant-cancel");

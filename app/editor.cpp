@@ -116,7 +116,7 @@ const char* Editor::wire_rejection(PortRef to) const {
   return nullptr;
 }
 void Editor::save(bool prefs) {
-  if ((definition_edit && !prefs) || !(prefs ? prefs_writable : workspace_writable))
+  if ((!prefs && (definition_edit || !has_session)) || !(prefs ? prefs_writable : workspace_writable))
     return;
   std::string reason;
   if (!write_session(directory, s, prefs, reason))
@@ -190,7 +190,7 @@ void Editor::fit(bool persist) {
   const auto b = circuit_bounds(graph());
   if (!b.w || !b.h) return;
   const auto center = world(b.center());
-  const float height = dock_box(true).y - 88;
+  const float height = dock_box(true).y - kHeaderHeight;
   auto& c = s.camera;
   c.z = std::clamp(c.z * std::min((w - 32) / b.w, (height - 32) / b.h), .55, 1.15);
   c.x = w / 2. - center.x * c.z;
@@ -202,7 +202,7 @@ void Editor::zoom(Pt p, double factor) {
   auto& c = s.camera;
   c.z = std::clamp(c.z * factor, .55, 1.8);
   c.x = p.x - q.x * c.z;
-  c.y = p.y - 88 - q.y * c.z;
+  c.y = p.y - kHeaderHeight - q.y * c.z;
   save();
 }
 void Editor::apply(Graph g, bool clear_fold) {
@@ -469,7 +469,17 @@ std::map<Kind, int> Editor::held_parts() const {
 }
 Pt Editor::placement_point(Pt screen_pt) const {
   auto p = world(screen_pt);
-  return {std::round(p.x / 10) * 10, std::round(p.y / 10) * 10};
+  Pt snapped{std::round(p.x / 10) * 10, std::round(p.y / 10) * 10};
+  // A centre snapped behind the header or tray can't be picked up again.
+  const auto at = screen(snapped);
+  if (at.y < kHeaderHeight && screen_pt.y >= kHeaderHeight) snapped.y += 10;
+  if (over_tray_or_margin(at)) {
+    const auto tray = tray_box();
+    if (screen_pt.y <= tray.y) snapped.y -= 10;
+    else if (screen_pt.x <= tray.x) snapped.x -= 10;
+    else if (screen_pt.x >= tray.x + tray.w) snapped.x += 10;
+  }
+  return snapped;
 }
 Box Editor::preview_bounds(Pt at) const {
   if (armed) {
@@ -495,7 +505,7 @@ Pt Editor::fit_preview(Pt at) const {
     return std::copysign(std::ceil(std::abs(delta) / 10) * 10, delta);
   };
   at.x += shift(cursor.x, box.x, box.w, 12, w - 12.f);
-  at.y += shift(cursor.y, box.y, box.h, 100, dock_box(true).y - 12);
+  at.y += shift(cursor.y, box.y, box.h, kHeaderHeight + 12, dock_box(true).y - 12);
   return at;
 }
 void Editor::place(Pt screen_pt) {
@@ -643,7 +653,8 @@ void Editor::switch_workspace(std::string id, int slot, OpenMode mode) {
   if (editing) return;
   if (mode == OpenMode::Resume && id == s.puzzle.id && slot == s.last_slot(id)) {
     menu(Page::None);
-    if (intro) enter_board();
+    if (!has_session) open_intro(Intro::Example);
+    else if (intro) enter_board();
     return;
   }
   cancel();
@@ -652,7 +663,7 @@ void Editor::switch_workspace(std::string id, int slot, OpenMode mode) {
   if (!sorter) sorter = saved_sorter();
   Session next = s;
   std::string error;
-  if (!next.open(id, slot, mode, w, h - 88, sorter ? s.library[*sorter].id : 0))
+  if (!next.open(id, slot, mode, w, h - kHeaderHeight, sorter ? s.library[*sorter].id : 0))
     error = "빈 작업본이나 보관한 정렬기가 필요해요.";
   else if (!workspace_writable || !write_session(directory, next, false, error))
     error = "저장하지 못해 현재 작업본을 유지했어요. 저장 폴더를 확인해 주세요.";
@@ -662,6 +673,7 @@ void Editor::switch_workspace(std::string id, int slot, OpenMode mode) {
     return;
   }
 
+  const bool first_visit = !s.books.contains(id);
   s = std::move(next);
   guide_started = SDL_GetTicksNS();
   reset_selection();
@@ -685,7 +697,8 @@ void Editor::switch_workspace(std::string id, int slot, OpenMode mode) {
   hover.clear();
   modal_origin = keyboard_focus && index ? "reuse-chip" : "";
   menu(Page::None);
-  if (intro) enter_board();
+  if (first_visit) open_intro(Intro::Example);
+  else if (intro) enter_board();
 }
 void Editor::action(const std::string& k, const std::string& value) {
   if (k == "lobby" && page == Page::Puzzles) {
@@ -870,7 +883,7 @@ void Editor::action(const std::string& k, const std::string& value) {
     } else {
       showing_hint = false;
       s.guide = !s.guide;
-      if (k != "guide-title") focus = s.guide ? "guide-close" : "guide-open";
+      focus = s.guide ? "guide-close" : "guide-open";
       save();
     }
     return;
@@ -1195,7 +1208,7 @@ bool Editor::over_tray_or_margin(Pt p) const {
   return p.y >= tray.y && p.y < h && p.x >= tray.x && p.x <= tray.x + tray.w;
 }
 bool Editor::on_board(Pt p) const {
-  if (p.y < 88 || p.y >= h || p.x < 0 || p.x >= w || history_box().has(p) || inspection_box().has(p))
+  if (p.y < kHeaderHeight || p.y >= h || p.x < 0 || p.x >= w || history_box().has(p) || inspection_box().has(p))
     return false;
   // A folding library can't swallow a release on a newly exposed part of the board.
   if (armed) return !over_tray_or_margin(p);
@@ -1321,7 +1334,7 @@ void Editor::down(Pt p, int clicks, SDL_Keymod mod) {
       // 재고 0인 트레이도 집어서 부족 이유를 볼 수 있어야 한다(마우스·키보드 동일).
       if (it->enabled || tray) {
         if (it->id == "capture-save" || it->id == "capture-thumbnail" ||
-            it->id == "guide-example" || it->id == "guide-hint") {
+            it->id == "guide-compare" || it->id == "guide-example" || it->id == "guide-hint") {
           pressed_control = it->id;
           return;
         }
@@ -1361,7 +1374,7 @@ void Editor::down(Pt p, int clicks, SDL_Keymod mod) {
   if (!s.folded.empty()) {
     const auto ports = std::max(s.puzzle.input_names.size(), s.puzzle.output_names.size());
     if (std::abs(q.x - w / 2.f) <= kChipBodyWidth / 2 + 4 &&
-        std::abs(q.y - (h - 88) / 2.f) <= chip_body_height(int(ports)) / 2 + 4) {
+        std::abs(q.y - (h - kHeaderHeight) / 2.f) <= chip_body_height(int(ports)) / 2 + 4) {
       s.folded.clear();
       save();
       return;
@@ -1605,7 +1618,7 @@ Box Editor::reveal_constant() {
   auto dock = dock_box();
   float x = std::clamp(origin.x, 10.f, std::max(10.f, w - width - 10));
   float bottom = x < dock.x + dock.w && x + width > dock.x ? dock.y : inspection_box().y;
-  float y = std::clamp(origin.y, 98.f, std::max(98.f, bottom - height - 8));
+  float y = std::clamp(origin.y, kHeaderHeight + 10.f, std::max(kHeaderHeight + 10.f, bottom - height - 8));
   camera.x += x - origin.x;
   camera.y += y - origin.y;
   return {x, y, width, height};
@@ -1759,6 +1772,10 @@ void Editor::key(SDL_Keycode k, SDL_Keymod mod) {
   if (k == SDLK_ESCAPE) {
     if (gesture != Gesture::None || draft || armed) {
       put_back();
+      return;
+    }
+    if (showing_hint) {
+      showing_hint = false;
       return;
     }
     if (node_id || edge_id) {

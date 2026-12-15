@@ -67,7 +67,7 @@ void Editor::draw_celebration(Draw& d, float finish) const {
   for (const auto& n : graph().nodes) {
     if (n.kind != Kind::Output) continue;
     const auto at = screen(anchor(n));
-    if (at.x < 0 || at.x > w || at.y < 88 || at.y > h) continue;
+    if (at.x < 0 || at.x > w || at.y < kHeaderHeight || at.y > h) continue;
     const float bias = std::clamp((w * .5f - at.x) / (w * .38f), -1.f, 1.f);
     punch(d, at, finish, n.id * 107u, s.puzzle.id == "3-1" ? 32 : 20, bias, 36 * s.camera.z);
   }

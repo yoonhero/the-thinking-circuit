@@ -41,7 +41,7 @@ void drag(Editor& e, Pt from, Pt to, SDL_Keymod mod = SDL_KMOD_NONE) {
 Editor board() {
   Editor e;
   e.workspace_writable = e.prefs_writable = false;
-  e.s.start(sort2(), e.w, e.h - 88);
+  e.s.start(sort2(), e.w, e.h - kHeaderHeight);
   e.s.camera = {0, 0, 1};
   e.s.settings.grid = false;
   return e;
@@ -351,7 +351,7 @@ void capture_handles() {
   check(equals({190, 165, 40, 40}), "Frame minimum changed opposite corner");
   mid = e.crop->center();
   drag(e, mid, {-80, -80});
-  check(equals({0, 88, 40, 40}), "Moving beyond workbench edges failed to clamp");
+  check(equals({0, kHeaderHeight, 40, 40}), "Moving beyond workbench edges failed to clamp");
   // Mouse-up can carry a newer coordinate than the last delivered motion.
   Pt origin{200, 180};
   pointer(e, SDL_EVENT_MOUSE_BUTTON_DOWN, origin);
@@ -419,7 +419,7 @@ void woven_cables(const fs::path& out) {
   const Pt center{680, 445};
   auto draw = std::unique_ptr<Draw>(Draw::offscreen(e.w, e.h, 2));
   auto place_camera = [&](double zoom) {
-    e.s.camera = {center.x - 560 * zoom, center.y - 88 - 310 * zoom, zoom};
+    e.s.camera = {center.x - 560 * zoom, center.y - kHeaderHeight - 310 * zoom, zoom};
   };
   auto run = [&](const Surface& image, double zoom, int dy) {
     std::vector<int> samples;
@@ -793,7 +793,7 @@ void saved_chip_engraving(const fs::path& out) {
   check(!changed_pixels(straight, latest, inscription), "Rewired traces crossed the centered inscription");
   e.undo();
   check(!changed_pixels(straight, shot("chip-undo.png", center), face), "Undo did not restore engraving");
-  e.crop = Box{0, 88, float(e.w), float(e.h - 88)};
+  e.crop = Box{0, kHeaderHeight, float(e.w), float(e.h - kHeaderHeight)};
   e.crop_labels = false;
   e.crop_grid = false;
   auto hidden = shot("chip-no-label.png", center);
@@ -945,7 +945,7 @@ void terminal_alignment(const fs::path& out) {
       float gap = std::abs(socket.x - pt.x) - (id == a ? 25 : 28);
       check(gap * zoom > pin_radius(*g.find(id)) * zoom + 5,
             "Keyboard pin outline intersects the terminal body");
-      e.s.camera = {center.x - zoom * pt.x, center.y - 88 - zoom * pt.y, zoom};
+      e.s.camera = {center.x - zoom * pt.x, center.y - kHeaderHeight - zoom * pt.y, zoom};
       auto pixels = frame(e, *draw, out / ("align-" + std::to_string(id) + "-" + std::to_string(zoom) + ".png"), center);
       int left = 100, right = -100, top = 100, bottom = -100;
       int radius = int(37 * zoom);
@@ -967,7 +967,7 @@ void toolbar_ink(const fs::path& out) {
   auto e = board();
   e.w = 1100;
   e.h = 720;
-  e.s.start(sort2(), e.w, e.h - 88);
+  e.s.start(sort2(), e.w, e.h - kHeaderHeight);
   auto draw = std::unique_ptr<Draw>(Draw::offscreen(e.w, e.h, 2));
   auto bounds = [](const Surface& pixels, Box box) {
     int left = pixels->w, right = -1, top = pixels->h, bottom = -1;
@@ -983,22 +983,32 @@ void toolbar_ink(const fs::path& out) {
     return Box{left / 2.f, top / 2.f, (right - left + 1) / 2.f, (bottom - top + 1) / 2.f};
   };
   auto header = frame(e, *draw, out / "header-left.png", {218, 90});
-  check(std::abs(bounds(header, {0, 10, 164, 32}).x - 25) <= 2, "Puzzle title lost its left margin");
-  for (auto [x, width] : {std::pair{16.f, 145.f}, std::pair{193.f, 156.f}}) {
-    check(std::abs(bounds(header, {x, 10, width, 32}).center().y - 28) <= 1, "Title row off center");
-    check(std::abs(bounds(header, {x, 45, width, 32}).center().y - 60) <= 1, "Header detail row off center");
+  for (auto [x, width] : {std::pair{17.f, 40.f}, std::pair{68.f, 51.f}, std::pair{122.f, 22.f}}) {
+    check(std::abs(bounds(header, {x, 10, width, 42}).center().y - kHeaderCenter) <= 1, "Slot label off center");
   }
+  // The middle stays completely clear until a hint is requested.
+  for (int y = 2; y < (kHeaderHeight - 1) * 2; ++y)
+    for (int x = 155 * 2; x < header->w; ++x)
+      check(channel(*header, x, y) == channel(*header, 0, y), "Text or divider leaked into the workspace header");
+  e.action("guide-hint");
+  auto hint_open = frame(e, *draw, out / "header-hint.png", {218, 90});
+  e.action("guide-hint");
+  auto closed = frame(e, *draw, out / "header-closed.png", {218, 90});
+  constexpr Box middle{-58, -90, 276, kHeaderHeight - 1};
+  check(changed_pixels(header, hint_open, middle) > 100 && !changed_pixels(header, closed, middle),
+        "Help did not appear on demand or failed to retract");
   const Pt tools{e.w - 218.f, 90};
   auto icons = frame(e, *draw, out / "header-tools.png", tools);
   Pt example{}, hint{};
   for (const auto& c : e.controls) {
     if (c.id != "guide-example" && c.id != "guide-hint") continue;
     const float x = c.box.center().x - tools.x + 218;
-    const auto label = bounds(icons, {x - 25, 25, 50, 38});
-    check(std::abs(label.center().x - x) <= 1 && std::abs(label.center().y - 44) <= 1,
+    const auto label = bounds(icons, {x - 25, kHeaderCenter - 19, 50, 38});
+    check(std::abs(label.center().x - x) <= 1 && std::abs(label.center().y - kHeaderCenter) <= 1,
           "Guide text is off the control center");
-    const int paper = channel(*icons, 0, 62);
-    check(channel(*icons, int(x * 2), 62) == paper && channel(*icons, int(x * 2), 58) < paper - 20,
+    constexpr int edge = (kHeaderCenter - 15) * 2;
+    const int paper = channel(*icons, 0, edge);
+    check(channel(*icons, int(x * 2), edge + 4) == paper && channel(*icons, int(x * 2), edge) < paper - 20,
           "Guide button needs an ink edge and a paper center");
     (c.id == "guide-example" ? example : hint) = c.box.center();
   }
@@ -1019,9 +1029,9 @@ void toolbar_ink(const fs::path& out) {
   e.key(SDLK_RETURN, SDL_KMOD_NONE);
   check(!e.intro && !e.showing_hint && e.focus.empty(), "Cancelled help click left an activation target");
   for (float x : {313.f, 355.f, 397.f}) {
-    auto mark = bounds(icons, {x - 19, 25, 38, 38});
+    auto mark = bounds(icons, {x - 19, kHeaderCenter - 19, 38, 38});
     check(
-        mark.w >= 15 && mark.w <= 21 && std::abs(mark.center().x - x) <= 1 && std::abs(mark.center().y - 44) <= 1,
+        mark.w >= 15 && mark.w <= 21 && std::abs(mark.center().x - x) <= 1 && std::abs(mark.center().y - kHeaderCenter) <= 1,
         "Header icon too small or displaced");
   }
   Pt center{e.w / 2.f, e.h - 90.f};
@@ -1057,12 +1067,29 @@ void toolbar_ink(const fs::path& out) {
   check(!changed_pixels(rest, reduced, artwork) && changed_pixels(rest, reduced, {x - 42, 0, 84, 68}) > 0,
         "Reduced motion should keep only the selection corners");
   e.move({0, 0});
-  e.s.start(neuron(), e.w, e.h - 88);
+  e.s.start(neuron(), e.w, e.h - kHeaderHeight);
   check_row(frame(e, *draw, out / "part-constants.png", center));
-  const auto formula = frame(e, *draw, out / "header-relu.png", {218, 90});
-  const float minus = 193 + draw->text_width("y = ReLU(1.5x ", Font::Mono);
-  const auto sign = bounds(formula, {minus, 17, draw->text_width("−", Font::Mono), 22});
-  check(sign.w >= 4 && sign.h <= 2 && std::abs(sign.center().y - 28) <= 2, "ReLU goal lost the minus sign");
+  e.open_intro(Intro::Example);
+  const auto formula = frame(e, *draw, out / "example-relu.png", {e.w / 2.f, e.h / 2.f - 73});
+  const float minus = 218 + (draw->text_width("ReLU(1.5x ", Font::Constant) -
+                             draw->text_width("ReLU(1.5x − 2)", Font::Constant) / 2) * 1.22f;
+  const auto sign = bounds(formula, {minus, 79, draw->text_width("−", Font::Constant) * 1.22f, 22});
+  check(sign.w >= 5 && sign.h <= 3 && std::abs(sign.center().y - 90) <= 2, "ReLU example lost its minus");
+  e.action("intro-go");
+
+  // Changing 0 보기 to 3 보기 should only replace the digit, even on the smallest board.
+  e.s.start(puzzle_for("1-1"), e.w, e.h - kHeaderHeight);
+  const auto& g = e.graph();
+  e.apply(connect(g, {io_node(g, "x"), Side::Out, 0}, {io_node(g, "y"), Side::In, 0}).graph);
+  auto zero = frame(e, *draw, out / "compare-zero.png", tools);
+  auto compare = std::find_if(e.controls.begin(), e.controls.end(), [](const auto& c) { return c.id == "guide-compare"; });
+  check(compare != e.controls.end() && compare->label == "0 보기", "Missing comparison input");
+  const float cx = compare->box.center().x - tools.x;
+  e.action("guide-compare");
+  auto three = frame(e, *draw, out / "compare-three.png", tools);
+  check(changed_pixels(zero, three, {cx - 28, kHeaderCenter - tools.y - 16, 22, 32}) > 10 &&
+            !changed_pixels(zero, three, {cx - 6, kHeaderCenter - tools.y - 19, 40, 38}),
+        "Switching inputs shifted the text next to the digit");
 
   // A fractional text measurement must not blend the same label into adjacent pixels.
   for (int density : {1, 2}) {
@@ -1087,7 +1114,7 @@ void pickup_and_landing(const fs::path& out) {
   auto e = board();
   e.w = 1100;
   e.h = 720;
-  e.s.start(sort2(), e.w, e.h - 88);
+  e.s.start(sort2(), e.w, e.h - kHeaderHeight);
   auto draw = std::unique_ptr<Draw>(Draw::offscreen(e.w, e.h, 2));
   auto tool = [&](const std::string& id) {
     e.setup_controls();
@@ -1133,6 +1160,7 @@ void pickup_and_landing(const fs::path& out) {
   check(!changed_pixels(lip, held, {-64, -62, 128, 134}), "Pickup jumped at the tray boundary");
   check(e.graph() == initial && tool("part-1") == add, "Pickup changed inventory or target");
   auto expected = e.placement_point(e.mouse);
+  check(e.on_board(e.screen(expected)), "Grid snapped a valid drop under the toolbar");
   pointer(e, SDL_EVENT_MOUSE_BUTTON_UP, e.mouse);
   auto id = e.node_id;
   const auto* placed = e.graph().find(id);
@@ -1187,7 +1215,7 @@ void pickup_and_landing(const fs::path& out) {
   pointer(e, SDL_EVENT_MOUSE_BUTTON_UP, quick);
   check(!e.armed && !e.s.drawer && e.graph().nodes.back().circuit, "Fast library drop was discarded");
 
-  e.s.start(neuron(), e.w, e.h - 88);
+  e.s.start(neuron(), e.w, e.h - kHeaderHeight);
   e.arm(0, false);
   e.place({383, 387});
   auto number = e.node_bounds(*e.graph().find(e.node_id));
@@ -1322,7 +1350,7 @@ void interrupted_pickups(const fs::path& out) {
   auto e = board();
   e.w = 1100;
   e.h = 720;
-  e.s.start(sort2(), e.w, e.h - 88);
+  e.s.start(sort2(), e.w, e.h - kHeaderHeight);
   auto draw = std::unique_ptr<Draw>(Draw::offscreen(e.w, e.h, 2));
   auto button = [&](int key) {
     e.setup_controls();
@@ -1473,7 +1501,7 @@ void layout_and_fit() {
               auto e = board();
               e.w = width;
               e.h = height;
-              e.s.start(puzzle, width, height - 88);
+              e.s.start(puzzle, width, height - kHeaderHeight);
               e.s.settings.reduced = true;
               e.s.drawer = open;
               e.s.guide = guide;
@@ -1503,7 +1531,7 @@ void layout_and_fit() {
             }
 
   auto e = board();
-  e.s.start(sort2(), e.w, e.h - 88);
+  e.s.start(sort2(), e.w, e.h - kHeaderHeight);
   auto g = e.graph();
   auto n = part(g, Kind::Add, 770, 500);
   e.s.history = History(g);
@@ -1516,7 +1544,7 @@ void layout_and_fit() {
   dispatch_input(e, resize, SDL_KMOD_NONE);
   auto visible = [&] {
     auto b = e.circuit_bounds(e.graph());
-    return b.x >= 0 && b.y >= 88 && b.x + b.w <= e.w && b.y + b.h <= e.dock_box(true).y;
+    return b.x >= 0 && b.y >= kHeaderHeight && b.x + b.w <= e.w && b.y + b.h <= e.dock_box(true).y;
   };
   check(visible(), "Shrinking the window lost an output or hid a gate under the library");
   e.s.camera = {-700, -80, 1.8};
@@ -1539,7 +1567,7 @@ void layout_and_fit() {
   e.key(SDLK_1, SDL_KMOD_NONE);
   auto at = e.placement_point(e.drop_point());
   auto preview = e.preview_bounds(at);
-  check(preview.x >= 11 && preview.y >= 99, "Initial keyboard ghost already clipped");
+  check(preview.x >= 11 && preview.y >= kHeaderHeight + 11, "Initial keyboard ghost already clipped");
   pointer(e, SDL_EVENT_MOUSE_MOTION, e.mouse);
   e.key(SDLK_RETURN, SDL_KMOD_NONE);
   check(!e.armed && e.graph().nodes.back().x == at.x, "First Return disagreed with the fitted preview");
@@ -1701,8 +1729,10 @@ void signal_motion(const fs::path& out) {
 // Count success calls from the render loop without opening an audio device.
 struct PassMonitor final : Platform {
   int strikes = 0;
+  std::vector<std::string> layers;
   void play(const std::string& name, int) override {
     if (name == "pass") ++strikes;
+    if (name.starts_with("layer")) layers.push_back(name);
   }
   void panel(const PanelModel&) override {}
   void field(Box, const std::string&, float) override {}
@@ -1713,6 +1743,60 @@ struct PassMonitor final : Platform {
   bool reduce_motion() override { return false; }
   void accessibility(const std::vector<Control>&) override {}
 };
+
+void task_preview(const fs::path& out) {
+  PassMonitor monitor;
+  auto e = board();
+  e.w = 1100;
+  e.h = 720;
+  e.platform = &monitor;
+  e.s.settings.sound = true;
+  e.s.start(sort2(), e.w, e.h - kHeaderHeight);
+  e.open_intro(Intro::Example);
+  auto draw = std::unique_ptr<Draw>(Draw::offscreen(e.w, e.h, 2));
+  auto outputs = [&](int ms) {
+    return frame_at(e, *draw, out / ("preview-" + std::to_string(ms) + ".png"), {836, 324},
+                    e.intro->started + Uint64(ms) * 1000000);
+  };
+  const auto empty = outputs(350);
+  outputs(1739);
+  check(monitor.layers.empty(), "Example played a note before the value arrived");
+  const auto first = outputs(1740);
+  const Box top{-20, -81, 40, 38}, bottom{-20, 43, 40, 38};
+  check(monitor.layers == std::vector<std::string>{"layer0"} &&
+            changed_pixels(empty, first, top) > 100 && !changed_pixels(empty, first, bottom),
+        "Sorting did not settle the small value first");
+  outputs(2180);
+  const auto both = outputs(3000);
+  const auto still = outputs(12000);
+  const Box pair{-43, -90, 86, 180};
+  check(monitor.layers == std::vector<std::string>{"layer0", "layer1"} &&
+            changed_pixels(first, both, bottom) > 100 && !changed_pixels(both, still, pair),
+        "Example repeated or advanced without input");
+  e.action("intro-swap");
+  outputs(820);
+  e.action("intro-swap");
+  outputs(3400);
+  check(monitor.layers.size() == 2 && !monitor.strikes && !e.s.verdict, "Late preview sounds or false pass");
+  e.s.settings.reduced = true;
+  e.open_intro(Intro::Example);
+  const auto reduced = outputs(0);
+  check(!changed_pixels(still, reduced, pair) && monitor.layers.size() == 2,
+        "Reduced motion must show both outputs immediately and silently");
+
+  // The title is on the example page now. Synthetic bold used to fill the vertical strokes of 빼.
+  e.s.start(puzzle_for("1-2"), e.w, e.h - kHeaderHeight);
+  e.open_intro(Intro::Example);
+  const auto title = frame(e, *draw, out / "subtract-title.png", {218, 90});
+  int open_rows = 0;
+  for (int y = 152; y < 196; ++y) {
+    int strokes = 0;
+    for (int x = 286; x < 329; ++x)
+      if (channel(*title, x - 1, y) > 144 && channel(*title, x, y) <= 144) ++strokes;
+    if (strokes >= 4) ++open_rows;
+  }
+  check(open_rows >= 6, "The title's Korean strokes filled in");
+}
 
 void pass_sound() {
   const auto start = SDL_GetTicksNS();
@@ -1745,14 +1829,14 @@ void verdict_marks(const fs::path& out) {
   PassMonitor monitor;
   auto e = board();
   e.platform = &monitor;
-  e.s.start(puzzle_for("1-1"), e.w, e.h - 88);
+  e.s.start(puzzle_for("1-1"), e.w, e.h - kHeaderHeight);
   e.s.settings.sound = true;
   auto draw = std::unique_ptr<Draw>(Draw::offscreen(e.w, e.h, 2));
   const Pt header{218, 90}, cases{e.w - 218.f, e.h - 90.f};
   auto shot = [&](const char* name, int ms, Pt center) {
     return frame_at(e, *draw, out / name, center, (e.last_check.value_or(SDL_GetTicks()) + ms) * 1000000);
   };
-  const Box readout{54, 57, 70, 21}, goal{-23, -75, 227, 28};
+  const Box readout{54, 57, 70, 21}, middle_header{-58, -90, 276, kHeaderHeight - 1};
   auto ink = [](const Surface& image, Box area, bool green) {
     int count = 0;
     for (int j = 0; j < int(area.h * 2); ++j) {
@@ -1781,8 +1865,8 @@ void verdict_marks(const fs::path& out) {
   e.apply(connect(empty, from, to).graph);
   auto unchecked = shot("result-clear.png", 0, cases);
   auto wired = shot("goal-wired.png", 0, header);
-  check(!changed_pixels(empty_row, unchecked, readout) && !changed_pixels(fresh, pending, goal) &&
-            !changed_pixels(fresh, wired, goal), "Editing retained the result or shifted the goal");
+  check(!changed_pixels(empty_row, unchecked, readout) && !changed_pixels(fresh, pending, middle_header) &&
+            !changed_pixels(fresh, wired, middle_header), "An inspection or edit added header text");
 
   const auto p = e.screen(anchor(*e.graph().find(to.node)));
   const Pt output{p.x - 158, p.y}, middle{e.w / 2.f, p.y};
@@ -1920,21 +2004,13 @@ void verdict_marks(const fs::path& out) {
   auto limited_output = shot("terminal-limit.png", 0, output);
   check(e.s.verdict->passed == 3 && !e.s.passed() && red(limit) > 100 && !green(limit) &&
             ink(limited_output, face, true) < 1500, "Matching values concealed a budget violation");
-  e.s.start(puzzle_for("1-2"), e.w, e.h - 88);
+  e.s.start(puzzle_for("1-2"), e.w, e.h - kHeaderHeight);
   e.s.settings.reduced = false;
   auto g = e.graph();
   e.apply(connect(g, {io_node(g, "b"), Side::Out, 0}, {io_node(g, "d"), Side::In, 0}).graph);
   e.inspect();
-  // Synthetic bold merged the six verticals in 빼 into one black rectangle.
-  auto title = shot("subtract-title.png", 0, header);
-  int open_rows = 0;
-  for (int y = 39; y < 72; ++y) {
-    int strokes = 0;
-    for (int x = 50; x < 88; ++x)
-      if (channel(*title, x - 1, y) > 144 && channel(*title, x, y) <= 144) ++strokes;
-    if (strokes >= 4) ++open_rows;
-  }
-  check(open_rows >= 6, "The title's Korean strokes filled in");
+  auto error_header = shot("subtract-header.png", 0, header);
+  check(!changed_pixels(fresh, error_header, middle_header), "A failed check added unsolicited instructions");
   auto miss = shot("result-miss.png", 460, cases);
   check(std::string(verdict_label(*e.s.verdict)) == "검사 실패", "A complete miss was labeled partial");
   check(e.s.verdict->first_counterexample && red(miss) > 100 && !green(miss),
@@ -1983,7 +2059,7 @@ void verdict_marks(const fs::path& out) {
 }
 void verdict_feedback(const fs::path& out) {
   auto e = board();
-  e.s.start(sort2(), e.w, e.h - 88);
+  e.s.start(sort2(), e.w, e.h - kHeaderHeight);
   e.s.settings.reduced = true;
   e.s.puzzle.cases.resize(1);
   e.s.puzzle.cases[0].target["lo"] = 1.005;
@@ -2012,7 +2088,7 @@ void verdict_feedback(const fs::path& out) {
   auto right = frame(e, *draw, out / "inside-tolerance.png", region);
   check(changed_pixels(wrong, right, {lo.x - region.x - 45, -40, 90, 105}) > 100,
         "Live output ignored the judge's tolerance");
-  e.s.start(puzzle_for("1-1"), e.w, e.h - 88);
+  e.s.start(puzzle_for("1-1"), e.w, e.h - kHeaderHeight);
   auto signal = e.graph();
   e.s.history = History(connect(signal, {io_node(signal, "x"), Side::Out, 0},
                                {io_node(signal, "y"), Side::In, 0}).graph);
@@ -2070,7 +2146,7 @@ void junction(const fs::path& out) {
   auto pin = port(*g.find(a), Side::Out);
   Pt branch{pin.x + kSocketLead, pin.y}, center{640, 370};
   for (double zoom : {.55, 1.35, 1.8}) {
-    e.s.camera = {center.x - zoom * branch.x, center.y - 88 - zoom * branch.y, zoom};
+    e.s.camera = {center.x - zoom * branch.x, center.y - kHeaderHeight - zoom * branch.y, zoom};
     auto pixels = frame(e, *draw, out / ("branch-" + std::to_string(zoom) + ".png"), center);
     for (float run = 0; run <= 16; run += .25f) {
       Pt p = e.screen(first.at((kSocketLead + run) / first.segments.back().end_distance));
@@ -2083,7 +2159,7 @@ void junction(const fs::path& out) {
 void placement_scale(const fs::path& out, Draw& draw) {
   for (double zoom : {.55, 1.35, 1.8}) {
     auto e = board();
-    e.s.start(neuron(), e.w, e.h - 88);
+    e.s.start(neuron(), e.w, e.h - kHeaderHeight);
     e.s.settings.reduced = true;
     e.s.camera = {620 - 400 * zoom, 320 - 240 * zoom, zoom};
     e.mouse = e.screen({404.8f, 244.8f});
@@ -2120,7 +2196,7 @@ void placement_scale(const fs::path& out, Draw& draw) {
 }
 void placement(const fs::path& out) {
   auto e = board();
-  e.s.start(neuron(), e.w, e.h - 88);
+  e.s.start(neuron(), e.w, e.h - kHeaderHeight);
   e.s.settings.reduced = true;
   auto draw = std::unique_ptr<Draw>(Draw::offscreen(e.w, e.h, 2));
   placement_scale(out, *draw);
@@ -2180,7 +2256,7 @@ void placement(const fs::path& out) {
   e.key(SDLK_D, SDL_KMOD_GUI);
   check(e.paste && e.placement_area(e.screen(e.paste->at)), "Offscreen duplicate has no usable starting point");
   for (int i = 0; i < 90; ++i) e.key(SDLK_UP, SDL_KMOD_SHIFT);
-  check(e.preview_bounds(e.paste->at).y >= 99.9f, "Keyboard paste vanished behind the header");
+  check(e.preview_bounds(e.paste->at).y >= kHeaderHeight + 11.9f, "Keyboard paste vanished behind the header");
   e.key(SDLK_ESCAPE, SDL_KMOD_NONE);
   e.s.camera = {0, 0, 1.35};
   e.setup_controls();
@@ -2274,7 +2350,7 @@ void mixed_input(const fs::path& out) {
     e.s.camera = {e.w / 2 - 720 * z, e.h - 660 * z, z};
     e.key(SDLK_W, SDL_KMOD_NONE);
     auto box = e.node_bounds(*e.graph().find(id));
-    check(box.y >= 88 && box.y + box.h <= e.dock_box().y - 8, "Keyboard destination behind the library");
+    check(box.y >= kHeaderHeight && box.y + box.h <= e.dock_box().y - 8, "Keyboard destination behind the library");
   }
 }
 void pin_focus(const fs::path& out) {
@@ -2291,7 +2367,7 @@ void pin_focus(const fs::path& out) {
     for (int slot : {0, 1}) {
       e.board_slot = slot;
       auto pin = *e.board_point();
-      e.s.camera = {center.x - pin.x * zoom, center.y - 88 - pin.y * zoom, zoom};
+      e.s.camera = {center.x - pin.x * zoom, center.y - kHeaderHeight - pin.y * zoom, zoom};
       auto file = out / ("pin-focus-" + std::to_string(zoom) + "-" + std::to_string(slot) + ".png");
       auto pixels = frame(e, *draw, file, center);
       int x = pixels->w / 2, y = pixels->h / 2;
@@ -2318,7 +2394,7 @@ void shadows(const fs::path& out) {
     e.piece_motion.clear();
     e.s.settings.reduced = false;
     Pt at{680, 445};
-    e.s.camera = {at.x - 550 * scale, at.y - 88 - 340 * scale, scale};
+    e.s.camera = {at.x - 550 * scale, at.y - kHeaderHeight - 340 * scale, scale};
     auto start = e.screen(anchor(*e.graph().find(id)));
     pointer(e, SDL_EVENT_MOUSE_BUTTON_DOWN, start);
     pointer(e, SDL_EVENT_MOUSE_MOTION, at);
@@ -2387,6 +2463,7 @@ int main(int argc, char** argv) {
       terminal_alignment(out);
       concurrent_edits(out);
       signal_motion(out);
+      task_preview(out);
       pass_sound();
       verdict_marks(out);
       verdict_feedback(out);

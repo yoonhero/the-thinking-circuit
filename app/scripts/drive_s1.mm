@@ -248,7 +248,8 @@ static void measure(NSString* protectedID, NSString* expectedID, NSString* exe, 
   require(CGRectContainsRect(CGDisplayBounds(display), wr), "Window must fit the physical 120 Hz display");
   CGPoint head = middle(puzzles), inspectAt = middle(inspect), firstAt = middle(first);
   double x = head.x - 47, y = head.y - 43, w = inspectAt.x + 54 - x, h = inspectAt.y + 54 - y;
-  CGPoint held{x + .41 * w, y + 88 + .76 * (h - 88)};
+  constexpr int header = 64;
+  CGPoint held{x + .41 * w, y + header + .76 * (h - header)};
   NSDictionary* meta = @{
     @"hardwareModel" : model,
     @"chip" : sysString("machdep.cpu.brand_string") ?: @"",

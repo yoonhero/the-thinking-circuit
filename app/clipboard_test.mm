@@ -106,7 +106,7 @@ int main(int argc, char** argv) {
       Editor a;
       a.platform = &host;
       a.workspace_writable = a.prefs_writable = false;
-      a.s.start(neuron(), a.w, a.h - 88);
+      a.s.start(neuron(), a.w, a.h - kHeaderHeight);
       a.s.settings.reduced = true;
       a.s.puzzle.max_edges = 60;
       a.s.puzzle.part_limit[Kind::AddConst] = 8;
@@ -179,7 +179,7 @@ int main(int argc, char** argv) {
         expect(a.paste && a.graph() == original && selected == a.selection && !a.s.history.can_undo(),
                "Preview moved original");
         auto box = a.preview_bounds(a.paste->at);
-        expect(!box.overlaps(a.preview_bounds(a.paste->origin)) && box.y >= 88 &&
+        expect(!box.overlaps(a.preview_bounds(a.paste->origin)) && box.y >= kHeaderHeight &&
                    box.y + box.h <= a.dock_box(true).y,
                "Initial paste hides the source despite room alongside it");
         expect(host.writes == writes && host.reads == reads + (code == SDLK_V),

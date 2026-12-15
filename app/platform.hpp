@@ -4,6 +4,9 @@
 #include <functional>
 struct SDL_Window;
 namespace nnc {
+inline constexpr int kHeaderHeight = 64;
+inline constexpr float kHeaderCenter = kHeaderHeight / 2.f;
+
 struct Control {
   Box box;
   std::string id, label;

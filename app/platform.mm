@@ -418,7 +418,8 @@ using namespace nnc;
       const auto& session = *m.campaign;
       title(@"문제와 작업본");
       const int active = session.last_slot(session.puzzle.id);
-      [self label:@"제목을 눌러 이어하기" frame:NSMakeRect(208, 23, 465, 29) size:13 bold:NO];
+      const bool started = !session.books.empty();
+      if (started) [self label:@"제목을 눌러 이어하기" frame:NSMakeRect(208, 23, 465, 29) size:13 bold:NO];
       auto caption = [&](NSString* text, CGFloat x, CGFloat y) {
         auto label = [self label:text frame:NSMakeRect(x, y, w - x - 25, 20) size:12 bold:YES];
         label.textColor = rgb(0x64695e);
@@ -427,7 +428,7 @@ using namespace nnc;
       caption(@"선택 연습", 26, 341);
       int index = 0;
       for (const auto& p : campaign()) {
-        const bool current = p.id == session.puzzle.id;
+        const bool current = started && p.id == session.puzzle.id;
         const bool locked = p.sorters && !m.can_reuse;
         const CGFloat y = index < 5 ? 98 + index * 48 : 367 + (index - 5) * 48;
         ++index;
@@ -453,22 +454,24 @@ using namespace nnc;
       self.error = [self label:m.error.empty() ? message : ns(m.error) frame:NSMakeRect(26, 466, w-52, 26)
                         size:13 bold:NO];
       self.error.textColor = m.error.empty() ? rgb(0x64695e) : rgb(0xc94735);
-      auto restart = btn([NSString stringWithFormat:@"%c 다시 시작", 'A'+active], @"restart",
-                         NSMakeRect(26, h-54, 115, 36));
-      restart.enabled = !session.puzzle.sorters || m.can_reuse;
-      if (!restart.enabled) restart.alphaValue = .45;
-      CGFloat x = 152;
-      for (int i = 0; i < kSlots; ++i) {
-        if (session.workspace(session.puzzle.id, i)) continue;
-        btn([NSString stringWithFormat:@"%c → %c 복제", 'A'+active, 'A'+i],
-            [NSString stringWithFormat:@"copy-to-%c", 'A'+i], NSMakeRect(x, h-54, 108, 36));
-        x += 118;
+      if (started) {
+        auto restart = btn([NSString stringWithFormat:@"%c 다시 시작", 'A'+active], @"restart",
+                           NSMakeRect(26, h-54, 115, 36));
+        restart.enabled = !session.puzzle.sorters || m.can_reuse;
+        if (!restart.enabled) restart.alphaValue = .45;
+        CGFloat x = 152;
+        for (int i = 0; i < kSlots; ++i) {
+          if (session.workspace(session.puzzle.id, i)) continue;
+          btn([NSString stringWithFormat:@"%c → %c 복제", 'A'+active, 'A'+i],
+              [NSString stringWithFormat:@"copy-to-%c", 'A'+i], NSMakeRect(x, h-54, 108, 36));
+          x += 118;
+        }
+        int slot = session.empty_slot("2-2");
+        if (slot >= 0 && session.completed("2-1"))
+          btn([NSString stringWithFormat:@"두 칸 정렬기 %c 이어 만들기", 'A'+slot], @"extend",
+              NSMakeRect(x, h-54, 190, 36));
+        btn(@"시작 화면", @"lobby", NSMakeRect(w-212, h-54, 92, 36));
       }
-      int slot = session.empty_slot("2-2");
-      if (slot >= 0 && session.completed("2-1"))
-        btn([NSString stringWithFormat:@"두 칸 정렬기 %c 이어 만들기", 'A'+slot], @"extend",
-            NSMakeRect(x, h-54, 190, 36));
-      btn(@"시작 화면", @"lobby", NSMakeRect(w-212, h-54, 92, 36));
       btn(@"닫기", @"close", NSMakeRect(w-110, h-54, 84, 36));
       break;
     }

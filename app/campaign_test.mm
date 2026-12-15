@@ -83,7 +83,7 @@ void slots(const fs::path& root) {
 void reroute_subtraction() {
   Editor e;
   e.workspace_writable = false;
-  e.s.start(puzzle_for("2-1"), e.w, e.h - 88);
+  e.s.start(puzzle_for("2-1"), e.w, e.h - kHeaderHeight);
   auto graph = e.graph();
   auto& a = graph.edges[0];
   auto& b = graph.edges[1];
@@ -105,7 +105,7 @@ void reroute_subtraction() {
   require(wire.ok(), "symmetric maximum");
   e.s.history = History(wire.graph);
   e.s.inspect();
-  require(e.s.passed() && e.s.open("2-2", 0, OpenMode::Extend, e.w, e.h - 88) && e.comparison_case() == 1,
+  require(e.s.passed() && e.s.open("2-2", 0, OpenMode::Extend, e.w, e.h - kHeaderHeight) && e.comparison_case() == 1,
           "symmetric maximum lost the comparison");
   auto changed = e.graph();
   changed.edges[3].from = b.from;
@@ -118,7 +118,7 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   e.directory = dir;
   e.w = keyboard ? 1440 : 1100;
   e.h = keyboard ? 900 : 720;
-  e.s.start(campaign().front(), e.w, e.h - 88);
+  e.s.start(campaign().front(), e.w, e.h - kHeaderHeight);
   require(e.s.puzzle.id == "1-1" && e.s.guide && !e.s.tutorial_complete(), "first launch");
   e.s.settings.reduced = !keyboard;
   std::unique_ptr<Draw> draw(Draw::offscreen(e.w, e.h, 2));
@@ -175,9 +175,10 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     require(draw->acquire(), "no draw");
     e.render(*draw, at ? at : SDL_GetTicksNS());
     for (const auto& c : e.controls) {
-      if (c.id == "guide-title" || c.id == "guide-close" || !c.id.starts_with("guide-")) continue;
-      const int icon = c.id == "guide-compare" || c.id == "guide-open" ? 24 : 0;
-      require(draw->text_width(c.label, Font::Body) + icon + 12 <= c.box.w, "crowded guide label");
+      if (c.id == "guide-close" || !c.id.starts_with("guide-")) continue;
+      const int icon = c.id == "guide-open" ? 24 : 0;
+      const auto face = c.id == "guide-compare" ? Font::Mono : Font::Body;
+      require(draw->text_width(c.label, face) + icon + 12 <= c.box.w, "crowded guide label");
     }
     if (!shots.empty()) {
       auto file = shots / ((keyboard ? "keys-" : "") + name + ".png");
@@ -268,27 +269,43 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   press("intro-go");
   frame("00-mission", e.intro->started + 2000000000);
   press("intro-go");
-  require(e.has_session && !e.intro && e.graph().edges.empty(), "could not enter first board");
+  require(!e.has_session && e.graph().edges.empty(), "first preview created a save");
   auto experiment = [&] {
-    require(!e.intro, "next puzzle interrupted the workbench");
-    press("guide-example");
-    require(e.intro && e.intro->view == Intro::Example, "example is unavailable");
-    auto original = e.graph();
-    auto sample = e.s.sample;
-    frame("example-" + e.s.puzzle.id, e.intro->started + 1800000000);
+    require(e.intro && e.intro->view == Intro::Example && !has("check"), "missing first visit preview");
+    const auto original = e.graph();
+    const auto sample = e.s.sample;
+    const auto start = e.intro->sample;
+    const auto id = e.s.puzzle.id;
+    frame("begin-" + id, e.intro->started);
+    frame("motion-" + id, e.intro->started + 1120000000);
+    frame("example-" + id, e.intro->started + 3600000000);
     press("intro-swap");
-    require(e.intro->sample == 1 && e.graph() == original && e.s.sample == sample,
+    require(e.intro->sample != start && e.graph() == original && e.s.sample == sample,
             "example altered the workspace");
-    frame("swap-" + e.s.puzzle.id, e.intro->started + 1800000000);
+    if (id == "3-1") require(start == 1 && e.intro->sample == 3, "XOR should change one bit");
+    frame("swap-" + id, e.intro->started + 3600000000);
+    key(SDLK_LEFT);
+    require(e.intro->sample == start, "example was not reversible");
+    std::set<int> seen;
+    for (size_t i = 0; i < e.s.puzzle.cases.size(); ++i) {
+      seen.insert(e.intro->sample);
+      key(SDLK_RIGHT);
+    }
+    require(seen.size() == e.s.puzzle.cases.size() && e.intro->sample == start, "skipped example cases");
     press("intro-go");
-    require(!e.intro && e.graph() == original && e.s.sample == sample, "example exit");
+    require(e.has_session && !e.intro && e.graph() == original && e.s.sample == sample, "example exit");
   };
   experiment();
+  press("guide-example");
+  require(e.intro && e.intro->view == Intro::Example, "example is unavailable for replay");
+  key(SDLK_ESCAPE);
+  require(!e.intro && e.graph().edges.empty(), "Escape did not return immediately");
   frame("01-start");
   require(!has("guide-compare"), "comparison before the signal arrives");
   const auto example = control_box("guide-example"), hint = control_box("guide-hint");
-  const auto title = control_box("guide-title"), slots = control_box("puzzles");
-  require(title.y + title.h < slots.y, "title and slot share a click boundary");
+  const auto slots = control_box("puzzles");
+  require(slots.center().y == kHeaderCenter && example.center().y == slots.center().y &&
+              hint.center().y == slots.center().y, "tools and slot need a shared baseline");
   if (!keyboard) {
     Graph clean = e.graph();
     const Pt help = hint.center();
@@ -299,6 +316,9 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     pointer(SDL_EVENT_MOUSE_BUTTON_UP, help);
     require(e.showing_hint && control_box("guide-hint") == hint, "Returning to hint failed");
     frame("01-hint");
+    key(SDLK_ESCAPE);
+    require(!e.showing_hint && e.page == Page::None, "Escape opened settings under a hint");
+    click(help);
     click(help);
     require(!e.showing_hint, "Quick hint click was ignored");
     pointer(SDL_EVENT_MOUSE_BUTTON_DOWN, help);
@@ -327,10 +347,7 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     require(!e.s.guide && has("guide-open") && !has("guide-hint"), "hide guide");
     frame("01-closed");
     press("guide-open");
-    press("guide-title");
-    require(!e.s.guide, "title did not fold guide");
-    press("guide-title");
-    require(e.s.guide, "reopen guide");
+    require(e.s.guide && slots == control_box("puzzles"), "reopening the guide moved the slot");
     check(0);
     drag(e.screen(port(*clean.find(io("x")), Side::Out)), e.screen(anchor(*clean.find(io("y")))));
     require(!e.draft && e.graph().edges.size() == 1, "drop on the result field missed");
@@ -383,8 +400,8 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   }
   press("next-puzzle");
   require(e.s.puzzle.id == "1-2" && !e.last_check && !e.cascade, "first switch");
-  require(!has("guide-compare"), "comparison before placing minus");
   experiment();
+  require(!has("guide-compare"), "comparison before placing minus");
   frame("03-tray");
   if (!keyboard) {
     wire(io("a"), io("d"));
@@ -441,6 +458,7 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   }
   press("next-puzzle");
   require(e.s.puzzle.id == "2-1" && e.graph().edges.size() == 5 && !e.s.history.can_undo(), "maximum seed");
+  experiment();
   if (keyboard) {
     require(e.cascade && !e.last_check && !e.s.verdict, "incoming wires were judged");
     frame("05-incoming", e.guide_started + 990000000);
@@ -449,13 +467,18 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   }
   sub = gate(Kind::Sub);
   auto relu = gate(Kind::Relu), add = gate(Kind::Add);
-  experiment();
   frame("05-positive");
   if (!keyboard) {
     const auto before = e.graph();
     key(SDLK_TAB);
     for (size_t i = 0; i < e.controls.size() && e.focus != "guide-compare"; ++i) key(SDLK_TAB);
     require(e.focus == "guide-compare", "compare is not reachable");
+    const auto button = control_box("guide-compare");
+    frame("05-compare-focus");
+    key(SDLK_SPACE);
+    require(e.s.sample == 1 && !e.s.verdict && e.focus == "guide-compare", "Space inspected instead of comparing");
+    key(SDLK_RETURN);
+    require(e.s.sample == 0 && control_box("guide-compare") == button, "input switch moved on return");
     key(SDLK_TAB);
     require(e.focus == "guide-example", "example is out of tab order");
     key(SDLK_TAB);
@@ -467,7 +490,22 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     frame("05-closed");
     key(SDLK_RETURN);
     require(e.s.guide && e.focus == "guide-close" && e.graph() == before, "focus lost on guide reopen");
-    press("guide-compare");
+    const Pt target = button.center();
+    pointer(SDL_EVENT_MOUSE_MOTION, target);
+    frame("05-compare-hover");
+    pointer(SDL_EVENT_MOUSE_BUTTON_DOWN, target);
+    require(e.s.sample == 0, "changed inputs before release");
+    frame("05-compare-down");
+    pointer(SDL_EVENT_MOUSE_BUTTON_UP, example.center());
+    require(!e.intro && e.s.sample == 0, "releasing over Example changed the input or opened a page");
+    pointer(SDL_EVENT_MOUSE_BUTTON_DOWN, target);
+    key(SDLK_ESCAPE);
+    pointer(SDL_EVENT_MOUSE_BUTTON_UP, target);
+    require(e.page == Page::None && e.s.sample == 0, "Escape did not cancel input switch");
+    click(target);
+    require(e.s.sample == 1 && e.graph() == before && control_box("guide-compare") == button &&
+                control_box("guide-example") == example && control_box("guide-hint") == hint,
+            "comparing inputs moved a button or edited the graph");
     auto tr = evaluate(e.graph(), e.s.puzzle.cases.at(e.s.sample).inputs);
     require(tr.node.at(sub) == -2 && tr.node.at(relu) == 0 && !tr.output.at("hi"),
             "switch examples before check");
@@ -489,6 +527,10 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
           "extension lost the source");
   experiment();
   frame("09-extend");
+  press("guide-hint");
+  frame("09-assist");
+  key(SDLK_ESCAPE);
+  require(!e.showing_hint && e.page == Page::None && e.graph().edges == solved.edges, "hint closed the workspace");
   if (!keyboard) {
     pointer(SDL_EVENT_MOUSE_MOTION, ctrl("part-0"));
     frame("09-hover");
@@ -542,6 +584,7 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   auto shelf = e.displayed_sorter;
   press("next-puzzle");
   require(e.s.puzzle.id == "3-1" && e.s.sample == 1 && e.tray_kinds().size() == 1, "xor start");
+  experiment();
   if (keyboard) {
     require(e.returning && e.returning->piece.name == "차곡차곡" && shelf &&
                 e.returning->from.center.x == shelf->center.x && e.returning->from.center.y == shelf->center.y &&
@@ -551,7 +594,6 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     frame("11-placed", e.returning->start + 1100000000);
   }
   require(!e.returning, "reduced motion or finished arrival left a floating sorter");
-  experiment();
   frame("11-reuse");
   require(!has("guide-compare"), "comparison before using the sorter");
   auto chip = place("reuse-chip", {345, 385}, SDLK_1, -4, 0);
@@ -635,6 +677,18 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   require(!e.intro && e.s.sample == 3 && e.playback && e.playback->step == 0, "selected case did not open");
   key(SDLK_ESCAPE);
   e.sample(previous);
+  const auto finished = e.graph();
+  for (auto id : {"1-3", "2-3"}) {
+    e.action("puzzles");
+    e.action(std::string("open-") + id);
+    experiment();
+    press("guide-example");
+    key(SDLK_ESCAPE);
+    require(!e.intro, "optional task example could not be dismissed");
+    e.action("puzzles");
+    e.action("open-3-1");
+    require(!e.intro && e.graph() == finished && e.s.passed(), "returning task replayed a lesson");
+  }
   press("guide-hint");
   require(e.showing_hint && control_box("guide-hint") == hint && control_box("guide-example") == example,
           "opening the XOR proof shifted the help controls");
@@ -689,7 +743,6 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     undo();
     require(e.s.passed() && e.graph() == solved_xor, "keyboard swap undo");
   }
-  const auto finished = e.graph();
   e.action("puzzles");
   e.action("lobby");
   require(e.intro && e.intro->view == Intro::Lobby, "could not return to lobby");

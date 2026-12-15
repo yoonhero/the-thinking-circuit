@@ -13,15 +13,15 @@ constexpr Color secondary{.32f, .34f, .33f};
 std::string slot_label(const Session& s) { return "작업본 " + std::string(1, char('A' + s.last_slot(s.puzzle.id))); }
 Box restore_button(const Editor& e) {
   constexpr float width = 78;
-  return {(e.w + e.notice_width - width) / 2, 104, width, 32};
+  return {(e.w + e.notice_width - width) / 2, kHeaderHeight + 16, width, 32};
 }
 std::optional<Box> close_box(const Editor& a, const Node& n) {
   auto b = body_box(n);
   Pt p = a.screen({b.x + b.w, b.y});
   Pt opposite = a.screen({b.x, b.y + b.h});
-  if (p.x <= 0 || opposite.x >= a.w || p.y >= a.h || opposite.y <= 88)
+  if (p.x <= 0 || opposite.x >= a.w || p.y >= a.h || opposite.y <= kHeaderHeight)
     return {};
-  Box box{std::clamp(p.x - 6, 0.f, float(a.w - 28)), std::clamp(p.y - 31, 88.f, float(a.h - 28)), 28, 28};
+  Box box{std::clamp(p.x - 6, 0.f, float(a.w - 28)), std::clamp(p.y - 31, float(kHeaderHeight), float(a.h - 28)), 28, 28};
   // Never put a destructive target on top of a fixed control.
   if (box.overlaps(a.dock_box())) return {};
   for (const auto& c : a.controls)
@@ -36,7 +36,7 @@ Box wire_label(const Editor& e, const Route& route, Pt p, float width,
   int fewest = INT_MAX;
   for (Pt center : {Pt{p.x, p.y - 21}, Pt{p.x, p.y + 21}, Pt{p.x - half - 9, p.y}, Pt{p.x + half + 9, p.y}}) {
     Box b{std::clamp(center.x - half, 5.f, e.w - width - 5), center.y - 12, width, 24};
-    if (b.y < 93 || b.y + b.h > e.h - 5 || b.has(p)) continue;
+    if (b.y < kHeaderHeight + 5 || b.y + b.h > e.h - 5 || b.has(p)) continue;
     int conflicts = closest(route, e.world(b.center())).distance * e.s.camera.z < 14 ? 1 : 0;
     for (const auto& n : e.graph().nodes)
       if (b.overlaps(e.node_bounds(n))) conflicts += 2;
@@ -55,27 +55,30 @@ Box wire_label(const Editor& e, const Route& route, Pt p, float width,
 void icon(Draw& d, Pt p, const std::string& name, float size, Color c) {
   d.image("sf:" + name, p.x - size / 2, p.y - size / 2, size, size, c);
 }
-void draw_help_button(Draw& d, const Editor& e, const Control& c, bool over) {
+void draw_guide_button(Draw& d, const Editor& e, const Control& c, bool over, bool suggest_compare) {
+  const bool compare = c.id == "guide-compare";
   const bool hint = c.id == "guide-hint";
   const bool active = hint && e.showing_hint;
+  const bool tinted = active || (compare && suggest_compare);
   const bool pressed = over && e.pressed_control == c.id;
   const bool focus = e.keyboard_focus && e.focus == c.id;
-  const float width = hint ? 68 : 60;  // Reserve room for 힌트 닫기 even when closed.
+  const float width = hint ? 68 : c.box.w;  // Reserve room for 힌트 닫기 even when closed.
   const float inset = focus ? 1.5f : 1;
   const float lip = c.enabled && !pressed && !active ? 1 : 0;
   Color edge = c.enabled ? Color{.81f, .82f, .79f} : light;
   Color face = kPaper;
   Color ink = c.enabled ? secondary : kMute;
-  if (c.enabled && (over || active || focus)) {
+  if (c.enabled && (over || tinted || focus)) {
     edge = focus ? accent : over ? Color{.44f, .61f, .56f} : Color{.64f, .76f, .71f};
-    face = pressed ? Color{.82f, .89f, .85f} : active ? kGuidePaper : kBoard;
+    face = pressed ? Color{.82f, .89f, .85f} : tinted ? kGuidePaper : kBoard;
     ink = accent;
   }
   auto p = c.box.center();
   if (pressed && !e.s.settings.reduced) p.y += 1;
   d.round_rect(p.x - width / 2, p.y - 15, width, 30 + lip, 8, edge);
   d.round_rect(p.x - width / 2 + inset, p.y - 15 + inset, width - 2 * inset, 30 - 2 * inset, 8 - inset, face);
-  d.fixed_label(c.label, p, Font::Body, ink);
+  // Keep the brackets, comma and 보기 in place as the input digits change.
+  d.fixed_label(c.label, p, compare ? Font::Mono : Font::Body, ink);
 }
 void paper_tools(Draw& d, Box box) {
   constexpr float radius = 17;
@@ -200,7 +203,7 @@ Box result_tip(const Editor& e, Pt hint, float width, float height) {
     else if (!side.overlaps(obstacle) && !side.overlaps(dock))
       tip = side;
     else
-      tip.y = std::max(96.f, obstacle.y - height - 8);
+      tip.y = std::max(kHeaderHeight + 8.f, obstacle.y - height - 8);
   };
   // All case buttons are on the right of the dock. Never send a narrow hint across the entire drawer.
   if (tip.overlaps(dock)) {
@@ -288,15 +291,15 @@ void Editor::setup_controls(Uint64 now_ns) {
     capture_controls(*this, now_ms);
     return;
   }
-  if (definition_edit) add({18, 21, 128, 44}, "exit-definition", "← 작업대");
+  if (definition_edit) add({18, kHeaderCenter - 22, 128, 44}, "exit-definition", "← 작업대");
   else {
-    add({16, 45, 132, 30}, "puzzles", "문제 목록 · " + slot_label(s));
+    add({14, kHeaderCenter - 19, 134, 38}, "puzzles", "문제 목록 · " + s.puzzle.title + " · " + slot_label(s));
     if (!playback) tutorial_controls();
   }
   const char* ids[] = {"capture", "fullscreen", "settings"};
   const char* labels[] = {"캡처", "전체화면", "설정 · Esc"};
   for (int i = 0; i < 3; ++i)
-    add({float(w - 142 + i * 42), 25, 38, 38}, ids[i],
+    add({float(w - 142 + i * 42), kHeaderCenter - 19, 38, 38}, ids[i],
         i == 1 && win && (SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN) ? "전체화면 나가기" : labels[i]);
   add({28, float(h - 66), 34, 34}, "undo", "실행 취소 · ⌘Z", s.history.can_undo());
   add({67, float(h - 66), 34, 34}, "redo", "다시 실행 · ⇧⌘Z", s.history.can_redo());
@@ -480,19 +483,19 @@ void Editor::render(Draw& d, Uint64 now_ns) {
     return -1.f;
   };
   auto cam = s.camera;
-  d.transform(cam.x, cam.y + 88, cam.z);
+  d.transform(cam.x, cam.y + kHeaderHeight, cam.z);
   if (!draft) snap_target.reset();
   if (capturing ? crop_grid : s.settings.grid) {
     // 점 격자는 회로 좌표계에 붙는다. world 간격 20, 중심 (10+20i, 10+20j), 반지름 1, #cdd1c6.
     // PNG도 같은 grid origin·camera를 쓴다(화면과 출력의 점 위치 일치).
     constexpr Color grid{205 / 255.f, 209 / 255.f, 198 / 255.f};
-    Pt tl = world({0, 88}), br = world({float(w), float(h)});
+    Pt tl = world({0, kHeaderHeight}), br = world({float(w), float(h)});
     d.world_grid(tl, br, grid);
   }
   if (grading && solved && celebration >= 0) {
     d.transform(0, 0, 1);
     draw_celebration(d, celebration);
-    d.transform(cam.x, cam.y + 88, cam.z);
+    d.transform(cam.x, cam.y + kHeaderHeight, cam.z);
   }
   std::map<std::pair<NodeId, int>, int> fan;
   EdgeId hover_edge = 0;
@@ -626,7 +629,7 @@ void Editor::render(Draw& d, Uint64 now_ns) {
                                                                             : "—";
         // A long wire can have its midpoint offscreen. Keep the readout near the pointer.
         Pt at = screen(hover_edge == e.id ? closest(r, q).point : r.mid);
-        if (at.x >= 0 && at.x <= w && at.y >= 88 && at.y <= h) {
+        if (at.x >= 0 && at.x <= w && at.y >= kHeaderHeight && at.y <= h) {
           float width = d.text_width(val, Font::Mono) + 14;
           wire_values.emplace_back(wire_label(*this, r, at, width, wire_values), val);
         }
@@ -774,7 +777,7 @@ void Editor::render(Draw& d, Uint64 now_ns) {
     chip.kind = Kind::Circuit;
     chip.name = s.folded;
     chip.x = w / 2.f;
-    chip.y = (h - 88) / 2.f;
+    chip.y = (h - kHeaderHeight) / 2.f;
     chip.circuit = std::shared_ptr<const Graph>(std::shared_ptr<const Graph>{}, &g);
     int in = 0, out = 0;
     for (auto& n : g.nodes) {
@@ -800,7 +803,7 @@ void Editor::render(Draw& d, Uint64 now_ns) {
         pickup = draw_pickup(d, interaction, q, grip);
       } else if (above_tray) {
         dim_tray(d, node_bounds(*above_tray), 1);
-        d.transform(cam.x, cam.y + 88, cam.z);
+        d.transform(cam.x, cam.y + kHeaderHeight, cam.z);
         draw_piece(*above_tray);
         d.transform(0, 0, 1);
       }
@@ -815,7 +818,7 @@ void Editor::render(Draw& d, Uint64 now_ns) {
       paint();
       return;
     }
-    d.clip({0, 88}, {float(w), left.y});
+    d.clip({0, kHeaderHeight}, {float(w), left.y});
     paint();
     d.clip({left.x + left.w, left.y}, {right.x, float(h)});
     paint();
@@ -843,32 +846,23 @@ void Editor::render(Draw& d, Uint64 now_ns) {
     draw_probe(d);
   else if (!capturing)
     keyboard_hint = draw_board_focus(d, tr);
-  d.rect(0, 0, w, 88, kPaper);
-  d.rect(0, 87, w, 1, hair);
+  d.rect(0, 0, w, kHeaderHeight, kPaper);
+  d.rect(0, kHeaderHeight - 1, w, 1, hair);
   const bool key_hint = keyboard_focus && !mouse_after_focus;
-  if (!capturing) d.rect(w - 158, 31, 1, 26, hair);
+  if (!capturing) d.rect(w - 158, kHeaderCenter - 13, 1, 26, hair);
   if (definition_edit) {
     auto name = d.fitted_text(s.library[definition_edit->index].name, Font::Title, w - 350);
-    d.fixed_label(name, {168 + d.text_width(name, Font::Title) / 2, 44}, Font::Title, kInk);
-  } else {
-    for (const auto& c : controls) {
-      if (c.id != "puzzles" && c.id != "guide-title") continue;
-      if (!key_hint && c.box.has(mouse)) d.round_rect(c.box.x, c.box.y, c.box.w, c.box.h, 8, light);
-    }
-    d.fixed_label(s.puzzle.title, {25 + d.text_width(s.puzzle.title, Font::Title) / 2, 28}, Font::Title, kInk);
-    d.fixed_label(s.puzzle.id, {37, 60}, Font::Mono, secondary);
-    d.disc(60, 60, 1.2f, kMute);
-    if (playback || capturing) d.fixed_label(playback ? "계산 보기" : "범위 캡처", {94, 60}, Font::Small, secondary);
+    d.fixed_label(name, {168 + d.text_width(name, Font::Title) / 2, kHeaderCenter}, Font::Title, kInk);
+  } else if (capturing) {
+    d.fixed_label("범위 캡처", {62, kHeaderCenter}, Font::Body, secondary);
   }
-  if (!capturing && !definition_edit) {
-    d.rect(168, 24, 1, 40, hair);
-    draw_tutorial(d, tr, keyboard_hint, now_ns);
-  }
+  bool suggest_compare = false;
+  if (!capturing && !definition_edit) draw_tutorial(d, tr, keyboard_hint, now_ns, suggest_compare);
   if (crop) {
     draw_capture(*this, d);
     if (!banner.empty()) {
-      d.round_rect((w - notice_width) / 2, 104, notice_width, 30, 5, kInk);
-      d.centered(banner, {w / 2.f, 119}, Font::Body, kPaper);
+      d.round_rect((w - notice_width) / 2, kHeaderHeight + 16, notice_width, 30, 5, kInk);
+      d.centered(banner, {w / 2.f, kHeaderHeight + 31}, Font::Body, kPaper);
     }
     return;
   }
@@ -922,26 +916,22 @@ void Editor::render(Draw& d, Uint64 now_ns) {
     if (id.starts_with("capture-thumbnail")) continue;
     const bool highlighted = over || (key_hint && focus == id);
     if (id.starts_with("trace")) draw_transport(d, c, over);
-    else if (id == "guide-title") {
-    } else if (id == "puzzles") {
-      if (!playback) d.fixed_label(slot_label(s), {94, p.y}, Font::Small, secondary);
-      icon(d, {130, p.y}, "chevron.down", 12, secondary);
+    else if (id == "puzzles") {
+      if (over) d.round_rect(r.x, r.y + 2, r.w, r.h - 4, 8, light);
+      d.fixed_label(s.puzzle.id, {38, p.y}, Font::Mono, secondary);
+      d.disc(61, p.y, 1.2f, kMute);
+      d.fixed_label(slot_label(s), {94, p.y}, Font::Body, kInk);
+      icon(d, {132, p.y}, "chevron.down", 12, secondary);
     } else if (id.starts_with("guide-")) {
       if (highlighted && id != "guide-close") tooltip.clear();
-      if (id == "guide-example" || id == "guide-hint") {
-        draw_help_button(d, *this, c, over);
+      if (id != "guide-close" && id != "guide-open") {
+        draw_guide_button(d, *this, c, over, suggest_compare);
         continue;
       }
       const Color text = highlighted ? kInk : secondary;
       if (over) d.round_rect(r.x, r.y + 2, r.w, r.h - 4, 8, {.08f, .09f, .06f, .065f});
-      if (id == "guide-close" || id == "guide-open") {
-        icon(d, {r.x + r.w - 18, p.y}, id == "guide-close" ? "chevron.up" : "chevron.down", 14, text);
-        if (id == "guide-open") d.fixed_label(c.label, {p.x - 12, p.y}, Font::Body, text);
-      } else if (id == "guide-compare") {
-        const float dx = d.text_width(c.label, Font::Body) / 2 + 4;
-        icon(d, {p.x - dx, p.y}, "arrow.left.arrow.right", 16, text);
-        d.fixed_label(c.label, {p.x + 12, p.y}, Font::Body, text);
-      }
+      icon(d, {r.x + r.w - 18, p.y}, id == "guide-close" ? "chevron.up" : "chevron.down", 14, text);
+      if (id == "guide-open") d.fixed_label(c.label, {p.x - 12, p.y}, Font::Body, text);
     } else if (id == "reuse-chip") {
       if (auto index = saved_sorter()) {
         const auto& saved = s.library[*index];
@@ -1117,7 +1107,7 @@ void Editor::render(Draw& d, Uint64 now_ns) {
                   (piece_tip ? 50 : 22);
     float height = piece_tip ? 32 : row.empty() ? 25 : 46;
     Box tip{std::clamp(hint.x - width / 2, 5.f, w - width - 5),
-            std::clamp(hint.y < 88 ? hint.y + 27 : hint.y - 48, 5.f, h - height - 5), width, height};
+            std::clamp(hint.y < kHeaderHeight ? hint.y + 27 : hint.y - 48, 5.f, h - height - 5), width, height};
     if (hint_node) tip = detail_box(*hint_node, hint.x, width, height);
     else if (under == "check" || under == "trace" || under.starts_with("case-"))
       tip = result_tip(*this, hint, width, height);
@@ -1125,8 +1115,8 @@ void Editor::render(Draw& d, Uint64 now_ns) {
              under.starts_with("edit-") || under.starts_with("forget-") || under == "previous" ||
              under == "next" || under == "search")
       tip.y = b.y - height - 7;
-    else if (hint.y < 88)
-      tip.y = 80;
+    else if (hint.y < kHeaderHeight)
+      tip.y = kHeaderHeight - 8;
     d.round_rect(tip.x, tip.y, width, height, 5, kInk);
     if (piece_tip) {
       d.centered(title, {tip.center().x - 13, tip.center().y}, Font::Small, kPaper);

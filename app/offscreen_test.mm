@@ -153,6 +153,9 @@ int main(int argc, char** argv) {
       check(run(exe, dir, @[@"--interactive", @"--shot", @"frame.bmp"]) == 2, "Mixed modes accepted");
       check(run(exe, dir, @[@"--shot", @"single.bmp"]) == 0 && [files fileExistsAtPath:file(@"single.bmp")],
             "Standalone screenshot failed");
+      check(run(exe, dir, @[@"--script", @"lobby", @"--shots", @"3:example.bmp,4:first.bmp,5:resume.bmp"]) == 0 &&
+                [files fileExistsAtPath:file(@"example.bmp")] && [files fileExistsAtPath:file(@"first.bmp")] &&
+                [files fileExistsAtPath:file(@"resume.bmp")], "Incomplete first-visit replay");
       check(run(exe, dir, @[@"--check", @"--shot", @"waiting.bmp"]) == 0, "Empty circuit check failed");
       auto unchecked = pixels(SDL_LoadBMP(file(@"single.bmp").fileSystemRepresentation));
       auto checked = pixels(SDL_LoadBMP(file(@"waiting.bmp").fileSystemRepresentation));
@@ -160,7 +163,7 @@ int main(int argc, char** argv) {
             "Wrong dimensions for the empty board");
       // Only inspect the waiting label below the first signal's output.
       const int center = int(checked->w * .77);
-      const int top = int((88 + .48 * (900 - 88) + 46 * 1.35) * 2);
+      const int top = int((nnc::kHeaderHeight + .48 * (900 - nnc::kHeaderHeight) + 46 * 1.35) * 2);
       bool label_changed = false;
       for (int y = top; y < top + 42; ++y) {
         auto row = static_cast<const Uint8*>(checked->pixels) + y * checked->pitch + (center - 80) * 4;
