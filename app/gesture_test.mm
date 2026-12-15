@@ -1796,6 +1796,82 @@ void task_preview(const fs::path& out) {
     if (strokes >= 4) ++open_rows;
   }
   check(open_rows >= 6, "The title's Korean strokes filled in");
+
+  // Both inputs must retrace their actual arcs if the player immediately steps back.
+  e.s.settings.reduced = false;
+  e.open_intro(Intro::Example);
+  const auto start = e.intro->started;
+  auto inputs = [&](int ms) {
+    return frame_at(e, *draw, out / ("exchange-" + std::to_string(ms) + ".png"), {264, 324},
+                    start + Uint64(ms) * 1000000);
+  };
+  const auto original = inputs(0);
+  e.intro->change_input(e.s.puzzle, 1, start, false);
+  const auto turning = inputs(185);
+  const Box area{-85, -90, 170, 180};
+  check(changed_pixels(original, turning, area) > 400, "the reversed pair never left its sockets");
+  e.intro->change_input(e.s.puzzle, -1, start + 185000000, false);
+  const auto reversing = inputs(185);
+  const auto restored = inputs(370);
+  check(!changed_pixels(turning, reversing, area) && !changed_pixels(original, restored, area),
+        "reversing the exchange moved a digit discontinuously");
+  e.intro->change_input(e.s.puzzle, 0, start + 370000000, false);
+  check(e.intro->sample == 0 && !e.intro->swap_ms && e.intro->arrived == 0,
+        "replaying the same input changed the pair");
+}
+
+void map_feedback(const fs::path& out) {
+  auto e = board();
+  e.w = 1100;
+  e.h = 720;
+  e.has_session = false;
+  e.s.settings.reduced = false;
+  e.s.start(campaign().front(), e.w, e.h - kHeaderHeight);
+  e.open_intro(Intro::Lobby);
+  e.action("intro-go");
+  auto draw = std::unique_ptr<Draw>(Draw::offscreen(e.w, e.h, 2));
+  auto shot = [&](int ms) {
+    return frame_at(e, *draw, out / ("lock-" + std::to_string(ms) + ".png"), {358, 212},
+                    e.intro->started + Uint64(ms) * 1000000);
+  };
+  const auto before = shot(1500);
+  const Box target = e.controls[1].box;
+  pointer(e, SDL_EVENT_MOUSE_MOTION, target.center());
+  const auto crossing = shot(1510);
+  const auto passing = shot(1610);
+  const auto reading = shot(1810);
+  const Box above{-87, -80, 174, 40};
+  check(!changed_pixels(before, crossing, above) && !changed_pixels(before, passing, above) &&
+            changed_pixels(before, reading, above) > 100,
+        "a lock hint flickered on flyby or failed to appear above the pointer");
+  pointer(e, SDL_EVENT_MOUSE_MOTION, {50, 500});
+  const auto clear = shot(1850);
+  click(e, target.center());
+  const auto pressed = shot(1860);
+  check(!changed_pixels(before, clear, above) && !changed_pixels(reading, pressed, above) &&
+            e.intro->view == Intro::Map && !e.has_session, "clicking a lock did not immediately explain it");
+  e.s.settings.reduced = true;
+  pointer(e, SDL_EVENT_MOUSE_MOTION, {50, 500});
+  shot(1900);
+  pointer(e, SDL_EVENT_MOUSE_MOTION, target.center());
+  const auto brief = shot(1950);
+  const auto stopped = shot(2150);
+  check(!changed_pixels(before, brief, above) && !changed_pixels(reading, stopped, above),
+        "reduced motion broke the lock dwell or left a fading hint");
+
+  e.s.start(puzzle_for("3-1"), e.w, e.h - kHeaderHeight);
+  e.open_intro(Intro::Example);
+  const Pt first{286, 302};
+  auto lamp = [&] { return frame(e, *draw, out / "xor-hover.png", first); };
+  auto idle = lamp();
+  pointer(e, SDL_EVENT_MOUSE_MOTION, first);
+  auto over = lamp();
+  check(e.intro->sample == 1 && changed_pixels(idle, over, {-38, -38, 76, 76}) > 100 &&
+            !changed_pixels(idle, over, {-56, -56, 112, 16}), "hover looked like a second XOR selection");
+  click(e, first);
+  auto active = lamp();
+  check(e.intro->sample == 0 && changed_pixels(idle, active, {-56, -56, 112, 16}) > 100,
+        "clicking an XOR lamp did not move the selection");
 }
 
 void pass_sound() {
@@ -2464,6 +2540,7 @@ int main(int argc, char** argv) {
       concurrent_edits(out);
       signal_motion(out);
       task_preview(out);
+      map_feedback(out);
       pass_sound();
       verdict_marks(out);
       verdict_feedback(out);

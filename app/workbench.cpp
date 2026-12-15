@@ -187,6 +187,7 @@ int main(int argc, char** argv) try {
   Uint64 start = SDL_GetTicksNS();
   bool quit = false;
   std::vector<Control> accessible;
+  auto* hand = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_POINTER);
   while (!quit) {
     bool drawable = draw->acquire();
     SDL_Event e;
@@ -211,6 +212,11 @@ int main(int argc, char** argv) try {
     const bool defer_crop = backing_changed && a.crop_save;
     if (defer_crop) a.crop_save=false;
     a.render(*draw);
+    if (hand) {
+      if (a.pointing_at_intro()) {
+        if (SDL_GetCursor() != hand) SDL_SetCursor(hand);
+      } else if (SDL_GetCursor() == hand) SDL_SetCursor(SDL_GetDefaultCursor());
+    }
     if (defer_crop) a.crop_save=true;
     platform->edit_commands(!a.intro && a.page==Page::None && a.s.folded.empty() && !a.editing && !a.searching && !a.crop && !a.armed &&
                             !a.draft && !a.paste && !a.export_busy && a.gesture==Gesture::None,
@@ -247,6 +253,7 @@ int main(int argc, char** argv) try {
   std::error_code ec;
   std::filesystem::remove(a.capture_file, ec);
   std::filesystem::remove(a.thumbnail_file, ec);
+  if (hand) SDL_DestroyCursor(hand);
   platform.reset();
   draw.reset();
   SDL_DestroyWindow(a.win);

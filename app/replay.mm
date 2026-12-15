@@ -456,8 +456,11 @@ int replay(const std::string& preset, const std::string& fixture_dir, int sample
       step(1);
       if (a.has_session) key(a, SDLK_TAB);
       else {
-        for (const auto& c : a.controls)
-          if (c.id == "open-1-2") pointer(a, SDL_EVENT_MOUSE_MOTION, c.box.center());
+        // Ask for the hint explicitly instead of relying on the pointer's dwell time.
+        const auto locked = std::find_if(a.controls.begin(), a.controls.end(),
+                                         [](const auto& c) { return c.id == "open-1-2"; });
+        require(locked != a.controls.end() && !locked->enabled, "Second lesson was not locked");
+        click(a, locked->box.center());
       }
       step(2);
       click_control(a, a.has_session ? "intro-back" : "open-1-1");

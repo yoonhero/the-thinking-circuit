@@ -403,16 +403,17 @@ void Editor::board_controls(Uint64 now_ns) {
   }
 }
 void Editor::render(Draw& d, Uint64 now_ns) {
-  // The outgoing circuit remains underneath the returning map, but its controls are never live.
-  const bool from_board = intro && intro->view == Intro::Map && intro->from_board && !s.settings.reduced;
-  const float enter = from_board ? smooth(elapsed_ms(now_ns, intro->started) / 170) : 1;
+  // The outgoing circuit remains underneath the map or example, but its controls are never live.
+  const bool from_board = intro && intro->from_board && !intro->first_visit && !s.settings.reduced;
+  const float fade_ms = from_board && intro->view == Intro::Map ? 170 : 120;
+  const float enter = from_board ? smooth(elapsed_ms(now_ns, intro->started) / fade_ms) : 1;
   if (!intro) board_frame = now_ns;
   if (!intro || (enter < 1 && board_frame)) draw_workbench(d, board_frame);
   if (intro) {
     setup_controls(now_ns);
     draw_intro(d, now_ns, enter);
     draw_backdrop(d, now_ns / 1000000);
-  } else if (input_arrival) draw_input_arrival(d, now_ns);
+  } else if (board_entry) draw_board_entry(d, now_ns);
 }
 
 void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
@@ -706,7 +707,7 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
           if (known) d.ring(pt.x, pt.y, radius, 1.5, ink);
         }
       }
-      if (n.kind == Kind::Input && input_arrival && now_ns < guide_started) continue;
+      if (n.kind == Kind::Input && board_entry && now_ns < guide_started) continue;
       if (n.kind == Kind::Input || n.kind == Kind::Output) {
         bool labels = !capturing || crop_labels;
         if (definition_edit)

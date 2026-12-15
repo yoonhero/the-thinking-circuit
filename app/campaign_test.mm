@@ -322,10 +322,14 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   }
   require(e.controls[5].box.y > e.controls[2].box.y && e.controls[6].box.y > e.controls[3].box.y,
           "practice tasks are not below the lessons");
+  pointer(SDL_EVENT_MOUSE_MOTION, e.controls[0].box.center());
+  require(e.pointing_at_intro(), "an open map task was not clickable by its illustration");
   pointer(SDL_EVENT_MOUSE_MOTION, locked.box.center());
-  require(e.intro_hot(locked), "moving onto a lock did not reveal its prerequisite");
-  frame("00-locked", e.intro->started + 3000000000);
+  require(e.intro_hot(locked) && !e.pointing_at_intro(), "the map gave a locked task a hand cursor");
+  frame("00-cross", e.intro->started + 2500000000);
+  frame("00-locked", e.intro->started + 2800000000);
   click(locked.box.center());
+  require(e.intro->lock == locked.id && e.intro->lock_since < 0, "a deliberate click hid a lock's hint");
   e.action("accessible", locked.id);
   e.action(locked.id);
   require(e.intro && e.intro->view == Intro::Map && e.s.books.empty(), "locked stage was actionable");
@@ -366,7 +370,11 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
       key(SDLK_RIGHT);
       require(e.focus == id, "cannot return to the suggested stage");
     }
+    const auto suggestion = e.intro->suggested;
+    const auto resume = e.intro->resume;
     press(id);
+    if (keyboard && e.intro && !e.intro->departing.empty())
+      require(e.intro->suggested == suggestion && e.intro->resume == resume, "map label changed during exit");
   };
   auto experiment = [&] {
     const auto id = e.s.puzzle.id;
@@ -379,6 +387,10 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     frame("begin-" + id, e.intro->started);
     if (e.intro->from_board || id == "1-1") {
       require(e.intro->departing.empty() != keyboard, "paper transition ignored motion setting");
+      if (id == "1-1") {
+        require(e.lifting_input() == keyboard, "the first input did not follow the motion setting");
+        frame("lead-" + id, e.intro->started + 116000000);
+      }
       frame("sheet-" + id, e.intro->started + 198000000);
     }
     if (is_xor) {
@@ -387,13 +399,25 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     }
     frame("motion-" + id, e.intro->started + 1120000000);
     frame("example-" + id, e.intro->started + 3600000000);
-    require(!e.intro->revealing, "animation did not finish");
+    require(has("intro-replay") == !e.s.settings.reduced, "replay availability ignored motion setting");
+    if (keyboard) {
+      press("intro-replay");
+      require(e.intro->sample == start && e.intro->arrived == 0 && e.intro->revealing == is_xor &&
+                  e.s.sample == sample && e.graph() == original, "example replay changed the selected input or circuit");
+      frame("replay-" + id, e.intro->started + 3600000000);
+    }
+    require(!e.intro->revealing && !e.lifting_input(), "animation did not finish");
     press(is_xor ? "intro-dot-3" : "intro-swap");
     require(e.intro->sample != start && e.graph() == original && e.s.sample == sample,
             "example altered the workspace");
     if (is_xor) require(start == 1 && e.intro->sample == 3, "XOR should change one bit");
+    if (id == "1-2" || id == "2-2") {
+      require((e.intro->swap_ms > 0) == keyboard, "input exchange ignored motion preference");
+      frame("turn-" + id, e.intro->started + 185000000);
+    }
     frame("swap-" + id, e.intro->started + 3600000000);
-    key(is_xor ? SDLK_UP : SDLK_LEFT);
+    if (is_xor || keyboard) key(is_xor ? SDLK_UP : SDLK_LEFT);
+    else press("intro-prev");
     require(e.intro->sample == start, "example was not reversible");
     std::set<int> seen;
     for (size_t i = 0; i < e.s.puzzle.cases.size(); ++i) {
@@ -403,10 +427,10 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     require(seen.size() == e.s.puzzle.cases.size() && e.intro->sample == start, "skipped example cases");
     press("intro-go");
     require(e.has_session && !e.intro && e.graph() == original && e.s.sample == start, "example exit");
-    require(bool(e.input_arrival) == keyboard, "input motion ignored preference");
-    if (e.input_arrival) {
-      const auto begin = e.input_arrival->started;
-      require(e.input_arrival->sample == start && (e.input_arrival->view == Intro::Xor) == is_xor,
+    require(bool(e.board_entry) == keyboard, "input motion ignored preference");
+    if (e.board_entry) {
+      const auto begin = e.board_entry->started;
+      require(e.board_entry->sample == start && (e.board_entry->view == Intro::Xor) == is_xor,
               "leaving inputs do not match the selected example");
       if (e.returning) require(e.returning->start == e.guide_started, "sorter left before operands arrived");
       frame("depart-" + id, begin + 58000000);
@@ -414,7 +438,7 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
       if (e.cascade) require(e.sounded_layer == -1, "the signal sounded before the input landed");
       frame("ready-" + id, e.guide_started + 110000000);
       if (e.cascade) require(e.sounded_layer == 0, "the first layer did not start after landing");
-      require(!e.input_arrival && e.graph() == original && e.s.sample == start, "input landing changed the task");
+      require(!e.board_entry && e.graph() == original && e.s.sample == start, "input landing changed the task");
     }
   };
   experiment();
@@ -769,7 +793,25 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   require(!has("guide-compare"), "comparison before both inputs arrived");
   wire(io("y"), chip, 1);
   frame("12-pair");
+  const auto before_example = e.graph();
+  press("guide-example");
+  require(e.intro && e.intro->view == Intro::Xor && !e.intro->revealing, "reopening XOR replayed the title");
+  frame("12-revisit", e.intro->started + 300000000);
   if (keyboard) {
+    press("intro-replay");
+    const int selected = e.intro->sample;
+    click(ctrl("intro-dot-3"));
+    require(e.intro && !e.intro->revealing && e.intro->sample == selected,
+            "a click on the logo triggered an invisible input");
+  }
+  press("intro-dot-0");
+  press("intro-go");
+  require(e.s.sample == 1 && e.graph() == before_example && e.focus != "reuse-chip",
+          "returning from the example changed the case or focused the empty sorter slot");
+  if (keyboard) {
+    require(e.board_entry && !e.board_entry->first_visit, "revisit carried a different input onto the board");
+    frame("12-return", e.board_entry->started + 60000000);
+    frame("12-back", e.board_entry->started + 350000000);
     // Use the autosave itself, with the output still missing. Resume in a fresh editor.
     Editor resumed;
     resumed.directory = dir;
@@ -838,6 +880,10 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   frame("16-finish", e.intro->started + 1500000000);
   press("intro-back");
   require(e.s.passed() && !e.intro, "leaving the finished map reset XOR");
+  if (keyboard) {
+    require(e.board_entry && e.board_entry->view == Intro::Map, "map exit skipped its transition");
+    frame("16-return", e.board_entry->started + 60000000);
+  }
   press("guide-example");
   require(e.intro && e.intro->view == Intro::Review, "missing XOR review");
   for (int i = 0; i < 4; ++i) {
@@ -923,6 +969,14 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   require(!has("intro-dot-0") && has("map"), "resume still teaches XOR");
   press("intro-go");
   require(!e.intro && e.graph() == finished && e.s.passed(), "resume changed the solved board");
+  require(bool(e.board_entry) == keyboard, "resume ignored motion setting");
+  if (e.board_entry) {
+    const auto at = e.board_entry->started;
+    frame("18-resuming", at + 60000000);
+    frame("18-restored", at + 270000000);
+    require(e.focus == "next-puzzle", "resuming a completed task focused an unavailable part");
+    require(!e.board_entry && e.graph() == finished && e.s.passed(), "resume wiped the solved circuit");
+  }
   Session reopened;
   std::string error;
   require(read_session(dir, reopened, false, error) && reopened.puzzle.id == "3-1" && reopened.passed(),
@@ -964,9 +1018,9 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
       if (puzzle.next == "3-1") {
         press("intro-dot-2");
         press("intro-go");
-        require(e.input_arrival && e.input_arrival->sample == 2 && e.s.sample == 2, "lost selected XOR operands");
+        require(e.board_entry && e.board_entry->sample == 2 && e.s.sample == 2, "lost selected XOR operands");
         key(SDLK_1);
-        require(!e.input_arrival && e.armed && e.guide_started <= SDL_GetTicksNS(),
+        require(!e.board_entry && e.armed && e.guide_started <= SDL_GetTicksNS(),
                 "quick sorter pickup waited for the example to finish");
         key(SDLK_ESCAPE);
       } else key(SDLK_ESCAPE);

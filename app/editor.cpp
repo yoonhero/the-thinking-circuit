@@ -239,10 +239,7 @@ void Editor::inspect() {
   s.inspect();
   sync_case_focus();
   reset_selection();
-  if (keyboard_focus && s.passed() && s.puzzle.in_tutorial()) {
-    focus = s.puzzle.id == "2-2" && !saved_sorter(true) ? "check" : "next-puzzle";
-    mouse_after_focus = false;
-  }
+  focus_after_pass();
   ++inspection_count;
   last_check = SDL_GetTicks();
   connection_times.clear();
@@ -259,6 +256,11 @@ void Editor::inspect() {
               s.verdict->first_counterexample ? *s.verdict->first_counterexample + 1 : 0, s.verdict->edges,
               s.history.now().operation_count());
   std::fflush(stdout);
+}
+void Editor::focus_after_pass() {
+  if (!keyboard_focus || !s.passed() || !s.puzzle.in_tutorial()) return;
+  focus = s.puzzle.id == "2-2" && !saved_sorter(true) ? "check" : "next-puzzle";
+  mouse_after_focus = false;
 }
 void Editor::sync_case_focus() {
   if (!focus.starts_with("case-")) return;
@@ -719,7 +721,7 @@ void Editor::pick_stage(const std::string& id) {
 }
 
 void Editor::action(const std::string& k, const std::string& value) {
-  finish_input_arrival();
+  finish_board_entry();
   if ((k == "lobby" || k == "map") && page == Page::Puzzles) {
     menu(Page::None);
     open_intro(k == "lobby" ? Intro::Lobby : Intro::Map);
@@ -1283,7 +1285,7 @@ bool Editor::finish_wire(PortRef to) {
   return true;
 }
 void Editor::down(Pt p, int clicks, SDL_Keymod mod) {
-  finish_input_arrival();
+  finish_board_entry();
   rejected_at = 0;
   pressed_control.clear();
   keyboard_focus = false;
@@ -1297,10 +1299,22 @@ void Editor::down(Pt p, int clicks, SDL_Keymod mod) {
   if (intro) {
     // A second click on the previous page cannot skip the newly opened example.
     if (clicks > 1 && !mouse_after_focus) return;
+    // While the dots are still part of the logo, their future table cells aren't targets yet.
+    if (intro->skip_logo()) {
+      mouse_after_focus = false;
+      return;
+    }
     mouse_after_focus = true;
     setup_controls();
-    for (const auto& c : controls)
-      if (c.enabled && c.box.has(p)) pressed_control = c.id;
+    for (const auto& c : controls) {
+      if (!c.box.has(p)) continue;
+      if (c.enabled) pressed_control = c.id;
+      else if (intro->view == Intro::Map) {
+        intro->lock = c.id;
+        intro->lock_since = -1;  // An intentional press reveals the prerequisite immediately.
+      }
+      break;
+    }
     return;
   }
   if (editing) {
@@ -1744,7 +1758,7 @@ void Editor::up(Pt p, Uint64 at) {
   }
 }
 void Editor::key(SDL_Keycode k, SDL_Keymod mod) {
-  finish_input_arrival();
+  finish_board_entry();
   shift = mod & SDL_KMOD_SHIFT;
   if (k == SDLK_ESCAPE) clear_cable_motion();
   if (!intro && !pressed_control.empty()) {
@@ -1873,7 +1887,7 @@ void Editor::key(SDL_Keycode k, SDL_Keymod mod) {
     fit();
 }
 void Editor::wheel(Pt p, float dx, float dy, SDL_Keymod mod) {
-  finish_input_arrival();
+  finish_board_entry();
   if (intro || page != Page::None || editing || crop || export_busy || gesture == Gesture::Pan)
     return;
   // Cocoa already applies the system scroll preference. SDL negates only horizontal

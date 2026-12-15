@@ -27,33 +27,46 @@ struct Intro {
   bool from_board = false;
   std::string suggested;
   int save_slot = -1;
+  bool resume = false;
+  std::set<std::string> opening;
+  std::string lock;
+  float lock_since = 0;
   // Keep only the fading page's drawing data. The new page owns all input.
   std::vector<Control> departing;
+  std::string previous_hot;
   float previous_ms = 0;
-  float input_travel_ms() const { return view == Xor ? 460.f : 300.f; }
+  float swap_ms = 0;
+  void change_input(const Puzzle&, int direction, Uint64 now, bool reduced);
+  bool skip_logo();
+  float handoff_delay() const { return std::max(0.f, swap_ms - previous_ms - 110); }
+  float input_travel_ms() const { return view == Xor ? 460.f : 300.f + handoff_delay(); }
 };
 struct Editor {
   std::optional<Intro> intro;
   bool has_session = true;
   Uint64 guide_started = 0;
-  std::optional<Intro> input_arrival;
+  std::optional<Intro> board_entry;
   Uint64 board_frame = 0;
   void open_intro(Intro::View, bool first_visit = false);
   float intro_scale() const;
   void intro_button(Pt, float, float, std::string id, std::string label, bool enabled = true);
   bool intro_hot(const Control& c) const;
+  bool pointing_at_intro() const;
+  bool lifting_input() const;
+  void prepare_stage_map();
   void stage_controls();
   void stage_key(SDL_Keycode);
-  void draw_stage_map(Draw&, float ms, float opacity, const std::vector<Control>&);
+  void draw_stage_map(Draw&, Intro&, float ms, float opacity, const std::vector<Control>&);
   void pick_stage(const std::string& id);
+  void hold_intro(Uint64 now);
   void enter_board();
   void intro_controls();
   void intro_action(std::string);
   void intro_key(SDL_Keycode, SDL_Keymod);
   void draw_intro(Draw&, Uint64, float enter);
   void draw_lesson(Draw&, Intro&, float ms, const std::vector<Control>&);
-  void finish_input_arrival();
-  void draw_input_arrival(Draw&, Uint64);
+  void finish_board_entry();
+  void draw_board_entry(Draw&, Uint64);
   void board_controls(Uint64);
   void draw_workbench(Draw&, Uint64);
   void draw_backdrop(Draw&, Uint64);
@@ -262,6 +275,7 @@ struct Editor {
   void inspect();
   void show_input_flow();
   void sync_case_focus();
+  void focus_after_pass();
   void sample(int);
   void undo(bool redo = false);
   void remove();

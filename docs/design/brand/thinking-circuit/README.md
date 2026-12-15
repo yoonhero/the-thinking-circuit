@@ -1,6 +1,6 @@
 # The Thinking Circuit
 
-**[문서·소스]** 2026-12-14 · [07 Trace](type/07.svg)를 선택했다. [표지](cover.png)에는 워드마크를, [아이콘](../../../../app/art/icon.svg)에는 네 점을 쓴다. [데모](../../../development.md#튜토리얼-데모)의 [시작 화면](../../../../app/results/paper-2026-12-15/title.png)에서는 네 점을 제자리에 둔다. [XOR 과제](../../../../app/results/paper-2026-12-15/sorter-xor.mp4)를 열면 네 점이 입력 표로 이동한다. macOS에서 librsvg를 설치하고 저장소 루트에서 `sh app/scripts/render_brand.sh`를 실행하면 표지와 아이콘 PNG를 다시 만들 수 있다.
+**[문서·소스]** 2026-12-14 · [07 Trace](type/07.svg)를 선택했다. [표지](cover.png)에는 워드마크를, [아이콘](../../../../app/art/icon.svg)에는 네 점을 쓴다. [데모](../../../development.md#튜토리얼-데모)의 [시작 화면](../../../../app/results/paper-2026-12-15/title.png)에서는 네 점을 제자리에 둔다. [XOR 과제](../../../../app/results/examples-2026-12-15/sorter-xor.mp4)를 처음 열면 네 점이 입력 표로 이동한다. 작업 중 예시를 열면 바로 표가 보이고, **다시 보기**로 로고부터 재생할 수 있다. macOS에서 librsvg를 설치하고 저장소 루트에서 `sh app/scripts/render_brand.sh`를 실행하면 표지와 아이콘 PNG를 다시 만들 수 있다.
 
 **[문서·소스] 사용자 결정 · 2026-12-15**　[시작 화면](../../../../app/intro.cpp)에 원래 쓰던 종이 바탕, 중앙의 검은 07 Trace, 주홍색 두 점과 검은 버튼을 복원했다. [지도](../../../../app/stage_map.cpp)도 같은 종이와 잉크를 쓰며, 통과한 길은 작업대의 신호와 같은 청록색으로 표시한다.
 

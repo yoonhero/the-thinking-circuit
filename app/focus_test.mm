@@ -196,6 +196,13 @@ void check_accessibility(NSView* host) {
   publish();
   check([button("intro-go").accessibilityLabel containsString:@"두 칸 정렬기 · 입력 1, 3 · 출력 1, 3"],
         "The task preview has no accessible input or target");
+  check([button("intro-prev") accessibilityPerformPress] && a.intro->sample == 0,
+        "Cannot go back to the previous example via accessibility");
+  if (!a.s.settings.reduced)
+    check([button("intro-replay") accessibilityPerformPress] && a.intro->sample == 0,
+          "Replaying the example changed its input");
+  check([button("intro-swap") accessibilityPerformPress] && a.intro->sample == 1,
+        "Cannot go forward to the original example");
   check([button("intro-swap") accessibilityPerformPress], "Cannot change the sample via accessibility");
   publish();
   check([button("intro-go").accessibilityLabel containsString:@"입력 2, 2 · 출력 2, 2"] &&

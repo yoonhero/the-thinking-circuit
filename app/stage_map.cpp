@@ -6,7 +6,7 @@
 namespace nnc {
 using namespace intro_art;
 namespace {
-constexpr float pitch = 192, rail = -42, practice = 112;
+constexpr float practice = 112;
 constexpr Color quiet{.45f, .45f, .415f};
 struct Stage {
   const char* id;
@@ -14,6 +14,7 @@ struct Stage {
   bool side = false;
   float x() const { return (column - 2) * pitch; }
   float y() const { return side ? practice : rail; }
+  int parent() const { return side ? column : column - 1; }
 };
 // A practice problem hangs from the task that unlocks it. The top line reads just like a circuit.
 constexpr Stage stages[] = {{"1-1", 0}, {"1-2", 1}, {"2-1", 2}, {"2-2", 3}, {"3-1", 4},
@@ -52,26 +53,35 @@ float radius(const Stage& s) {
   constexpr float edges[] = {50, 55, 43, 45, 27};
   return edges[s.column];
 }
+float joint_x(const Stage& stage) { return stage.x() + 94; }
+float track_start(const Stage& stage) { return stage.x() + radius(stage) + 13; }
+float track_end(const Stage& stage) { return stage.x() - radius(stage) - (stage.side ? 10 : 13); }
+
+// Let each branch pick up the signal precisely when it crosses the junction on the main line.
+float branch_delay(const Stage& stage) {
+  if (!stage.side) return 0;
+  const float a = track_start(stages[stage.column]), b = track_end(stages[stage.column + 1]);
+  return (joint_x(stage) - a) / (b - a);
+}
 void track(Draw& d, const Stage& s, float t, Color color) {
   if (t <= 0) return;
   const float x = s.x(), y = s.y();
-  const float end = x - radius(s) - (s.side ? 10 : 13);
+  const float end = track_end(s);
   const float width = s.side ? 1.8f : 2.3f;
   if (s.side) {
-    const float joint = x + 94, turn = x - 84;
+    const float joint = joint_x(s), turn = x - 84;
     wire(d, {{joint, rail}, {joint, 32}, {turn, 32}, {turn, y}, {end, y}}, t, color, width);
     d.disc(joint, rail, 3, color);
   } else {
-    const auto& previous = stages[s.column - 1];
-    const float start = previous.x() + radius(previous) + 13;
+    const float start = track_start(stages[s.parent()]);
     wire(d, {{start, y}, {end, y}}, t, color, width);
   }
-  const float tip = (s.side ? 5 : 6) * smooth((t - .94f) / .06f);
+  const float tip = (s.side ? 5 : 6) * smooth((t - .84f) / .16f);
   if (tip > 0) d.stroke({{end - tip, y - tip}, {end, y}, {end - tip, y + tip}}, width, color);
 }
 
 // A small illustration of what each problem does. No solution wiring.
-void figure(Draw& d, const Stage& stage, float alpha) {
+void figure(Draw& d, const Stage& stage, float alpha, bool lift_input) {
   const auto fg = fade(ink, alpha);
   const auto tint = Color{1, 1, 1, alpha};
   const auto x = stage.x(), y = stage.y();
@@ -82,9 +92,11 @@ void figure(Draw& d, const Stage& stage, float alpha) {
     return;
   }
   if (stage.column == 0) {
-    d.ring(x - 25, y, 20, 2, fg);
-    d.ring(x - 25, y, 16.6f, 1, fade(quiet, alpha));
-    d.centered("3", {x - 25, y}, Font::Value, fg, .95f);
+    if (!lift_input) {
+      d.ring(wire_source.x, y, 20, 2, fg);
+      d.ring(wire_source.x, y, 16.6f, 1, fade(quiet, alpha));
+      d.centered("3", wire_source, Font::Value, fg, .95f);
+    }
     d.stroke({{x - 5, y}, {x + 45, y}}, 2.6f, fg);
     draw_pin(d, {x + 5, y}, Side::Out, 1, alpha);
     draw_pin(d, {x + 45, y}, Side::In, 1, alpha);
@@ -104,7 +116,7 @@ void figure(Draw& d, const Stage& stage, float alpha) {
     for (int i = 0; i < rows; ++i) {
       const auto yy = y + (i - (rows - 1) * .5f) * gap;
       const auto dest = y + ((i + 1) % rows - (rows - 1) * .5f) * gap;
-      d.stroke({{x - 27, yy}, {x - 13, yy}, {x + 13, dest}, {x + 27, dest}}, 2, fade(paper, alpha));
+      d.stroke({{x - 27, yy}, {x - 13, yy}, {x + 13, dest}, {x + 27, dest}}, 2, paper);
     }
   } else {
     for (int i = 0; i < 4; ++i)
@@ -112,6 +124,37 @@ void figure(Draw& d, const Stage& stage, float alpha) {
   }
 }
 }  // namespace
+
+void Editor::prepare_stage_map() {
+  // Opening a workspace changes the session before the map has finished fading out.
+  // Keep its original "next"/"resume" label and the two paths that were lighting up.
+  auto& scene = *intro;
+  scene.opening.clear();
+  scene.lock.clear();
+  const bool sorter = saved_sorter().has_value();
+  scene.suggested.clear();
+  scene.save_slot = -1;
+  if (scene.from_board && s.passed() && !s.puzzle.next.empty() &&
+      s.lock_reason(puzzle_for(s.puzzle.next), sorter).empty()) {
+    scene.suggested = s.puzzle.next;
+    for (const auto& stage : stages)
+      if (stage.parent() >= 0 && stages[stage.parent()].id == s.puzzle.id && !s.books.contains(stage.id))
+        scene.opening.insert(stage.id);
+  } else if (scene.from_board && !s.passed() && s.puzzle.in_tutorial()) {
+    scene.suggested = s.puzzle.id;
+  } else if (s.cleared("2-2") && !sorter && !s.books.contains("3-1")) {
+    scene.suggested = "2-2";
+  } else {
+    for (const auto& p : campaign())
+      if (p.in_tutorial() && !s.cleared(p.id) && s.lock_reason(p, sorter).empty()) {
+        scene.suggested = p.id;
+        break;
+      }
+  }
+  if (scene.suggested == "2-2" && !sorter) scene.save_slot = s.completed_slot("2-2");
+  focus = scene.suggested.empty() ? "intro-back" : "open-" + scene.suggested;
+  scene.resume = s.books.contains(scene.suggested) && !s.cleared(scene.suggested);
+}
 
 void Editor::stage_key(SDL_Keycode key) {
   setup_controls();
@@ -151,8 +194,8 @@ void Editor::stage_controls() {
     intro_button({371, 271}, 210, 46, "intro-restart", std::string("처음부터   ·   빈 작업본 ") + char('A' + slot));
 }
 
-void Editor::draw_stage_map(Draw& d, float ms, float opacity, const std::vector<Control>& buttons) {
-  const bool live = intro->view == Intro::Map;
+void Editor::draw_stage_map(Draw& d, Intro& scene, float ms, float opacity, const std::vector<Control>& buttons) {
+  const bool live = intro && scene.view == Intro::Map;
   const float z = intro_scale();
   d.transform(w / 2.f, h / 2.f, z);
   const bool complete = s.tutorial_complete();
@@ -168,47 +211,62 @@ void Editor::draw_stage_map(Draw& d, float ms, float opacity, const std::vector<
   d.rect(-470, -238, 940, 1, fade(hair, opacity));
   d.rect(-470, 233, 940, 1, fade(hair, opacity));
 
-  const bool returning = intro->from_board;
-  const bool signal = returning && live && s.passed() && !s.puzzle.next.empty();
+  if (live) {
+    // Crossing a locked exercise on the way to the next task shouldn't flash a message.
+    const auto it = std::find_if(buttons.begin(), buttons.end(), [&](const auto& b) {
+      return !b.enabled && intro_hot(b);
+    });
+    const std::string lock = it == buttons.end() ? "" : it->id;
+    if (scene.lock != lock) {
+      scene.lock = lock;
+      scene.lock_since = ms;
+    }
+  }
+  const float dwell = ms - scene.lock_since - 140;
+  const float hint_alpha = scene.lock_since < 0 ? 1 : s.settings.reduced ? float(dwell >= 0) : smooth(dwell / 90);
+  if (s.settings.reduced) ms = 10000;
+  constexpr float start = 142, run = 426;
+  const float unlock_ms = ms - start;
   for (size_t i = 0; i < std::size(stages); ++i) {
     const auto& c = stages[i];
     const auto& ctl = buttons[i];
     const auto& task = puzzle_for(c.id);
     const bool done = s.cleared(c.id);
-    const bool over = live && intro_hot(ctl);
-    const bool suggested = intro->suggested == task.id;
+    const bool over = live ? intro_hot(ctl) : scene.previous_hot == ctl.id;
+    const bool suggested = scene.suggested == task.id;
     const bool selected = ctl.enabled && over;
     const float x = c.x(), y = c.y();
-    const int parent = c.column - !c.side;
-    const bool release = signal && parent >= 0 && stages[parent].id == s.puzzle.id &&
-                         ctl.enabled && !s.books.contains(task.id);
-    const float head = (ms - (c.side ? 270.f : 140.f)) / 225.f - parent;
-    const float advance = c.side ? (ms - 235.f) / 530.f : (ms - 78.f) / 490.f;
-    const float t = returning ? 1 : head;
+    const int parent = c.parent();
+    const bool release = ctl.enabled && scene.opening.contains(task.id);
+    const float delay = branch_delay(c);
+    const float head = (ms - 140) / 225.f - parent - delay;
+    const float advance = (unlock_ms - run * delay) / (c.side ? 512 : run);
+    const float t = has_session ? 1 : head;
     if (parent >= 0) {
       const Color color = ctl.enabled && !release ? green : hair;
       track(d, c, t, fade(color, opacity));
       if (release) track(d, c, advance, fade(green, opacity));
     }
-    const float reveal = returning || suggested || selected ? 1 : smooth((t - .58f) / .68f);
+    const float reveal = has_session || suggested || selected ? 1 : smooth((t - .58f) / .68f);
     const float a = opacity * reveal;
     if (a <= 0) continue;
     const float lit = release ? smooth((advance - .84f) / .26f) : 1;
-    const float arrival = release ? ms - 568.f : -1;
-    if (release && suggested && !intro->arrived && arrival >= 0) {
-      intro->arrived = 1;
+    const float arrival = release ? unlock_ms - run : -1;
+    if (live && release && suggested && !scene.arrived && arrival >= 0) {
+      scene.arrived = 1;
       if (arrival < 100) sound("connect");
     }
-    figure(d, c, a * (ctl.enabled ? .42f + lit * .58f : .32f));
+    figure(d, c, a * (ctl.enabled ? .42f + lit * .58f : .32f), lifting_input());
     const bool pressed = selected && pressed_control == ctl.id && !s.settings.reduced;
     float caption = y + (c.side ? 49 : -80);
     const float number_y = caption + (c.side ? 31 : -44);
-    const Color text = fade(ctl.enabled ? selected ? green : ink : over ? grey : quiet, a);
-    const bool saving = task.id == "2-2" && intro->save_slot >= 0;
+    const float hint = scene.lock == ctl.id ? hint_alpha : 0;
+    const Color text = fade(ctl.enabled ? selected ? green : ink : hint > 0 ? grey : quiet, a);
+    const bool saving = task.id == "2-2" && scene.save_slot >= 0;
     std::string info = c.side ? "선택 연습" : task.id;
-    if (saving) info += std::string(" · 작업본 ") + char('A' + intro->save_slot);
+    if (saving) info += std::string(" · 작업본 ") + char('A' + scene.save_slot);
     if (suggested && !saving) {
-      if (s.books.contains(task.id) && !done) info += " · 이어하기";
+      if (scene.resume) info += " · 이어하기";
       else info += i == 0 ? " · 시작" : " · 다음";
     }
     const float group = d.text_width(info, Font::Mono);
@@ -224,19 +282,20 @@ void Editor::draw_stage_map(Draw& d, float ms, float opacity, const std::vector<
                    fade(selected ? green : ink, a));
       d.centered(saving ? "정렬기 저장" : task.title, {x - 11, caption}, Font::Title, fade(paper, a), .96f);
       symbol(d, {x + 57, caption}, "arrow.right", 16, fade(paper, a));
-      if (selected && keyboard_focus && !mouse_after_focus)
+      if (selected && live && keyboard_focus && !mouse_after_focus)
         d.frame(x - width / 2 - 4, caption - height / 2 - 4, width + 8, height + 8, 1.8f, fade(green, a), 11);
     } else {
       const auto font = c.side ? Font::Goal : Font::Title;
       d.centered(task.title, {x, caption}, font, text);
-      if (selected && keyboard_focus && !mouse_after_focus)
+      if (selected && live && keyboard_focus && !mouse_after_focus)
         d.frame(x - 80, caption - 21, 160, 42, 1.8f, text, 9);
       else if (selected)
         symbol(d, {x + d.text_width(task.title, font) / 2 + 18, caption}, "arrow.right", 15, text);
     }
-    if (over && !ctl.enabled)
-      d.centered(s.lock_reason(task, saved_sorter().has_value()), {x, c.side ? y - 37 : caption + 31},
-                 Font::Body, fade(grey, a));
+    // The pointer can be over the label or over the part. Keep the text outside both targets.
+    if (!ctl.enabled && hint > 0)
+      d.centered(s.lock_reason(task, saved_sorter().has_value()), {x, c.side ? y - 48 : number_y - 39},
+                 Font::Body, fade(grey, a * hint));
   }
   for (const auto& c : buttons) {
     if (c.id.starts_with("open-")) continue;

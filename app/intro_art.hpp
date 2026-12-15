@@ -4,6 +4,9 @@
 namespace nnc::intro_art {
 inline constexpr Color paper{.976f, .969f, .937f}, ink{.149f, .153f, .133f}, rust{.886f, .278f, .086f};
 inline constexpr Color grey{.34f, .35f, .32f}, hair{.79f, .79f, .74f}, green{.03f, .38f, .31f};
+// The source on the first wire becomes the input on the example sheet.
+inline constexpr float pitch = 192, rail = -42;
+inline constexpr Pt wire_source{-2 * pitch - 25, rail};
 inline Color fade(Color c, float a) {
   c.a *= a;
   return c;

@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | [검사 전후의 작업대](local/impact-2026-12-15.md) | 신호가 도착할 때 숫자와 조작 위치를 지키면서 통과를 어떻게 표시하나? | 2026-12-15 · 전후 비교, 다섯 문제의 검사·오답 수정과 성공음 검증 |
 | [작업대의 판정 표시](local/verdict-2026-12-15.md) | 신호를 따라가면서 전체 통과와 고쳐야 할 출력을 어떻게 구별하나? | 2026-12-15 · 배선과 출력, 효과음, 사례별 판정과 무창 시연 |
-| [시작 화면에서 XOR까지](local/tutorial-lobby-2026-12-14.md) | 어느 과제가 열리고 로고의 네 점은 언제 쓰이나? | 2026-12-15 · [첫 플레이 점검](local/tutorial-lobby-2026-12-14.md#첫-플레이-점검), [단계 잠금과 선택 연습](local/tutorial-lobby-2026-12-14.md#과제-지도), [첫 방문](local/tutorial-lobby-2026-12-14.md#처음-여는-과제), XOR 입력과 재생 |
+| [시작 화면에서 XOR까지](local/tutorial-lobby-2026-12-14.md) | 어느 과제가 열리고 로고의 네 점은 언제 쓰이나? | 2026-12-15 · [숫자 교환과 다시 보기](local/tutorial-lobby-2026-12-14.md#입력을-바꿔-다시-보기), [첫 플레이 점검](local/tutorial-lobby-2026-12-14.md#첫-플레이-점검), [단계 잠금과 선택 연습](local/tutorial-lobby-2026-12-14.md#과제-지도), [첫 방문](local/tutorial-lobby-2026-12-14.md#처음-여는-과제), XOR 입력과 재생 |
 | [튜토리얼 데모](development.md#튜토리얼-데모) | 앱과 ZIP을 어떻게 만들고 데모 저장본을 어디에 보관하나? | 2026-12-15 · macOS 패키징, 첫 실행과 저장본 복원 검증 |
 | [The Thinking Circuit · 07 Trace](design/brand/thinking-circuit/type/README.md) | The를 가로로 읽으면서 네 점을 정렬하려면? | 2026-12-14 · [표지](design/brand/thinking-circuit/cover.png)와 [앱 아이콘](../app/art/icon.svg) 적용 |
 | [The Thinking Circuit](design/brand/thinking-circuit/README.md) | XOR을 표시등, 글자와 기하에 어떻게 담을까? | 2026-12-15 · 07 Trace, 과제 지도와 XOR 전환, 초기 시안과 표지 비교 |
