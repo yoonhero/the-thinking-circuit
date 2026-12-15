@@ -7,7 +7,6 @@ namespace nnc {
 namespace {
 constexpr Color paper{.976f, .969f, .937f}, ink{.149f, .153f, .133f}, rust{.886f, .278f, .086f};
 constexpr Color grey{.34f, .35f, .32f}, hair{.79f, .79f, .74f}, green{.03f, .38f, .31f};
-float scale(const Editor& e) { return std::min({1.3f, e.w / 1100.f, e.h / 720.f}); }
 Pt cell(int i) { return {-264.f + (i % 2) * 128.f, -58.f + (i / 2) * 128.f}; }
 Color fade(Color c, float a) {
   c.a *= a;
@@ -27,58 +26,100 @@ void symbol(Draw& d, Pt p, const char* name, float size, Color c) {
 }
 }  // namespace
 
-void Editor::open_intro(Intro::View view) {
-  // The default graph is only a preview until the first board is actually opened.
+float Editor::intro_scale() const { return std::min({1.3f, w / 1100.f, h / 720.f}); }
+
+void Editor::open_intro(Intro::View view, bool first_visit) {
+  // The default first circuit is just a preview until the player enters the board.
   if (view == Intro::Lobby && !has_session) s.books.erase(s.puzzle.id);
+  const auto now = SDL_GetTicksNS();
+  const bool home = intro && intro->view == Intro::Lobby;
+  const float cover_ms = home ? intro->cover_ms + elapsed_ms(now, intro->started) : 0;
   cancel();
   clear_board_motion();
   reset_selection();
   hover.clear();
-  focus = "intro-go";
   mouse_after_focus = false;
-  int sample = view == Intro::Review ? s.sample : view == Intro::Mission ? 1 : 0;
-  if (view == Intro::Example) {
-    // Start with a crossing, a positive activation, or two different bits.
-    if (s.puzzle.id == "2-3" || s.puzzle.id == "1-3") sample = 3;
-    if (s.puzzle.id == "3-1") sample = 1;
+  focus = "intro-go";
+
+  if (view == Intro::Example && s.puzzle.id == "3-1") view = Intro::Xor;
+  const bool leaving_map = intro && intro->view == Intro::Map && !s.settings.reduced &&
+                           (first_visit || view == Intro::Lobby);
+  if (leaving_map) {
+    setup_controls(now);
+    intro->departing_map = std::move(controls);
+    intro->map_age = elapsed_ms(now, intro->started);
+    if (first_visit) intro->suggested = s.puzzle.id;
+    else {
+      // The sweep over the map may have overtaken an unfinished cover drawing.
+      const float reached = (intro->map_age - 100) / 360;
+      intro->cover_ms = std::max(intro->cover_ms + intro->map_age, reached * 470 + 80);
+    }
+  } else intro.emplace();
+  auto& scene = *intro;
+  scene.view = view;
+  scene.started = now;
+  scene.arrived = 0;
+  scene.first_visit = first_visit;
+  scene.sample = s.sample;
+  // A previously sorted pair from the maximum task would hide the change of order.
+  if (first_visit && s.puzzle.id == "2-2") scene.sample = 0;
+  if (first_visit && (s.puzzle.id == "1-3" || s.puzzle.id == "2-3")) scene.sample = 3;
+  scene.revealing = view == Intro::Xor && !s.settings.reduced;
+  if (view == Intro::Map) {
+    scene.from_board = !home && has_session;
+    scene.cover_ms = cover_ms;
+    const bool sorter = saved_sorter().has_value();
+    if (scene.from_board && s.passed() && !s.puzzle.next.empty() &&
+        s.lock_reason(puzzle_for(s.puzzle.next), sorter).empty())
+      scene.suggested = s.puzzle.next;
+    else if (scene.from_board && !s.passed())
+      scene.suggested = s.puzzle.id;
+    else if (s.cleared("2-2") && !sorter && !s.books.contains("3-1"))
+      scene.suggested = "2-2";
+    else
+      for (const auto& p : campaign())
+        if (!s.cleared(p.id) && s.lock_reason(p, sorter).empty()) {
+          scene.suggested = p.id;
+          break;
+        }
+    if (scene.suggested.empty()) scene.suggested = s.puzzle.id;
+    focus = "open-" + scene.suggested;
   }
-  const float spread = intro && intro->view == Intro::Lobby ? intro->spread : 0;
-  intro = Intro{view, SDL_GetTicksNS(), sample, view == Intro::Mission && !s.settings.reduced, spread};
 }
 void Editor::enter_board() {
+  const bool first = intro->first_visit;
+  const int selected = intro->sample;
   intro.reset();
   if (!has_session) s.books.try_emplace(s.puzzle.id);
   has_session = true;
+  if (first && selected != s.sample) {
+    sample(selected);
+    show_input_flow();
+  }
   guide_started = SDL_GetTicksNS();
   if (returning) returning->start = guide_started;
   focus.clear();
   hover.clear();
   if (keyboard_focus && s.puzzle.sorters && saved_sorter()) focus = "reuse-chip";
 }
-void Editor::intro_controls() {
-  const float z = scale(*this);
-  auto add = [&](Pt p, float width, float height, std::string id, std::string label) {
-    Box b{w / 2.f + (p.x - width / 2) * z, h / 2.f + (p.y - height / 2) * z, width * z, height * z};
-    controls.push_back({b, id, label});
-  };
-  if (intro->view == Intro::Lobby) {
-    add({0, 161}, 266, 60, "intro-go", has_session ? "이어하기" : "튜토리얼 시작");
-    if (has_session)
-      add({-149, 237}, 150, 44, "intro-about", s.unused_tutorial_slot() < 0 ? "게임 소개" : "튜토리얼 다시 하기");
-    add({has_session ? 0.f : -68.f, 237}, 124, 44, "puzzles", "문제 목록");
-    add({has_session ? 136.f : 68.f, 237}, 124, 44, "settings", "설정");
-    add({0, -102}, 550, 280, "intro-logo", "로고의 네 점 살펴보기");
-  } else if (intro->view == Intro::Mission || intro->view == Intro::Review) {
+void Editor::intro_button(Pt p, float width, float height, std::string id, std::string label, bool enabled) {
+  const float z = intro_scale();
+  Box b{w / 2.f + (p.x - width / 2) * z, h / 2.f + (p.y - height / 2) * z, width * z, height * z};
+  controls.push_back({b, std::move(id), std::move(label), enabled});
+}
+void Editor::intro_controls(Uint64 now) {
+  if (intro->view == Intro::Lobby || intro->view == Intro::Map) {
+    stage_controls(s.settings.reduced ? 10000.f : elapsed_ms(now, intro->started));
+    return;
+  }
+  if (intro->view == Intro::Xor || intro->view == Intro::Review) {
     const bool review = intro->view == Intro::Review;
-    const int slot = has_session && !review ? s.unused_tutorial_slot() : -1;
-    std::string label = review ? "계산 보기" : has_session ? "이어하기" : campaign().front().title;
-    if (slot >= 0) label = std::string("작업본 ") + char('A' + slot) + "로 처음부터";
-    add({232, 140}, 256, 56, "intro-go", label);
+    intro_button({232, 140}, 256, 56, "intro-go", review ? "계산 보기" : "작업대로");
     for (int i = 0; i < 4; ++i)
-      add(cell(i), 108, 108, "intro-dot-" + std::to_string(i),
-          "입력 " + std::to_string(i / 2) + ", " + std::to_string(i % 2) +
-              (i == 1 || i == 2 ? " 켜짐" : " 꺼짐"));
-    add({-405, -271}, 140, 40, "intro-back", review ? "작업대" : "시작 화면");
+      intro_button(cell(i), 108, 108, "intro-dot-" + std::to_string(i),
+                   "입력 " + std::to_string(i / 2) + ", " + std::to_string(i % 2) +
+                       (i == 1 || i == 2 ? " 켜짐" : " 꺼짐"));
+    if (review) intro_button({-405, -271}, 140, 40, "intro-back", "작업대");
   } else {
     const auto& row = s.puzzle.cases.at(intro->sample);
     auto describe = [](const auto& names, const auto& values) {
@@ -86,57 +127,64 @@ void Editor::intro_controls() {
       for (const auto& name : names) text += (text.empty() ? "" : ", ") + number(values.at(name));
       return text;
     };
-    // Make the visual example readable from the primary accessibility action as well.
-    add({118, 169}, 210, 52, "intro-go",
-        "작업대로 · " + s.puzzle.title + " · 입력 " + describe(s.puzzle.input_names, row.inputs) +
-            " · 출력 " + describe(s.puzzle.output_names, row.target));
-    add({-118, 169}, 210, 52, "intro-swap", "다른 입력");
+    intro_button({118, 169}, 210, 52, "intro-go",
+                 "작업대로 · " + s.puzzle.title + " · 입력 " + describe(s.puzzle.input_names, row.inputs) +
+                     " · 출력 " + describe(s.puzzle.output_names, row.target));
+    intro_button({-118, 169}, 210, 52, "intro-swap", "다른 입력");
   }
 }
+
 void Editor::intro_action(std::string id) {
-  if (id == "puzzles")
-    menu(Page::Puzzles);
-  else if (id == "settings")
-    menu(Page::Settings);
-  else if (id == "intro-back") {
-    if (intro->view == Intro::Review)
-      enter_board();
-    else
-      open_intro(Intro::Lobby);
-  } else if (intro->revealing) {
-    // A second click or Enter during the transition reveals the table, never skips the lesson.
-    intro->revealing = false;
-  } else if (id == "intro-logo" || id == "intro-about" ||
-             (id == "intro-go" && intro->view == Intro::Lobby && !has_session))
-    open_intro(Intro::Mission);
-  else if (id == "intro-go") {
-    if (intro->view == Intro::Mission) {
-      if (!has_session) {
-        open_intro(Intro::Example);
-        return;
-      }
-      if (int slot = s.unused_tutorial_slot(); slot >= 0) {
+  const auto view = intro->view;
+  if (view == Intro::Lobby) {
+    if (id == "settings") menu(Page::Settings);
+    else if (id == "map" || (id == "intro-go" && !has_session)) {
+      open_intro(Intro::Map);
+      sound("plug");
+    } else if (id == "intro-go") enter_board();
+    return;
+  }
+  if (view == Intro::Map) {
+    if (id == "intro-back") {
+      if (intro->from_board) enter_board();
+      else open_intro(Intro::Lobby);
+    } else if (id == "intro-restart") {
+      if (const int slot = s.unused_tutorial_slot(); has_session && !intro->from_board && slot >= 0)
         switch_workspace("1-1", slot);
-        return;
-      }
+    } else if (id.starts_with("open-")) {
+      for (const auto& p : campaign())
+        if (p.id == id.substr(5)) {
+          pick_stage(p.id);
+          break;
+        }
     }
-    const bool review = intro->view == Intro::Review;
+    return;
+  }
+  if (id == "intro-back") {
+    enter_board();
+  } else if (id == "intro-go") {
+    if (intro->revealing) {
+      intro->departing_map.clear();
+      intro->revealing = false;
+      return;
+    }
     const int selected = intro->sample;
     enter_board();
-    if (review) {
+    if (view == Intro::Review) {
       sample(selected);
       playback_action("trace");
     }
   } else if (id == "intro-swap" || id == "intro-prev") {
     const int step = id == "intro-prev" ? -1 : 1;
     const int count = int(s.puzzle.cases.size());
-    // XOR changes one bit at a time, so the result changes on every press.
-    auto order = [&](int i) { return s.puzzle.id == "3-1" ? i ^ (i >> 1) : i; };
-    intro->sample = order((order(intro->sample) + step + count) % count);
+    intro->departing_map.clear();
+    intro->sample = (intro->sample + step + count) % count;
     intro->started = SDL_GetTicksNS();
     intro->arrived = 0;
     sound("connect");
   } else if (id.starts_with("intro-dot-")) {
+    intro->departing_map.clear();
+    intro->revealing = false;
     intro->sample = id.back() - '0';
     sound("connect");
   }
@@ -147,48 +195,42 @@ void Editor::intro_key(SDL_Keycode k, SDL_Keymod mod) {
   mouse_after_focus = false;
   pressed_control.clear();
   if (k == SDLK_ESCAPE) {
-    if (intro->view == Intro::Example || intro->view == Intro::Review)
-      enter_board();
-    else if (intro->view == Intro::Mission)
-      open_intro(Intro::Lobby);
-    else
-      menu(Page::Settings);
+    if (intro->view == Intro::Lobby) menu(Page::Settings);
+    else intro_action("intro-back");
   } else if (k == SDLK_TAB)
     tab_focus(mod & SDL_KMOD_SHIFT ? -1 : 1);
   else if (k == SDLK_RETURN || k == SDLK_KP_ENTER || k == SDLK_SPACE)
     intro_action(focus);
   else if (k == SDLK_LEFT || k == SDLK_RIGHT || k == SDLK_DOWN || k == SDLK_UP) {
-    if (intro->view == Intro::Mission || intro->view == Intro::Review) {
+    if (intro->view == Intro::Xor || intro->view == Intro::Review) {
       const int index = intro->sample ^ (k == SDLK_LEFT || k == SDLK_RIGHT ? 1 : 2);
-      intro_action("intro-dot-" + std::to_string(index));
+      const auto id = "intro-dot-" + std::to_string(index);
+      if (focus.starts_with("intro-dot-")) focus = id;
+      intro_action(id);
     } else if (intro->view == Intro::Example)
       intro_action(k == SDLK_LEFT || k == SDLK_UP ? "intro-prev" : "intro-swap");
+    else if (intro->view == Intro::Map)
+      stage_key(k);
     else
       tab_focus(k == SDLK_UP || k == SDLK_LEFT ? -1 : 1);
   }
 }
 
 namespace {
-// Each i is a live point in the 07 Trace artwork. Move those same four points into the table.
-void logo(Draw& d, float ms, bool mission, bool hot, float spread) {
-  const float reveal = std::max(smooth(spread * 2), mission ? smooth(ms / 480) : 0.f);
-  if (reveal < 1) d.image("trace", -275, -242, 550, 332.f * 550 / 655, {1, 1, 1, 1 - reveal});
+// Only the XOR task detaches the four dots from the 07 Trace lettering.
+void xor_logo(Draw& d, float ms) {
+  const float fade_out = smooth((ms - 310) / 550);
+  if (fade_out < 1) d.image("trace", -275, -191, 550, 332.f * 550 / 655, fade(ink, 1 - fade_out));
   for (int i = 0; i != 4; ++i) {
-    const float t = mission ? smooth((ms - 220 - 55 * i) / 930) : 0;
-    const float x = std::lerp(-275 + (216 + 231 * (i % 2)) * 550.f / 655, i % 2 ? 73.f : -73.f, spread);
-    const float y = std::lerp(-242 + (101 + 128 * (i / 2)) * 550.f / 655, i / 2 ? -28.f : -174.f, spread);
-    const auto end = cell(i);
-    Pt p{std::lerp(x, end.x, t), std::lerp(y, end.y, t) + (i / 2 ? 1 : -1) * 20 * std::sin(t * 3.14159f)};
-    const bool on = i == 1 || i == 2;
-    float r = std::lerp(std::lerp(12.f * 550 / 655, 48.f, spread), 27.f, t);
-    if (!mission && on) {
-      float pulse = std::sin(3.14159f * std::clamp((ms - (i == 1 ? 300 : 850)) / 920, 0.f, 1.f));
-      if (pulse > .01f || hot) d.ring(x, y, r + 9 + pulse * 5, 1.8f, fade(rust, hot ? .62f : pulse * .58f));
-    }
-    dot(d, p, on, r);
+    const float t = smooth((ms - 420 - 60 * i) / 940);
+    const float x = -275 + (216 + 231 * (i % 2)) * 550.f / 655;
+    const float y = -191 + (101 + 128 * (i / 2)) * 550.f / 655;
+    auto to = cell(i);
+    Pt p{std::lerp(x, to.x, t), std::lerp(y, to.y, t) + (i / 2 ? 1 : -1) * 20 * std::sin(t * 3.14159f)};
+    dot(d, p, i == 1 || i == 2, std::lerp(12.f * 550 / 655, 27.f, t));
   }
 }
-void mission(Draw& d, const Editor& e, float a) {
+void xor_table(Draw& d, const Editor& e, float a) {
   const auto index = e.intro->sample;
   const bool review = e.intro->view == Intro::Review;
   int x = index / 2, y = index % 2;
@@ -203,7 +245,7 @@ void mission(Draw& d, const Editor& e, float a) {
   d.frame(p.x - 48, p.y - 48, 96, 96, 2.5f, active, 15);
   d.centered("입력 선택", {-224, 173}, Font::Body, soft);
   const auto result = review ? *e.s.verdict->cases.at(index).outputs.at("out").actual : double(x ^ y);
-  d.centered("XOR", {232, -129}, Font::Constant, dark, 1.24f);
+  d.centered(review ? "내 회로" : "출력", {232, -129}, Font::Goal, soft);
   // The operands are the axes of the table. Keep the chosen lamp and the numeric result together.
   d.centered(std::to_string(x), {106, -41}, Font::Value, dark, 2.2f);
   d.ring(169, -41, 17, 3, dark);
@@ -212,9 +254,7 @@ void mission(Draw& d, const Editor& e, float a) {
   d.centered(std::to_string(y), {232, -41}, Font::Value, dark, 2.2f);
   for (int sign : {-1, 1}) d.rect(282, -43 + sign * 6, 26, 4, dark);
   d.centered(number(result), {358, -41}, Font::Value, x == y ? dark : fade(rust, a), 2.2f);
-  d.centered(review ? "내 회로" : "다르면 1, 같으면 0", {232, 42}, Font::Goal, soft);
-  if (!review && e.has_session && e.s.unused_tutorial_slot() >= 0)
-    d.centered("기존 작업본 유지", {232, 197}, Font::Body, soft);
+  d.centered("다르면 1, 같으면 0", {232, 42}, Font::Goal, soft);
 }
 
 // Render only the relation between the puzzle's own inputs and targets, never a solution graph.
@@ -233,11 +273,16 @@ void example(Draw& d, Editor& e, float ms) {
     return Pt{std::lerp(a.x, b.x, t), std::lerp(a.y, b.y, smooth(t))};
   };
   auto trail = [&](Pt a, Pt b, float t) {
+    // Traces in a sorting example follow the moving number. They are not wiring instructions.
     const int n = std::max(1, int((b.x - a.x) / 13));
     for (int i = 0; i <= n; ++i) {
       const float u = float(i) / n;
       auto p = travel(a, b, u);
-      d.disc(p.x, p.y, 1.6f, u < t ? fade(green, .48f) : hair);
+      if (outputs > 1) {
+        const float tail = t - u;
+        if (tail > 0 && tail < .22f && t < 1)
+          d.disc(p.x, p.y, 1.8f, fade(rust, .6f * (1 - tail / .22f) * smooth((1 - t) / .2f)));
+      } else d.disc(p.x, p.y, 1.6f, u < t ? fade(green, .48f) : hair);
     }
   };
 
@@ -252,7 +297,7 @@ void example(Draw& d, Editor& e, float ms) {
   }
 
   const bool neuron = puzzle.id == "1-3", maximum = puzzle.id == "2-1";
-  const bool expression = neuron || maximum || puzzle.id == "1-2" || puzzle.id == "3-1";
+  const bool expression = neuron || maximum || puzzle.id == "1-2";
   if (neuron) {
     const float t = smooth((ms - 420) / 850);
     trail({-side + 52, mid}, {-53, mid}, t);
@@ -274,13 +319,8 @@ void example(Draw& d, Editor& e, float ms) {
     if (maximum) {
       auto sign = value(0) == value(1) ? "=" : value(0) > value(1) ? ">" : "<";
       d.centered(sign, {0, mid}, Font::Value, fade(ink, smooth((ms - 1190) / 240)), 1.45f);
-    } else if (puzzle.id == "1-2")
+    } else
       d.rect(-12, mid - 1.6f, 24, 3.2f, ink);
-    else {
-      d.ring(0, mid, 14, 2.4f, ink);
-      d.rect(-13, mid - 1.2f, 26, 2.4f, ink);
-      d.rect(-1.2f, mid - 13, 2.4f, 26, ink);
-    }
   }
 
   // Equal numbers retain their order. Paint all paths before moving any values across them.
@@ -326,38 +366,37 @@ void example(Draw& d, Editor& e, float ms) {
 
 void Editor::draw_intro(Draw& d, Uint64 now) {
   const auto view = intro->view;
-  const bool home = view == Intro::Lobby, mission_view = view == Intro::Mission || view == Intro::Review;
-  const float z = scale(*this);
+  const float z = intro_scale();
   const float ms = s.settings.reduced ? 10000.f : elapsed_ms(now, intro->started);
-  if (ms >= 1350) intro->revealing = false;
-  const float arrive = intro->revealing ? smooth((ms - 850) / 500) : 1;
+  if (view == Intro::Lobby || view == Intro::Map) {
+    draw_stage_map(d, ms);
+    return;
+  }
+  if (ms >= 1590) intro->revealing = false;
+  if (ms >= 410) intro->departing_map.clear();
+  const bool opening = !intro->departing_map.empty();
+  if (opening) open_example_sheet(d, ms);
+  const float arrive = intro->revealing ? smooth((ms - 1090) / 500) : 1;
   const auto hot = [&](const Control& c) {
     return keyboard_focus && !mouse_after_focus ? focus == c.id : c.box.has(mouse);
   };
   d.rect(0, 0, w, h, paper);
   d.transform(w / 2.f, h / 2.f, z);
-  if (home) {
-    const bool over = hot(controls.front()) || hot(controls.back());
-    // Returning players can resume immediately, even while the icon settles into the lettering.
-    intro->spread = has_session ? 1 - smooth((ms - 390) / 1320) : 0;
-    logo(d, ms, false, over, intro->spread);
-    if (has_session)
-      d.centered(s.puzzle.title + "    ·    작업본 " + char('A' + s.last_slot(s.puzzle.id)), {0, 86}, Font::Goal, grey);
-    d.rect(has_session ? 68 : 0, 228, 1, 18, hair);
-    if (has_session) d.rect(-68, 228, 1, 18, hair);
-  } else {
-    d.rect(-470, -238, 940, 1, fade(hair, arrive));
-    d.rect(-470, 233, 940, 1, fade(hair, arrive));
-    if (mission_view) {
-      d.rect(6, -181, 1, 362, fade(hair, arrive));
-      mission(d, *this, arrive);
-      logo(d, intro->revealing ? ms : 1350, true, false, intro->spread);
-    } else {
-      left(d, -468, -272, s.puzzle.id, Font::Constant, grey);
-      left(d, -407, -272, s.puzzle.title, Font::Title, ink, 1.15f);
-      example(d, *this, ms);
-    }
+  d.rect(-470, -238, 940, 1, fade(hair, arrive));
+  d.rect(-470, 233, 940, 1, fade(hair, arrive));
+  if (view == Intro::Xor || view == Intro::Review) {
+    d.rect(6, -181, 1, 362, fade(hair, arrive));
+    xor_table(d, *this, arrive);
+    xor_logo(d, intro->revealing ? ms : 1590);
     if (view == Intro::Review) d.centered("내 XOR", {444, -272}, Font::Body, grey);
+    else {
+      left(d, -468, -272, s.puzzle.id, Font::Constant, fade(grey, arrive));
+      left(d, -407, -272, s.puzzle.title, Font::Title, fade(ink, arrive), 1.15f);
+    }
+  } else {
+    left(d, -468, -272, s.puzzle.id, Font::Constant, grey);
+    left(d, -407, -272, s.puzzle.title, Font::Title, ink, 1.15f);
+    example(d, *this, ms);
   }
   d.transform(0, 0, 1);
   for (const auto& c : controls) {
@@ -366,9 +405,8 @@ void Editor::draw_intro(Draw& d, Uint64 now) {
     bool over = hot(c);
     const bool primary = c.id == "intro-go";
     const bool back = c.id == "intro-back";
-    if (c.id == "intro-logo" || c.id.starts_with("intro-dot-")) {
-      if (over && (keyboard_focus || c.id != "intro-logo") &&
-          (c.id == "intro-logo" || c.id.back() - '0' != intro->sample))
+    if (c.id.starts_with("intro-dot-")) {
+      if (over && c.id.back() - '0' != intro->sample)
         d.frame(r.x, r.y, r.w, r.h, 1.6f, fade(green, arrive), 12);
       continue;
     }
@@ -391,6 +429,7 @@ void Editor::draw_intro(Draw& d, Uint64 now) {
     if (over && keyboard_focus && !mouse_after_focus)
       d.frame(r.x - 5, r.y - 5, r.w + 10, r.h + 10, 2, fade(green, arrive), 13);
   }
+  if (opening) d.clip({0, 0}, {float(w), float(h)});
   if (!notice.empty() && now / 1000000 < notice_end) d.centered(notice, {w / 2.f, h - 36.f}, Font::Body, kRed);
 }
 }  // namespace nnc

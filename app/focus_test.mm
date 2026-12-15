@@ -194,13 +194,24 @@ void check_accessibility(NSView* host) {
   a.menu(Page::None);
   a.action("guide-example");
   publish();
-  check([button("intro-go").accessibilityLabel containsString:@"두 칸 정렬기 · 입력 3, 1 · 출력 1, 3"],
+  check([button("intro-go").accessibilityLabel containsString:@"두 칸 정렬기 · 입력 1, 3 · 출력 1, 3"],
         "The task preview has no accessible input or target");
   check([button("intro-swap") accessibilityPerformPress], "Cannot change the sample via accessibility");
   publish();
-  check([button("intro-go").accessibilityLabel containsString:@"입력 1, 3 · 출력 1, 3"] &&
+  check([button("intro-go").accessibilityLabel containsString:@"입력 2, 2 · 출력 2, 2"] &&
             [button("intro-go") accessibilityPerformPress] && !a.intro && a.s.sample == 1,
         "Accessible example return changed the player's case");
+  a.s.start(campaign().front(), a.w, a.h - kHeaderHeight);
+  a.has_session = false;
+  a.open_intro(Intro::Lobby);
+  publish();
+  check([button("intro-go") accessibilityPerformPress], "Could not enter the map");
+  publish();
+  auto* locked = button("open-1-2");
+  check(!locked.isAccessibilityEnabled && ![locked accessibilityPerformPress] &&
+            [locked.accessibilityLabel containsString:@"전선 한 가닥 통과 후"], "Map lock has no prerequisite");
+  check([button("open-1-1") accessibilityPerformPress] && a.intro && a.intro->view == Intro::Example,
+        "First tutorial task was not accessible");
 }
 void check_settings_motion(NSWindow* window, NSView* host, const std::filesystem::path& shots) {
   Editor a;
@@ -244,6 +255,7 @@ void check_dialogs(NSView* host, const std::filesystem::path& shots) {
   a.s.settings.reduced = true;
   auto platform = std::unique_ptr<Platform>(create_cocoa_platform(host, [&](auto k, auto v) { a.action(k, v); }));
   a.platform = platform.get();
+  a.s.books["2-1"].cleared = true;
   a.arm(0, false);
   a.place({360, 330});
   auto original = a.graph();
@@ -259,8 +271,8 @@ void check_dialogs(NSView* host, const std::filesystem::path& shots) {
   check(a.page == Page::Settings, "Settings unavailable from lobby");
   press(find(host, @"close"));
   check(a.intro && a.page == Page::None, "Closing settings left the lobby");
-  a.action("puzzles");
-  press(find(host, @"open-2-2"));
+  a.action("map");
+  a.action("open-2-2");
   check(!a.intro && a.page == Page::None && a.graph() == original, "Reopening active board changed it");
   a.action("puzzles");
   press(find(host, @"open-1-3"));
@@ -300,18 +312,19 @@ void check_dialogs(NSView* host, const std::filesystem::path& shots) {
   a.s.start(campaign().front(), a.w, a.h - kHeaderHeight);
   a.has_session = false;
   a.open_intro(Intro::Lobby);
-  a.action("puzzles");
-  check(!find(host, @"restart") && !find(host, @"copy-to-B") &&
-            [find(host, @"slot-1-1-A").accessibilityLabel containsString:@"비어 있음"],
-        "Lobby marked the unopened first board as work in progress");
-  press(find(host, @"slot-1-2-B"));
-  check(a.intro && a.intro->view == Intro::Example && a.s.last_slot("1-2") == 1,
-        "Direct selection missed its preview");
+  a.action("intro-go");
+  a.action("open-1-2");
+  check(a.intro && a.intro->view == Intro::Map && a.s.books.empty(), "Map skipped the first task");
+  a.action("open-1-1");
+  check(a.intro && a.intro->view == Intro::Example && !a.has_session, "First preview created a workspace");
   a.action("intro-go");
   a.action("puzzles");
-  press(find(host, @"open-1-1"));
-  check(a.intro && a.intro->view == Intro::Example && a.s.puzzle.id == "1-1",
-        "The unused lobby board consumed the first preview");
+  check(!find(host, @"open-1-2").enabled && !find(host, @"slot-1-2-B").enabled &&
+            [find(host, @"slot-1-2-B").toolTip containsString:@"전선 한 가닥"], "Locked slots opened early");
+  press(find(host, @"map"));
+  check(a.intro && a.intro->view == Intro::Map && a.page == Page::None, "Missing map from workspaces");
+  a.action("intro-back");
+  check(!a.intro && a.s.puzzle.id == "1-1", "Map did not return to the workbench");
 }
 void check_search(NSWindow* window, NSView* host) {
   Editor a;

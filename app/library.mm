@@ -110,9 +110,7 @@ std::span<const size_t> Editor::library_matches() const {
       const auto& entry = s.library[i];
       // Whole, inspected saves retain the puzzle's immutable I/O bindings. Extracted selections
       // have their own public slots (in1/out1), and user-facing aliases never change the bindings.
-      if (refresh_definitions && entry.puzzle == "2-2" && io_node(entry.graph, "a") && io_node(entry.graph, "b") &&
-          io_node(entry.graph, "lo") && io_node(entry.graph, "hi") && is_compare_swap(entry.graph))
-        certified_sorters.push_back(i);
+      if (refresh_definitions && entry.is_sorter()) certified_sorters.push_back(i);
       if (!query.length || contains(entry.name) ||
           std::any_of(entry.graph.nodes.begin(), entry.graph.nodes.end(), [&](const Node& n) {
             return (n.kind == Kind::Input || n.kind == Kind::Output) && contains(n.port_label());

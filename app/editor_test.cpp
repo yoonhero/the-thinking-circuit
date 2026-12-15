@@ -60,6 +60,14 @@ int main() {
     e.action("trace");
     e.action("puzzles");
     e.action("slot-1-2-C");
+    REQUIRE(!e.intro && e.page == Page::Puzzles && e.s.puzzle.id == "1-1" && !e.s.workspace("1-2", 2));
+    e.menu(Page::None);
+    e.apply(connect(e.graph(), {io_node(e.graph(), "x"), Side::Out, 0},
+                               {io_node(e.graph(), "y"), Side::In, 0}).graph);
+    e.inspect();
+    e.action("trace");
+    e.action("puzzles");
+    e.action("slot-1-2-C");
     REQUIRE(e.intro && e.intro->view == Intro::Example);
     e.action("intro-go");
     REQUIRE(platform.cues.empty() && !e.playback && !e.last_check && !e.cascade);

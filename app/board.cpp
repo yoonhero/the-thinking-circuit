@@ -281,7 +281,7 @@ void Editor::setup_controls(Uint64 now_ns) {
   const auto now_ms = now_ns / 1000000;
   controls.clear();
   if (intro) {
-    intro_controls();
+    intro_controls(now_ns);
     return;
   }
   auto add = [&](Box b, std::string id, std::string label, bool enabled = true, int number_key = 0) {
@@ -383,11 +383,8 @@ void Editor::setup_controls(Uint64 now_ns) {
       definition_edit     ? "정의 저장 · Space"
       : !s.folded.empty() ? "펼치기"
                           : check_caption(s, current_verdict, passed));
-  if (!definition_edit && passed && s.puzzle.in_tutorial() &&
-      (s.puzzle.id != "2-2" || saved_sorter(true))) {
-    const auto& next = s.puzzle.next;
-    add(check_tag(), "next-puzzle", next.empty() ? "문제 목록" : puzzle_for(next).title);
-  }
+  if (!definition_edit && passed && (s.puzzle.id != "2-2" || saved_sorter(true)))
+    add(check_tag(), "next-puzzle", "과제 지도");
   if (!armed && !paste && can_restore && !notice.empty() && now_ms < notice_end)
     add(restore_button(*this), "restore", "되돌리기 · ⌘Z");
   capture_controls(*this, now_ms);

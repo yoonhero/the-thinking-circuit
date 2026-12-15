@@ -10,9 +10,52 @@ namespace {
 void require(bool condition, const char* reason) {
   if (!condition) throw std::runtime_error(reason);
 }
+void complete_maximum(Session& s, int w, int h) {
+  s.start(puzzle_for("2-1"), w, h);
+  const auto& g = s.history.now();
+  auto wire = connect(g, {g.edges[2].to.node, Side::Out, 0}, {g.edges[3].to.node, Side::In, 0});
+  require(wire.ok(), "fixture wire");
+  s.history.apply(wire);
+  s.inspect();
+  require(s.passed() && s.open("2-2", 0, OpenMode::Resume, w, h), "open sort after maximum");
+}
+
+void progression(const fs::path& root) {
+  Session s;
+  s.start(campaign().front(), 1100, 656);
+  for (const auto& p : campaign()) {
+    if (p.id == s.puzzle.id) continue;
+    for (int i = 0; i < kSlots; ++i)
+      require(!s.open(p.id, i, OpenMode::Resume, 1100, 656), "a slot bypassed its prerequisite");
+  }
+  const auto empty = s.history.now();
+  s.history.apply(connect(empty, {io_node(empty, "x"), Side::Out, 0},
+                                {io_node(empty, "y"), Side::In, 0}));
+  s.inspect();
+  require(s.passed() && s.cleared("1-1"), "first check did not unlock subtraction");
+  require(s.history.undo(), "cannot undo the first wire");
+  s.inspect();
+  require(!s.passed() && !s.completed("1-1") && s.cleared("1-1"), "a later edit revoked the first pass");
+  std::string error;
+  Session back;
+  require(write_session(root, s, false, error) && read_session(root, back, false, error) &&
+              back.cleared("1-1") && !back.passed() &&
+              back.open("1-2", 0, OpenMode::Resume, 1100, 656) &&
+              !back.open("2-1", 0, OpenMode::Resume, 1100, 656), "reloaded the wrong map");
+  complete_maximum(s, 1100, 656);
+  s.library.push_back({"미완성", "2-2", s.history.now(), 1, 1});
+  for (const auto* id : {"3-1", "2-3"}) {
+    s.books["2-2"].cleared = false;
+    require(!s.lock_reason(puzzle_for(id), true).empty(), "a library item skipped sorting");
+    s.books["2-2"].cleared = true;
+    require(!s.lock_reason(puzzle_for(id), false).empty() && !s.open(id, 0, OpenMode::Resume, 1100, 656, 1),
+            "missing or invalid comparator unlocked a task");
+  }
+}
+
 void slots(const fs::path& root) {
   Session s;
-  s.start(sort2(), 1440, 812);
+  complete_maximum(s, 1440, 812);
   auto g = s.history.now();
   auto add = add_node(g, Kind::Sub, 330, 170);
   s.history.apply(add);
@@ -252,48 +295,92 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   key(SDLK_W);
   key(SDLK_1);
   require(e.intro && !e.draft && !e.armed && e.graph().edges.empty(), "shortcut escaped the lobby");
+  frame("00-cover", e.intro->started + 2400000000);
   press("intro-go");
-  require(e.intro && e.intro->view == Intro::Mission, "logo did not open the XOR table");
-  frame("00-motion", e.intro->started + 720000000);
-  if (keyboard) {
-    require(e.intro->revealing, "logo rushed past the signal table");
-    key(SDLK_RETURN);
-    require(e.intro && !e.intro->revealing && !e.has_session, "double activation skipped the mission");
-  } else require(!e.intro->revealing, "reduced motion retained a wait");
-  frame("00-xor", e.intro->started + 2000000000);
-  press("intro-dot-3");
-  require(e.intro->sample == 3 && e.s.sample == 0, "XOR switch changed a real input");
-  frame("00-equal", e.intro->started + 3000000000);
+  require(e.intro && e.intro->view == Intro::Map && e.focus == "open-1-1" && !has("intro-dot-0"),
+          "the first action must open the map, not XOR");
+  frame("00-motion", e.intro->started + 360000000);
+  frame("00-map", e.intro->started + 2300000000);
+  for (const auto& c : e.controls)
+    if (c.id.starts_with("open-"))
+      require(c.enabled == (c.id == "open-1-1"), "map unlocked the wrong first task");
+  const auto locked = e.controls[1];
+  pointer(SDL_EVENT_MOUSE_MOTION, locked.box.center());
+  frame("00-locked", e.intro->started + 3000000000);
+  click(locked.box.center());
+  e.action("accessible", locked.id);
+  e.action(locked.id);
+  require(e.intro && e.intro->view == Intro::Map && e.s.books.empty(), "locked stage was actionable");
+  key(SDLK_TAB);
+  require(e.focus == "intro-back", "Tab reached a locked stage");
   key(SDLK_ESCAPE);
   require(e.intro && e.intro->view == Intro::Lobby && !e.has_session, "cancel started a save");
   press("intro-go");
-  frame("00-mission", e.intro->started + 2000000000);
-  press("intro-go");
+  press("open-1-1");
   require(!e.has_session && e.graph().edges.empty(), "first preview created a save");
+  auto advance = [&](std::string next) {
+    const auto previous = e.s.puzzle.id;
+    press("next-puzzle");
+    const auto id = "open-" + next;
+    require(e.intro && e.intro->view == Intro::Map && e.intro->from_board && e.focus == id &&
+                e.s.puzzle.id == previous && e.s.cleared(previous), "incorrect map target");
+    frame("unlock-" + next, e.intro->started + 380000000);
+    frame("map-" + next, e.intro->started + 1500000000);
+    for (const auto& c : e.controls) {
+      if (!c.id.starts_with("open-")) continue;
+      auto name = c.id.substr(5);
+      const bool unlocked = e.s.cleared(name) || name == next ||
+          (name == "1-3" && e.s.cleared("2-1")) || (name == "2-3" && next == "3-1");
+      require(c.enabled == unlocked, "unexpected open or locked branch");
+    }
+    if (keyboard && next == "3-1") {
+      key(SDLK_LEFT);
+      require(e.focus == "open-2-3", "no path to three-sort");
+      key(SDLK_DOWN);
+      require(e.focus == "open-1-3", "no path down the optional branch");
+      key(SDLK_RIGHT);
+      require(e.focus == "open-2-1", "branch did not lead back to maximum");
+      key(SDLK_UP);
+      key(SDLK_UP);
+      require(e.focus == id, "cannot return to the suggested stage");
+    }
+    press(id);
+  };
   auto experiment = [&] {
-    require(e.intro && e.intro->view == Intro::Example && !has("check"), "missing first visit preview");
+    const auto id = e.s.puzzle.id;
+    const bool is_xor = id == "3-1";
+    require(e.intro && e.intro->view == (is_xor ? Intro::Xor : Intro::Example) && !has("check") &&
+                e.intro->first_visit, "missing first visit preview");
     const auto original = e.graph();
     const auto sample = e.s.sample;
     const auto start = e.intro->sample;
-    const auto id = e.s.puzzle.id;
     frame("begin-" + id, e.intro->started);
+    if (e.intro->from_board || id == "1-1") {
+      require(e.intro->departing_map.empty() != keyboard, "paper transition ignored motion setting");
+      frame("sheet-" + id, e.intro->started + 198000000);
+    }
+    if (is_xor) {
+      require(e.intro->revealing == keyboard && !has("intro-swap"), "XOR motion ignored preferences");
+      frame("logo-" + id, e.intro->started + 770000000);
+    }
     frame("motion-" + id, e.intro->started + 1120000000);
     frame("example-" + id, e.intro->started + 3600000000);
-    press("intro-swap");
+    require(!e.intro->revealing, "animation did not finish");
+    press(is_xor ? "intro-dot-3" : "intro-swap");
     require(e.intro->sample != start && e.graph() == original && e.s.sample == sample,
             "example altered the workspace");
-    if (id == "3-1") require(start == 1 && e.intro->sample == 3, "XOR should change one bit");
+    if (is_xor) require(start == 1 && e.intro->sample == 3, "XOR should change one bit");
     frame("swap-" + id, e.intro->started + 3600000000);
-    key(SDLK_LEFT);
+    key(is_xor ? SDLK_UP : SDLK_LEFT);
     require(e.intro->sample == start, "example was not reversible");
     std::set<int> seen;
     for (size_t i = 0; i < e.s.puzzle.cases.size(); ++i) {
       seen.insert(e.intro->sample);
-      key(SDLK_RIGHT);
+      key(is_xor && i % 2 ? SDLK_DOWN : SDLK_RIGHT);
     }
     require(seen.size() == e.s.puzzle.cases.size() && e.intro->sample == start, "skipped example cases");
     press("intro-go");
-    require(e.has_session && !e.intro && e.graph() == original && e.s.sample == sample, "example exit");
+    require(e.has_session && !e.intro && e.graph() == original && e.s.sample == start, "example exit");
   };
   experiment();
   press("guide-example");
@@ -398,7 +485,7 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     require(e.s.sample == 1 && e.s.passed(), "zero example lost the result");
     frame("02-zero");
   }
-  press("next-puzzle");
+  advance("1-2");
   require(e.s.puzzle.id == "1-2" && !e.last_check && !e.cascade, "first switch");
   experiment();
   require(!has("guide-compare"), "comparison before placing minus");
@@ -456,7 +543,7 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     press("check");
     require(e.page == Page::None && e.s.passed(), "repeat check opened a save dialog");
   }
-  press("next-puzzle");
+  advance("2-1");
   require(e.s.puzzle.id == "2-1" && e.graph().edges.size() == 5 && !e.s.history.can_undo(), "maximum seed");
   experiment();
   if (keyboard) {
@@ -520,11 +607,18 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   check(6);
   auto solved = e.graph();
   if (keyboard) require(e.focus == "next-puzzle", "maximum lost keyboard progression");
+  if (keyboard) {
+    press("guide-compare");
+    require(e.s.sample == 1 && e.s.passed(), "cannot leave maximum on the sorted pair");
+  }
+  const auto from_input = e.s.sample;
   frame("08-max");
-  press("next-puzzle");
+  advance("2-2");
   require(e.s.puzzle.id == "2-2" && !e.s.checked && e.graph().edges == solved.edges &&
               e.s.workspace("2-1", 0)->passed(),
           "extension lost the source");
+  require(e.intro && e.intro->sample == 0 && e.s.workspace("2-1", 0)->sample == from_input,
+          "sorter should show the crossing without changing maximum");
   experiment();
   frame("09-extend");
   press("guide-hint");
@@ -573,6 +667,15 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
             "Comparing inputs after passing lost the save action");
     press("guide-compare");
   }
+  e.action("puzzles");
+  e.action("map");
+  require(e.intro && e.intro->view == Intro::Map && e.focus == "open-2-2", "no way to return and save");
+  frame("10-before-save");
+  for (const auto& c : e.controls)
+    if (c.id == "open-3-1" || c.id == "open-2-3") require(!c.enabled, "reuse before storage");
+  e.action("open-3-1");
+  require(e.intro && e.intro->view == Intro::Map, "opened XOR without a stored chip");
+  press("intro-back");
   press("check");
   require(e.composer && e.composer->all, "whole save");
   require(e.composer->name == "정렬기 1", "unrecognizable default sorter");
@@ -582,7 +685,7 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
               ctrl("trace").x == trace.x && ctrl("trace").y == trace.y, "drawer moved the inspection tools");
   frame("10-stored");
   auto shelf = e.displayed_sorter;
-  press("next-puzzle");
+  advance("3-1");
   require(e.s.puzzle.id == "3-1" && e.s.sample == 1 && e.tray_kinds().size() == 1, "xor start");
   experiment();
   if (keyboard) {
@@ -746,10 +849,8 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   e.action("puzzles");
   e.action("lobby");
   require(e.intro && e.intro->view == Intro::Lobby, "could not return to lobby");
-  frame("18-icon", e.intro->started + 100000000);
-  require(e.intro->spread == (keyboard ? 1.f : 0.f), "resume did not follow reduced motion");
-  frame("18-resume", e.intro->started + 2000000000);
-  require(e.intro->spread == 0, "icon did not settle into lettering");
+  frame("18-resume", e.intro->started + 2400000000);
+  require(!has("intro-dot-0") && has("map"), "resume still teaches XOR");
   press("intro-go");
   require(!e.intro && e.graph() == finished && e.s.passed(), "resume changed the solved board");
   Session reopened;
@@ -762,9 +863,18 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   e.action("lobby");
   const int fresh = e.s.unused_tutorial_slot();
   require(fresh == (keyboard ? 1 : 2), "occupied tutorial slot offered");
-  press("intro-about");
+  const Box launch_map = control_box("map");
+  press("map");
+  require(!control_box("intro-back").overlaps(launch_map) && !control_box("intro-restart").overlaps(launch_map),
+          "a second click on the map shortcut navigates away");
+  if (!keyboard) click(launch_map.center(), 2);
+  require(e.intro && e.intro->view == Intro::Map, "double click closed the map");
   frame("19-restart", e.intro->started + 1800000000);
+  press("intro-restart");
+  require(e.intro && e.intro->view == Intro::Example && e.intro->first_visit, "restart skipped the first example");
+  press("intro-swap");
   press("intro-go");
+  require(e.s.sample == 1 && e.s.cleared("1-1"), "the board lost the chosen input or prior progress");
   require(!e.intro && e.s.puzzle.id == "1-1" && e.s.last_slot("1-1") == fresh && e.graph().edges.empty(),
           "replay did not start with a fresh wire");
   if (keyboard) {
@@ -778,7 +888,10 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
       e.s.history = History(kept->history.now());
       e.s.inspect();
       e.action("next-puzzle");
-      require(!e.intro, "replay showed an automatic interstitial");
+      e.action("open-" + puzzle.next);
+      require(e.intro && e.intro->first_visit, "a fresh run missed its example");
+      key(SDLK_ESCAPE);
+      require(!e.intro, "the replay example could not be skipped");
     }
     require(e.s.workspace("3-1", 0)->history.now() == finished, "replay altered stored XOR");
   }
@@ -793,6 +906,7 @@ int main(int argc, char** argv) {
       fs::path shots = argc == 3 && std::string(argv[1]) == "--shots" ? argv[2] : "";
       if (!shots.empty()) fs::create_directories(shots);
       require(SDL_Init(SDL_INIT_EVENTS) && TTF_Init(), "SDL init");
+      progression(root / "progress");
       slots(root);
       reroute_subtraction();
       journey(root / "mouse", shots, false);

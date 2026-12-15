@@ -12,6 +12,7 @@ struct Saved {
   Graph graph;
   std::uint32_t id = 0;        // 안정 정의 id (배치본이 참조)
   std::uint32_t revision = 1;  // 정의 수정마다 증가
+  bool is_sorter() const;
   bool operator==(const Saved&) const = default;
 };
 struct Settings {
@@ -31,7 +32,6 @@ struct Workspace {
   bool guide = true;
   bool current() const { return checked && same_circuit(history.now(), *checked); }
   bool passed() const { return verdict && verdict->pass && current(); }
-  void inspect();
 };
 inline constexpr int kSlots = 3;
 enum class OpenMode { Resume, Duplicate, Restart, Extend };
@@ -43,12 +43,16 @@ struct Session : Workspace {
   // The active workspace lives here, never in a second copy of its slot.
   struct Book {
     int last = 0;
+    bool cleared = false;  // Editing a solution or starting another slot never takes away a stage.
     std::array<std::optional<Workspace>, kSlots> inactive;
   };
   std::map<std::string, Book> books;
   int last_slot(const std::string& id) const;
   const Workspace* workspace(const std::string& id, int slot) const;
   const Workspace* completed(const std::string& id) const;
+  void inspect();
+  bool cleared(const std::string& id) const;
+  std::string lock_reason(const Puzzle&, bool has_sorter) const;
   bool tutorial_complete() const;
   int unused_tutorial_slot() const;
   int next_slot() const;

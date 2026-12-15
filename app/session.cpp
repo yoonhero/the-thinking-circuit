@@ -53,9 +53,15 @@ static Workspace initial_board(Puzzle puzzle, double w, double h) {
   board.puzzle = std::move(puzzle);
   return board;
 }
-void Workspace::inspect() {
+bool Saved::is_sorter() const {
+  return puzzle == "2-2" && io_node(graph, "a") && io_node(graph, "b") && io_node(graph, "lo") &&
+         io_node(graph, "hi") && is_compare_swap(graph);
+}
+
+void Session::inspect() {
   checked = history.now();
   verdict = check(*checked, puzzle);
+  if (verdict->pass) books[puzzle.id].cleared = true;
   if (verdict->first_counterexample)
     sample = *verdict->first_counterexample;
 }
@@ -80,9 +86,28 @@ const Workspace* Session::completed(const std::string& id) const {
     if (auto* work = workspace(id, (last_slot(id) + i) % kSlots); work && work->passed()) return work;
   return nullptr;
 }
+bool Session::cleared(const std::string& id) const {
+  auto it = books.find(id);
+  return it != books.end() && it->second.cleared;
+}
+
+std::string Session::lock_reason(const Puzzle& p, bool has_sorter) const {
+  // An existing board owns a snapshot of its parts, even if the original was removed.
+  if (books.contains(p.id)) return {};
+  const Puzzle* prerequisite = nullptr;
+  if (p.id == "1-3") prerequisite = &puzzle_for("2-1");
+  else if (p.id == "2-3") prerequisite = &puzzle_for("2-2");
+  else
+    for (const auto& previous : campaign())
+      if (previous.next == p.id) prerequisite = &previous;
+  if (p.sorters && !has_sorter) return "두 칸 정렬기 보관 후";
+  if (prerequisite && !cleared(prerequisite->id)) return prerequisite->title + " 통과 후";
+  return {};
+}
+
 bool Session::tutorial_complete() const {
   for (const auto& p : campaign())
-    if (p.in_tutorial() && !completed(p.id)) return false;
+    if (p.in_tutorial() && !cleared(p.id)) return false;
   return true;
 }
 int Session::unused_tutorial_slot() const {
@@ -104,6 +129,8 @@ int Session::empty_slot(const std::string& id) const {
 }
 bool Session::open(std::string id, int slot, OpenMode mode, double w, double h, std::uint32_t sorter) {
   if (slot < 0 || slot >= kSlots) return false;
+  const auto& target = puzzle_for(id);
+  if (!lock_reason(target, sorter != 0).empty()) return false;
   const bool here = puzzle.id == id && slot == last_slot(id);
   if (mode == OpenMode::Restart && !here) return false;
   if (mode == OpenMode::Resume && here) return true;
@@ -133,8 +160,9 @@ bool Session::open(std::string id, int slot, OpenMode mode, double w, double h, 
     next.history = History(std::move(extended));
   } else {
     if (mode != OpenMode::Restart && workspace(id, slot)) return false;
-    const auto& target = puzzle_for(id);
-    if (target.sorters && !sorter) return false;
+    if (target.sorters && std::none_of(library.begin(), library.end(), [&](const Saved& piece) {
+          return piece.id == sorter && piece.is_sorter();
+        })) return false;
     next = initial_board(target, w, h);
     next.tray_sorter_id = target.sorters ? sorter : 0;
     next.drawer = id == "2-3";
@@ -293,6 +321,7 @@ bool write_session(const std::filesystem::path& dir, const Session& s, bool pref
           slots.push_back(b ? encode_workspace(*b) : J(nullptr));
         }
         books[id] = {{"last", book.last}, {"slots", std::move(slots)}};
+        if (book.cleared) books[id]["cleared"] = true;
       }
       j = {{"puzzle", s.puzzle.id}, {"books", std::move(books)}, {"library", std::move(lib)},
            {"nextDefinition", s.next_definition}, {"libraryId", s.library_id}};
@@ -331,6 +360,7 @@ bool read_session(const std::filesystem::path& dir, Session& s, bool prefs, std:
     for (const auto& [id, data] : j.at("books").items()) {
       auto p = puzzle_for(id);
       auto& book = next.books[id];
+      book.cleared = data.value("cleared", false);
       book.last = data.at("last");
       const auto& slots = data.at("slots");
       if (!slots.is_array() || slots.size() != kSlots || book.last < 0 || book.last >= kSlots ||
@@ -339,6 +369,7 @@ bool read_session(const std::filesystem::path& dir, Session& s, bool prefs, std:
         const auto& entry = slots.at(i);
         if (entry.is_null()) continue;
         auto board = decode_workspace(entry, p);
+        if (board.passed()) book.cleared = true;
         if (id == active && i == book.last) static_cast<Workspace&>(next) = std::move(board);
         else book.inactive[i] = std::move(board);
       }

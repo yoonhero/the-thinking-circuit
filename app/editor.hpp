@@ -17,21 +17,34 @@ struct Draft {
   std::vector<Bend> bends;
 };
 struct Intro {
-  enum View { Lobby, Mission, Example, Review };
+  enum View { Lobby, Map, Example, Xor, Review };
   View view;
   Uint64 started;
-  int sample = 1;
+  int sample = 0;
   bool revealing = false;
-  float spread = 0;
   int arrived = 0;
+  bool first_visit = false;
+  bool from_board = false;
+  float cover_ms = 0;
+  std::string suggested;
+  // Only for drawing the outgoing map. New screen controls take input immediately.
+  std::vector<Control> departing_map;
+  float map_age = 0;
 };
 struct Editor {
   std::optional<Intro> intro;
   bool has_session = true;
   Uint64 guide_started = 0;
-  void open_intro(Intro::View);
+  void open_intro(Intro::View, bool first_visit = false);
+  float intro_scale() const;
+  void intro_button(Pt, float, float, std::string id, std::string label, bool enabled = true);
+  void stage_controls(float ms);
+  void stage_key(SDL_Keycode);
+  void draw_stage_map(Draw&, float ms);
+  void open_example_sheet(Draw&, float ms);
+  void pick_stage(const std::string& id);
   void enter_board();
-  void intro_controls();
+  void intro_controls(Uint64 now);
   void intro_action(std::string);
   void intro_key(SDL_Keycode, SDL_Keymod);
   void draw_intro(Draw&, Uint64);

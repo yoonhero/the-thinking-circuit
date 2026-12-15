@@ -653,7 +653,7 @@ void Editor::switch_workspace(std::string id, int slot, OpenMode mode) {
   if (editing) return;
   if (mode == OpenMode::Resume && id == s.puzzle.id && slot == s.last_slot(id)) {
     menu(Page::None);
-    if (!has_session) open_intro(Intro::Example);
+    if (!has_session) open_intro(Intro::Example, true);
     else if (intro) enter_board();
     return;
   }
@@ -673,7 +673,8 @@ void Editor::switch_workspace(std::string id, int slot, OpenMode mode) {
     return;
   }
 
-  const bool first_visit = !s.books.contains(id);
+  const bool first_visit = !s.books.contains(id) ||
+      (intro && intro->view == Intro::Map && !s.workspace(id, slot));
   s = std::move(next);
   guide_started = SDL_GetTicksNS();
   reset_selection();
@@ -697,13 +698,30 @@ void Editor::switch_workspace(std::string id, int slot, OpenMode mode) {
   hover.clear();
   modal_origin = keyboard_focus && index ? "reuse-chip" : "";
   menu(Page::None);
-  if (first_visit) open_intro(Intro::Example);
+  if (first_visit) open_intro(Intro::Example, true);
   else if (intro) enter_board();
 }
+void Editor::pick_stage(const std::string& id) {
+  const auto& target = puzzle_for(id);
+  if (!s.lock_reason(target, saved_sorter().has_value()).empty()) return;
+  const bool forward = intro && intro->view == Intro::Map && s.passed() && s.puzzle.next == id;
+  const int slot = forward ? s.next_slot() : s.last_slot(id);
+  const bool fresh = !s.workspace(id, slot);
+  auto mode = id == "2-2" && fresh && s.completed("2-1") ? OpenMode::Extend : OpenMode::Resume;
+  const auto from = displayed_sorter;
+  switch_workspace(id, slot, mode);
+  if (intro && intro->first_visit && s.puzzle.id == id) sound("plug");
+  if (!fresh || s.puzzle.id != id || !s.guide || s.settings.reduced) return;
+  show_input_flow();
+  if (id == "3-1" && from)
+    if (auto i = saved_sorter())
+      returning = TrayReturn{saved_piece(s.library[*i]), *from, SDL_GetTicksNS(), 680, false, {}};
+}
+
 void Editor::action(const std::string& k, const std::string& value) {
-  if (k == "lobby" && page == Page::Puzzles) {
+  if ((k == "lobby" || k == "map") && page == Page::Puzzles) {
     menu(Page::None);
-    open_intro(Intro::Lobby);
+    open_intro(k == "lobby" ? Intro::Lobby : Intro::Map);
     return;
   }
   if (intro && page == Page::None && k != "accessible") {
@@ -889,22 +907,9 @@ void Editor::action(const std::string& k, const std::string& value) {
     return;
   }
   if (k == "next-puzzle") {
-    if (definition_edit || !s.passed()) return;
-    auto id = s.puzzle.next;
-    if (id.empty()) { menu(Page::Puzzles); return; }
+    if (page != Page::None || definition_edit || !s.passed()) return;
     if (s.puzzle.id == "2-2" && !saved_sorter(true)) return;
-    const int slot = s.next_slot();
-    const bool fresh = !s.workspace(id, slot);
-    auto mode = id == "2-2" && fresh ? OpenMode::Extend : OpenMode::Resume;
-    const bool guide = s.guide && fresh && !s.settings.reduced;
-    auto from = displayed_sorter;
-    switch_workspace(id, slot, mode);
-    if (guide && s.puzzle.id == id) {
-      show_input_flow();
-      if (id == "3-1" && from)
-        if (auto i = saved_sorter())
-          returning = TrayReturn{saved_piece(s.library[*i]), *from, SDL_GetTicksNS(), 680, false, {}};
-    }
+    open_intro(Intro::Map);
     return;
   }
   if (k == "reuse-chip") {
@@ -915,7 +920,7 @@ void Editor::action(const std::string& k, const std::string& value) {
     if (page != Page::Puzzles && page != Page::None) return;
     for (const auto& p : campaign()) {
       if (k == "open-" + p.id) {
-        switch_workspace(p.id, s.last_slot(p.id));
+        pick_stage(p.id);
         return;
       }
       for (int i = 0; i < kSlots; ++i)

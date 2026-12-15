@@ -419,7 +419,7 @@ using namespace nnc;
       title(@"문제와 작업본");
       const int active = session.last_slot(session.puzzle.id);
       const bool started = !session.books.empty();
-      if (started) [self label:@"제목을 눌러 이어하기" frame:NSMakeRect(208, 23, 465, 29) size:13 bold:NO];
+      btn(@"과제 지도", @"map", NSMakeRect(200, 16, 108, 36));
       auto caption = [&](NSString* text, CGFloat x, CGFloat y) {
         auto label = [self label:text frame:NSMakeRect(x, y, w - x - 25, 20) size:12 bold:YES];
         label.textColor = rgb(0x64695e);
@@ -429,14 +429,16 @@ using namespace nnc;
       int index = 0;
       for (const auto& p : campaign()) {
         const bool current = started && p.id == session.puzzle.id;
-        const bool locked = p.sorters && !m.can_reuse;
+        auto reason = session.lock_reason(p, m.can_reuse);
+        const bool locked = !reason.empty();
         const CGFloat y = index < 5 ? 98 + index * 48 : 367 + (index - 5) * 48;
         ++index;
-        NSString* status = current ? @"현재 문제" : locked && !session.books.contains(p.id) ? @"잠김" : @"";
+        NSString* status = current ? @"현재 문제" : locked ? @"잠김" : @"";
         NSString* text = [NSString stringWithFormat:@"%@   %@   %@%@", ns(p.id), ns(p.title),
-                                   session.completed(p.id) ? @"✓ " : @"", status];
+                                   session.cleared(p.id) ? @"✓ " : @"", status];
         auto row = btn(text, ns("open-" + p.id), NSMakeRect(26, y, 238, 40));
-        row.enabled = !locked || session.books.contains(p.id);
+        row.enabled = !locked;
+        if (locked) row.toolTip = ns(reason);
         if (!row.enabled) row.alphaValue = .52;
         for (int i = 0; i < kSlots; ++i) {
           const auto* board = session.workspace(p.id, i);
@@ -446,11 +448,12 @@ using namespace nnc;
           auto button = btn(name, ns("slot-" + p.id + "-" + char('A' + i)),
                             NSMakeRect(276 + i * 169, y, 160, 40), here);
           button.accessibilityLabel = [NSString stringWithFormat:@"%@ 작업본 %@", ns(p.title), name];
-          button.enabled = board || !locked;
+          button.enabled = !locked && (board || !p.sorters || m.can_reuse);
+          if (locked) button.toolTip = ns(reason);
           if (!button.enabled) button.alphaValue = .45;
         }
       }
-      NSString* message = m.can_reuse ? @"" : @"XOR과 세 칸 정렬기에는 저장한 두 칸 정렬기가 필요합니다.";
+      NSString* message = session.cleared("2-2") && !m.can_reuse ? @"정렬기를 보관하면 XOR과 세 칸 정렬기가 열립니다." : @"";
       self.error = [self label:m.error.empty() ? message : ns(m.error) frame:NSMakeRect(26, 466, w-52, 26)
                         size:13 bold:NO];
       self.error.textColor = m.error.empty() ? rgb(0x64695e) : rgb(0xc94735);

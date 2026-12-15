@@ -451,11 +451,16 @@ int replay(const std::string& preset, const std::string& fixture_dir, int sample
     if (script == "lobby") {
       auto step = [&](int i) { frame(a, *draw, shots.contains(i) ? shots.at(i) : ""); };
       step(0);
-      click_control(a, a.has_session ? "intro-logo" : "intro-go");
+      click_control(a, a.has_session ? "map" : "intro-go");
+      require(a.intro && a.intro->view == Intro::Map, "Missing course map");
       step(1);
-      click_control(a, "intro-dot-3");
+      if (a.has_session) key(a, SDLK_TAB);
+      else {
+        for (const auto& c : a.controls)
+          if (c.id == "open-1-2") pointer(a, SDL_EVENT_MOUSE_MOTION, c.box.center());
+      }
       step(2);
-      click_control(a, a.has_session ? "intro-back" : "intro-go");
+      click_control(a, a.has_session ? "intro-back" : "open-1-1");
       require(a.intro && a.intro->view == (a.has_session ? Intro::Lobby : Intro::Example),
               "Wrong task preview or resume screen");
       step(3);

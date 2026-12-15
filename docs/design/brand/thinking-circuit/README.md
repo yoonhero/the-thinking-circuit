@@ -1,6 +1,8 @@
 # The Thinking Circuit
 
-**[문서·소스]** 2026-12-14 · [07 Trace](type/07.svg)를 선택했다. [표지](cover.png)에는 워드마크를, [아이콘](../../../../app/art/icon.svg)에는 네 점을 쓴다. [데모](../../../development.md#튜토리얼-데모)에서는 로고의 네 점이 [입력에 따라 바뀌는 XOR 표](../../../local/tutorial-lobby-2026-12-14.md)로 펼쳐진다. macOS에서 librsvg를 설치하고 저장소 루트에서 `sh app/scripts/render_brand.sh`를 실행하면 표지와 아이콘 PNG를 다시 만들 수 있다.
+**[문서·소스]** 2026-12-14 · [07 Trace](type/07.svg)를 선택했다. [표지](cover.png)에는 워드마크를, [아이콘](../../../../app/art/icon.svg)에는 네 점을 쓴다. [데모](../../../development.md#튜토리얼-데모)의 [시작 화면](../../../../app/results/map-2026-12-15/cover.png)에서는 네 점을 제자리에 둔다. [XOR 과제](../../../../app/results/map-2026-12-15/xor.mp4)를 열면 네 점이 입력 표로 이동한다. macOS에서 librsvg를 설치하고 저장소 루트에서 `sh app/scripts/render_brand.sh`를 실행하면 표지와 아이콘 PNG를 다시 만들 수 있다.
+
+**[설계자 해석] 2026-12-15**　사용자가 제시한 리처드 해밍의 *The Art of Doing Science and Engineering* 표지에서 짙은 올리브색 바탕, 가는 금색 선과 넓은 여백을 참고했다. [새로 그린 선](../../../../app/stage_map.cpp)의 꺾임과 갈래는 [과제 순서](../../../local/tutorial-lobby-2026-12-14.md#과제-지도)에 맞췄다. 글자와 네 점의 위치는 07 Trace 원본을 따른다.
 
 ## 초기 시안
 

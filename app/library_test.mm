@@ -147,14 +147,20 @@ static void check_sorting_progression(const std::filesystem::path& directory,
          reopened.saved_sorter(true) == std::optional<size_t>(1),
          "Save-and-fold must preserve the sorted output roles and select the new definition");
   click(reopened, control(reopened, "next-puzzle").center());
-  expect(reopened.intro && reopened.intro->view == Intro::Example, "Missing preview for first XOR");
+  expect(reopened.intro && reopened.intro->view == Intro::Map, "Missing map after saving");
+  click(reopened, control(reopened, "open-3-1").center());
+  expect(reopened.intro && reopened.intro->view == Intro::Xor, "Missing preview for first XOR");
+  if (reopened.intro->revealing) reopened.action("intro-go");
   reopened.action("intro-go");
   expect(reopened.s.puzzle.id == "3-1" && reopened.s.tray_sorter_id == reopened.s.library[1].id,
          "Folded board did not progress with its own chip");
   shot(e, draw, shots, "progression-saved");
   e.workspace_writable = false;
   press("next-puzzle");
-  expect(e.s.puzzle.id == "2-2" && e.s.passed(), "Failed transition lost the solved board");
+  press("open-3-1");
+  expect(e.intro && e.intro->view == Intro::Map && e.s.puzzle.id == "2-2" && e.s.passed() &&
+             !e.s.books.contains("3-1"), "Failed transition lost the solved board");
+  press("intro-back");
   e.workspace_writable = true;
   e.action("puzzles");
   e.action("open-2-3");
@@ -162,7 +168,7 @@ static void check_sorting_progression(const std::filesystem::path& directory,
   press("intro-go");
   expect(e.s.puzzle.id == "2-3" && e.s.drawer && e.tray_kinds().empty() && !e.graph().operation_count(),
          "Next puzzle did not open an empty board with the player's library");
-  case_label("현재 사례 1 · 미검사");
+  case_label("현재 사례 4 · 미검사");
   shot(e, draw, shots, "progression-start");
   auto c1 = place("chip-0", {363, 335});
   auto c2 = place("reuse-chip", {708, 523});
