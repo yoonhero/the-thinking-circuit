@@ -1,0 +1,60 @@
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/title.png">
+  <img src="docs/media/title.gif" alt="The Thinking Circuit. 빼기 조각에 꽂힌 두 선을 맞바꾸면 1 − 3이 3 − 1로 바뀌고, 답도 −2에서 2가 됩니다." width="100%">
+</picture>
+
+<p align="center">
+  <a href="#mac에서-시작하기">Mac 데모 빌드</a> &nbsp;·&nbsp;
+  <a href="#예고편">예고편 · 32초</a> &nbsp;·&nbsp;
+  <a href="docs/media/README.md#gameplay">플레이 영상 · 46초</a> &nbsp;·&nbsp;
+  <a href="README.md" lang="en">English</a>
+</p>
+
+**The Thinking Circuit**의 마지막 문제를 열면 조각이 두 개 놓여 있습니다. 하나는 빼기 기호입니다. **다른 하나에는 방금 내가 지은 이름이 적혀 있습니다.**
+
+한 문제 전까지만 해도 이 조각은 작업대에 펼쳐져 있던 회로였습니다. 두 수를 넣으면 작은 수는 위쪽 선으로, 큰 수는 아래쪽 선으로 나오는 정렬기였죠. 이름을 붙여 저장한 덕에 이제는 통째로 집어다 쓸 수 있습니다.
+
+이 둘로 **XOR**을 만들 수 있을까요? 두 입력에는 각각 0이나 1이 들어옵니다. 두 값이 다를 때만 1이 나오면 됩니다.
+
+## 마지막 한 가닥
+
+정렬기를 만들기 전에 먼저 두 수 중 큰 쪽을 골라내야 합니다. 가운데 꺾인 조각이 **ReLU**입니다. 양수는 그대로 통과하고 음수는 0이 됩니다.
+
+더하기 기호에 필요한 수는 2입니다. 마침 ReLU 끝에 2가 있네요. 여기서 빈 네모까지 선을 이으면, 나중에 위아래 숫자가 뒤바뀌어도 답이 맞을까요?
+
+![3 − 1의 결과인 2가 ReLU를 지나고, 더하기 조각에는 1이 들어오는 선과 비어 있는 네모가 보입니다.](app/results/release-0.1.17/try-ko.png)
+
+<details>
+<summary><strong>(1, 3) 보기</strong></summary>
+
+이번에는 1에서 3을 빼니 −2가 나옵니다. ReLU를 지나면 0이 되죠. 아래쪽 선에는 이미 3이 흐르고 있으니, 아까 그 자리에 선을 꽂으면 3 + 0이 됩니다.
+
+![입력을 뒤집은 작업대. ReLU가 −2를 0으로 바꾸고, 더하기 조각 위에는 3 + □ = 3이 표시됩니다.](app/results/release-0.1.17/changed-ko.png)
+
+</details>
+
+작업대에서 **동그라미**를 잡고 **네모**까지 선을 끕니다. <kbd>Space</kbd>를 누르면 모든 입력을 한꺼번에 검사합니다. 틀린 사례를 골라 **계산 보기**를 열고 <kbd>←</kbd>와 <kbd>→</kbd>로 한 단계씩 오가며 어느 선에서 값이 달라졌는지 살펴보세요.
+
+## 예고편
+
+https://github.com/user-attachments/assets/2af16a62-0262-4786-8c1e-fe8db3d8d4f8
+
+[예고편 내려받기](docs/media/trailer.mp4?raw=1) · [효과음만 담은 플레이 영상](docs/media/README.md#gameplay) · [선 하나를 바꾸는 10초](docs/media/README.md#one-move)
+
+## Mac에서 시작하기
+
+전선 한 가닥으로 시작해 XOR까지 다섯 문제를 풉니다. [과제 지도](app/results/release-0.1.17/map-ko.png) 아래쪽의 연습 문제 두 개는 원할 때 풀면 됩니다. 문제마다 세 가지 풀이를 따로 보관할 수 있습니다. 왼쪽 위 집 아이콘을 누르면 현재 회로를 저장하고 시작 화면으로 돌아갑니다. **이어하기**를 누르면 마지막으로 보던 입력까지 그대로 열립니다. [9초 조작 영상](app/results/release-0.1.17/navigation-ko.mp4?raw=1)
+
+튜토리얼 데모는 소스에서 빌드해 플레이할 수 있습니다. Metal을 지원하는 macOS 13 이상 환경에 Xcode, Git, Python 3, CMake 3.24 이상, nlohmann_json 3.10 이상이 필요합니다. Homebrew를 쓴다면 `brew install cmake nlohmann-json`으로 마지막 두 가지를 설치할 수 있습니다. 처음 빌드할 때 CMake가 SDL3와 SDL3_ttf를 내려받습니다.
+
+```sh
+git clone https://github.com/yoonhero/the-thinking-circuit.git
+cd the-thinking-circuit
+export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
+cmake -S app -B app/build -DCMAKE_BUILD_TYPE=Release
+cmake --build app/build --target demo --parallel 8
+```
+
+`app/build/`에서 **The Thinking Circuit Demo.app**을 여세요. 처음에는 영어로 열립니다. [**Settings → Language → 한국어로 전환**](app/results/release-0.1.17/settings-en.png)을 누르고 **튜토리얼 시작 → 전선 한 가닥 → 작업대로** 순서로 들어가세요.
+
+[빌드와 테스트](docs/development.md) · [영상과 음악 소스](film/README.md) · [설계와 실험 기록](docs/README.md)
