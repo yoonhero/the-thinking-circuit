@@ -1,0 +1,19 @@
+The Thinking Circuit Demo
+
+Short description
+
+Can a circuit that sorts two numbers also solve XOR? Wire together subtraction, addition and ReLU, then give your sorter a name. In the next puzzle, your circuit becomes a part you can pick up and use.
+
+About this demo
+
+Two minus two is zero. Cross the wires and the answer is still right. Now try three and one.
+
+Drag parts onto the workbench and connect round outputs to square inputs. Press Space to check every case at once. Pick a case that failed and rewind the calculation, one layer at a time, to see what went down each wire.
+
+Once you can pick the larger of two numbers, see if the same circuit can find the smaller one too. Save your sorter and give it a name. When you reach XOR, look for that name on a new part in the tray.
+
+The demo has five connected puzzles, from a single wire to XOR. Two optional branches let you tune a threshold and a slope, or try sorting three numbers with copies of your own sorter.
+
+Keep three designs for each puzzle. Progress saves locally on your Mac.
+
+English and Korean interfaces. Single player. Mouse or trackpad and keyboard.

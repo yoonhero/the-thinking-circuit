@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="art/shortcut.png">
+<title>The Thinking Circuit Demo · Store preview</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#262722;background:#f9f7ef;font:16px/1.75 -apple-system,BlinkMacSystemFont,sans-serif;word-break:keep-all}
+main{width:min(1280px,90%);margin:clamp(32px,6vw,100px) auto}
+a{color:inherit;text-underline-offset:4px;text-decoration-color:#9a9b91}
+a:hover,button:hover{color:#096756}
+img,video{display:block;width:100%;height:auto}
+button{color:inherit;background:none;font:inherit;cursor:pointer;padding:0;border:0}
+:focus-visible{outline:3px solid #096756;outline-offset:3px}
+header{display:grid;grid-template-columns:28% 66%;justify-content:space-between;align-items:center}
+h1{margin:0 0 28px -.5%;max-width:330px}
+p{margin:0 0 18px}
+.meta{color:#5b5c52;font-size:14px}
+nav{display:flex;gap:18px;flex-wrap:wrap;font-size:14px}
+#viewer{aspect-ratio:16/9;background:#fbfbf7;outline:1px solid #26272222}
+#viewer [hidden]{display:none}
+#strip{display:grid;grid-template-columns:repeat(7,1fr);gap:1.65%;margin:15px 0 0}
+#strip button{position:relative;outline:1px solid #26272220}
+#strip button[aria-pressed=true],#strip button:focus-visible{outline:2px solid #096756;outline-offset:2px}
+#strip button:first-child:after{position:absolute;inset:0;display:grid;place-items:center;content:'▶';color:white;background:#15171366;font-size:17px}
+section{border-top:1px solid #c9c9bd;margin-top:clamp(48px,6vw,92px)}
+.bar{display:flex;gap:24px;align-items:center;margin:26px 0}
+h2{font-size:19px;margin:0 auto 0 0}
+.bar button{font-size:15px;color:#5b5c52}
+.bar [aria-pressed=true]{color:#096756;text-decoration:underline;text-underline-offset:8px;text-decoration-thickness:2px}
+#shelf{position:relative}
+#shelf img+img{position:absolute;width:27%;top:50%;left:50%;transform:translate(-50%,-50%)}
+.art{display:grid;grid-template-columns:2.08fr 1fr .8fr;gap:24px 3%;margin-top:34px}
+.art a{font-size:14px;text-decoration:none}
+.art img,#shelf{outline:1px solid #26272226;margin:8px 0}
+.sizes{grid-column:span 2;display:flex;align-items:center;justify-content:center;gap:32px;flex-wrap:wrap}
+.sizes a{color:#5b5c52;text-align:center}
+.sizes img{width:auto;max-width:100%;margin:8px auto}
+footer{border-top:1px solid #c9c9bd;padding-top:24px;margin-top:48px;display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+@media(max-width:920px){header{display:block}h1{max-width:230px}#viewer{margin-top:28px}.art{grid-template-columns:1fr .8fr}.art>a:first-child,.art>a:nth-child(4){grid-column:span 2}#strip button:first-child:after{font-size:12px}}
+</style>
+<main>
+<header>
+  <div>
+    <h1><img src="art/library-logo.png" alt="The Thinking Circuit Demo"></h1>
+    <p>Can a circuit that sorts two numbers also solve XOR?</p>
+    <p>Wire together subtraction, addition and ReLU. Name your sorter, then pick it up and use it in the next puzzle.</p>
+    <p class="meta">macOS · English and Korean · Single player<br>5 main puzzles and 2 optional exercises</p>
+    <nav><a href="store-en.txt">Store copy</a><a href="store-ko.txt" lang="ko">한국어 소개</a></nav>
+  </div>
+  <div>
+    <div id="viewer">
+      <video aria-label="Gameplay trailer" controls preload="none" playsinline poster="trailer/poster.png" src="trailer/The-Thinking-Circuit-Demo.mp4"></video>
+      <a hidden href="screenshots/01-maximum.png"><img alt="Larger of Two" src="screenshots/01-maximum.png"></a>
+    </div>
+    <div id="strip" role="group" aria-label="Trailer and screenshots">
+      <button type="button" aria-pressed="true"><img src="trailer/poster.png" alt="Gameplay · 46 seconds"></button>
+      <button type="button" aria-pressed="false"><img src="screenshots/01-maximum.png" alt="Larger of Two"></button>
+      <button type="button" aria-pressed="false"><img src="screenshots/02-reversed.png" alt="Crossed inputs"></button>
+      <button type="button" aria-pressed="false"><img src="screenshots/03-threshold.png" alt="Slope and Cutoff"></button>
+      <button type="button" aria-pressed="false"><img src="screenshots/04-relu.png" alt="The sorter routes both numbers"></button>
+      <button type="button" aria-pressed="false"><img src="screenshots/05-reuse.png" alt="Bringing a saved sorter into XOR"></button>
+      <button type="button" aria-pressed="false"><img src="screenshots/06-replay.png" alt="Stepping through Sort Three"></button>
+    </div>
+  </div>
+</header>
+<section>
+  <div class="bar">
+    <h2>Store and library</h2>
+    <button aria-pressed="true">Demo</button><button aria-pressed="false">Full game</button>
+  </div>
+  <div id="shelf"><img src="art/library-hero.png" alt="Library background"><img src="art/library-logo.png" alt="Centered logo"></div>
+  <nav><a href="art/library-hero.png">Hero</a><a href="art/library-logo.png">Transparent logo</a><a href="art/library-header.png">Library header</a></nav>
+  <div class="art">
+    <a href="art/main.png"><img src="art/main.png" alt="">Main capsule　1232 × 706</a>
+    <a href="art/vertical.png"><img src="art/vertical.png" alt="">Vertical capsule　748 × 896</a>
+    <a href="art/library-capsule.png"><img src="art/library-capsule.png" alt="">Library　600 × 900</a>
+    <a href="art/header.png"><img src="art/header.png" alt="">Header　920 × 430</a>
+    <div class="sizes">
+      <a href="art/small.png"><img src="art/small.png" alt="Small capsule" style="width:184px">184 × 69</a>
+      <a href="art/small.png"><img src="art/small.png" alt="Small capsule" style="width:120px">120 × 45</a>
+      <a href="art/app.jpg"><img src="art/app.jpg" alt="App icon" style="width:64px">64 × 64</a>
+    </div>
+  </div>
+  <footer>
+    <a href="art/small.png">Small capsule</a><a href="art/shortcut.png">Shortcut icon</a>
+    <a href="art/app.jpg">App icon</a><a href="trailer/The-Thinking-Circuit-Demo.mp4">Gameplay trailer</a>
+    <a href="trailer/poster.png">Poster</a><a href="reviewer-en.txt">Review notes · spoilers</a>
+  </footer>
+</section>
+</main>
+<script>
+const movie = document.querySelector('video'), shot = document.querySelector('#viewer a');
+const controls = document.querySelectorAll('#strip button');
+controls.forEach((button, i) => button.onclick = () => {
+  controls.forEach(b => b.setAttribute('aria-pressed', b === button));
+  movie.hidden = i !== 0;
+  shot.hidden = i === 0;
+  if (i === 0) { movie.play(); return; }
+  movie.pause();
+  const selected = button.querySelector('img');
+  shot.href = shot.firstElementChild.src = selected.src;
+  shot.firstElementChild.alt = selected.alt;
+});
+const tabs = document.querySelectorAll('.bar button');
+tabs.forEach((button, i) => button.onclick = () => {
+  tabs.forEach(b => b.setAttribute('aria-pressed', b === button));
+  for (const elem of document.querySelectorAll('section img, section a')) {
+    const key = elem.tagName === 'IMG' ? 'src' : 'href';
+    const url = elem.getAttribute(key);
+    if (/^(base-)?art\//.test(url)) elem.setAttribute(key, (i ? 'base-art/' : 'art/') + url.split('/').pop());
+  }
+});
+</script>
+</html>

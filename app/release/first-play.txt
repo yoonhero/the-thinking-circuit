@@ -1,0 +1,84 @@
+The Thinking Circuit Demo
+{version} · Build {build}    /    Mac playtest
+
+한국어 안내는 아래에 있습니다. Settings에서 ‘한국어로 전환’을 누르세요.
+
+macOS 13 or later · Apple Silicon or Intel · Metal · Mouse or trackpad and keyboard
+
+Open The Thinking Circuit Demo in the extracted folder. This copy is signed
+for private testing only. It has not been notarized by Apple. If macOS blocks
+the app, leave your security settings as they are and tell the sender what
+the warning said and which version of macOS you use.
+
+Your first circuit
+
+  Choose Start tutorial, then One Wire on the left. Watch the example and
+  choose Build circuit. Drag from the small circle to the square. Press Space
+  to check your circuit.
+
+  Drag parts out of the tray. Esc cancels a pickup, ⌘Z undoes an edit and F
+  fits the whole circuit in the window. Open Example or Hint at the top right
+  if you get stuck. After checking a circuit, choose a case and click Inspect
+  to follow its signal one step at a time.
+
+  Try another input beside the draft name. The rings show which numbers
+  will change. The house at the top left saves your draft and opens the main
+  menu. You can also choose Main menu from Settings.
+
+  Follow the five main stages to XOR. The two branches are optional.
+  Settings lets you change the language, enable sound or reduce motion.
+
+Next time
+
+  Continue opens your last draft. To try another approach, open the draft
+  menu at the top left and choose an empty slot. Your drafts, saved parts
+  and settings stay on this Mac, in the same folder as previous demo builds.
+  ~/Library/Application Support/The Thinking Circuit/Demo/
+
+  Where did you first hesitate? What did you expect to happen?
+  Tell the sender the stage number and what you tried. Check screenshots
+  for any personal information before sharing them.
+
+
+The Thinking Circuit Demo
+{version} · 빌드 {build}    /    Mac 플레이 테스트
+
+macOS 13 이상 · Apple Silicon 또는 Intel · Metal · 마우스나 트랙패드와 키보드
+기본 언어는 영어입니다. 첫 화면에서 Settings를 누르고 맨 아래 Language 행의
+‘한국어로 전환’을 누르세요. 다음 실행 때도 이 설정을 기억합니다.
+
+압축을 푼 폴더에서 The Thinking Circuit Demo 앱을 열어 주세요.
+이 파일은 소규모 테스트용 임시 서명본으로 Apple 공증을 받지 않았습니다.
+macOS가 실행을 차단하면 보안 설정을 바꾸지 말고 여기서 멈춰 주세요.
+경고 문구와 macOS 버전을 이 파일을 보내 준 분에게 알려 주시면 됩니다.
+
+처음이라면
+
+  ‘튜토리얼 시작’을 누르고 지도 왼쪽의 ‘전선 한 가닥’을 여세요.
+  예시를 본 뒤 ‘작업대로’를 누르세요. 작은 원에서 네모까지 선을
+  끌어 놓고 Space를 누르면 첫 회로를 검사할 수 있습니다.
+
+  다음부터는 아래에서 조각을 끌어 올려 보세요. Esc로 집기를 취소하고,
+  ⌘Z로 마지막 작업을 되돌립니다. F를 누르면 회로 전체가 화면에 들어옵니다.
+  막히면 오른쪽 위 ‘예시’나 ‘힌트’를 열어 보세요.
+  검사 뒤에는 아래쪽에서 입력 사례를 고르고 ‘계산 보기’로 한 단계씩 볼 수 있습니다.
+
+  작업본 옆 ‘보기’에 마우스를 올리면 바뀔 입력의 테두리가 표시됩니다.
+  왼쪽 위 집 모양을 누르면 작업을 저장하고 시작 화면으로 돌아갑니다.
+  설정에서도 ‘시작 화면’을 선택할 수 있습니다.
+
+  가로로 이어진 다섯 과제의 마지막은 XOR입니다. 아래로 갈라진 두 과제는
+  원할 때 풀 수 있습니다. 설정에서 효과음과 모션 줄이기를 바꿀 수 있습니다.
+
+다음에 다시 열면
+
+  진행은 이 Mac의 사용자 계정에 자동으로 저장됩니다. ‘이어하기’를 누르세요.
+  다른 풀이를 시도하려면 왼쪽 위 작업본 메뉴에서 빈 칸을 골라 주세요.
+  예전 데모와 같은 저장 폴더를 사용합니다. 별도의 클라우드 저장은 없습니다.
+  ~/Library/Application Support/The Thinking Circuit/Demo/
+
+플레이하고 나서
+
+  어디서 처음 손이 멈췄나요? 무슨 일이 일어날 거라고 생각했나요?
+  그때의 과제 번호와 직전에 한 동작을 파일을 보내 준 분에게 알려 주세요.
+  화면을 함께 보낼 때는 이름 등 개인 정보가 보이지 않는지 확인해 주세요.

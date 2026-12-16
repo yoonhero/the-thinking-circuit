@@ -3,6 +3,7 @@
 .playwright-cli/
 /output/playwright/
 /output/demo/
+/output/release/
 /output/verdict-studies/
 __pycache__/
 *.pyc

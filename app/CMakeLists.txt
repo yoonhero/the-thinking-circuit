@@ -85,6 +85,8 @@ enable_testing()
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_test(NAME latency_summary_test
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_summarize_latency.py)
+add_test(NAME release_prepare_test
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/release/test_prepare.py)
 add_executable(gates_test gates_test.cpp)
 target_include_directories(gates_test PRIVATE ../core)
 target_link_libraries(gates_test PRIVATE workbench_model)

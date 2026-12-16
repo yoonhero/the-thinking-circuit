@@ -1,0 +1,23 @@
+The Thinking Circuit Demo  /  Review notes for Valve
+
+macOS • English (default) and Korean interfaces • Single player • No separate account, key or network service in the game
+Launch the app bundle “The Thinking Circuit Demo.app” with no arguments. The demo has five main puzzles and two optional exercises. It stores progress locally in the current macOS user account. A fresh macOS account gives a clean first launch.
+
+Choose Start tutorial and open One Wire on the left. Select Build circuit after the example. Drag from a small circle to a square. Press Space to check all cases. In later stages, drag parts from the tray. Each round output can feed multiple inputs. To review a case, choose Inspect and step with ← or →. Press Esc to resume editing. After passing, select Next stage. The house icon at the top left returns to the main menu with the draft saved. Settings also offers Main menu. Continue resumes play and Map opens the stage map.
+
+To switch to Korean, open Settings and click the Language row marked 한국어로 전환. Use 설정 and Switch to English to return. The choice persists between launches.
+
+Main path and solutions
+
+1-1  Wire x straight to y.
+1-2  Place the minus part. Connect a to its upper input and b to its lower input. Wire the result to d. Reversing the two inputs deliberately creates a failed check. Drag one occupied input to the other to swap the wires.
+2-1  Complete the pre-wired circuit by connecting ReLU to the empty input on the plus part.
+2-2  Keep the existing circuit. Add another minus part. Connect a to the upper input and the ReLU output to the lower input. Send the result to lo. After passing, use Save sorter at bottom right and accept the suggested name with Save. This unlocks the final task.
+3-1  Open XOR, try the four dots, then choose Build circuit. Place your saved sorter and a minus part. Feed x and y into the sorter. Connect its lower output hi to the upper input of minus and its upper output lo to the lower input of minus. Wire the difference to out. All four cases should pass. Map returns to the stage map marked Tutorial complete.
+
+Optional exercises
+
+1-3  After 2-1, wire x through multiplication by 1.5, addition of −2 and ReLU, then to y.
+2-3  After saving the sorter, use three copies. Sort a and b, sort their higher result with c, then sort the two lower results. Send the final pair to x1 and x2 and the second sorter's higher result to x3.
+
+The game includes no Steam Cloud, achievements or controller-specific UI. No command-line arguments are needed for normal play.
