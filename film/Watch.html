@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>The Thinking Circuit · Demo films</title>
+<style>
+:root { color: #252620; background: #f8f7ef; font: 16px "Avenir Next", -apple-system, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { margin: auto; width: min(1180px, 94vw); }
+header, h1, nav, button { display: flex; align-items: center; }
+header { justify-content: space-between; height: 86px; border-bottom: 1px solid #d5d4c9; }
+h1 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -.5px; gap: 12px; }
+svg { width: 22px; height: 22px; }
+nav { gap: 22px; }
+button { padding: 11px 3px; font: inherit; font-weight: 550; font-size: 15px; background: none; color: #55574f; cursor: pointer; gap: 9px; border: 0; border-bottom: 2px solid transparent; }
+button span { font: 12px Menlo, monospace; }
+button[aria-pressed="true"] { color: #0c6754; border-color: currentColor; font-weight: 650; }
+button:hover { color: #0c6754; }
+:focus-visible { outline: 2px solid #0c6754; outline-offset: 4px; }
+section { display: grid; place-items: center; min-height: calc(100svh - 112px); padding: 18px 0; }
+video { display: block; width: min(100%, calc((100svh - 150px) * 16 / 9)); background: #f8f7ef; aspect-ratio: 16/9; border: 1px solid #d5d4c9; }
+video.short { width: min(100%, calc((100svh - 150px) * 9 / 16)); aspect-ratio: 9/16; }
+@media(max-width:580px) {
+  header { height: 116px; flex-direction: column; justify-content: center; gap: 9px; }
+  section { min-height: calc(100svh - 125px); padding: 10px 0; }
+  video.short { max-height: calc(94vw * 16 / 9); }
+}
+@media(max-height:510px) {
+  header { height: 54px; flex-direction: row; justify-content: space-between; }
+  h1 { font-size: 0; }
+  section { padding: 4px 0; min-height: calc(100svh - 54px); }
+  video, video.short { height: calc(100svh - 66px); max-height: calc(100svh - 66px); width:auto; max-width:100%; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1><svg viewBox="0 0 24 24" aria-hidden="true" fill="#e64b1d">
+<g fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="5" cy="5" r="3.7"/><circle cx="19" cy="19" r="3.7"/></g>
+<circle cx="19" cy="5" r="5"/><circle cx="5" cy="19" r="5"/>
+</svg>The Thinking Circuit</h1>
+<nav aria-label="Film">
+<button aria-pressed="true" data-cut="Launch-1080p" data-cover="16x9">Launch <span>0:32</span></button>
+<button aria-pressed="false" data-cut="Short-9x16" data-cover="9x16">Short <span>0:10</span></button>
+</nav>
+</header>
+<section>
+<video controls playsinline preload="metadata" aria-label="Launch" poster="Edit/Cover-16x9.png" src="The-Thinking-Circuit-Launch-1080p.mp4"></video>
+</section>
+</main>
+<script>
+const movie = document.querySelector('video');
+const buttons = [...document.querySelectorAll('button')];
+for (const button of buttons) {
+  button.onclick = () => {
+    if (button.getAttribute('aria-pressed') === 'true') return;
+    movie.pause();
+    for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
+    movie.classList.toggle('short', button.dataset.cover === '9x16');
+    movie.setAttribute('aria-label', button.textContent.trim());
+    movie.poster = 'Edit/Cover-' + button.dataset.cover + '.png';
+    movie.src = 'The-Thinking-Circuit-' + button.dataset.cut + '.mp4';
+    movie.load();
+  };
+}
+window.addEventListener('pagehide', () => movie.pause());
+document.addEventListener('visibilitychange', () => { if (document.hidden) movie.pause(); });
+const channel = new BroadcastChannel('ttc-demo-films');
+movie.addEventListener('play', () => channel.postMessage('play'));
+channel.onmessage = () => movie.pause();
+</script>
+</body>
+</html>
