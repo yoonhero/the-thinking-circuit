@@ -4,9 +4,9 @@
 </picture>
 
 <p align="center">
-  <a href="#play-on-macos">Build the Mac demo</a> &nbsp;·&nbsp;
-  <a href="#trailer">Trailer · 0:32</a> &nbsp;·&nbsp;
-  <a href="docs/media/README.md#gameplay">Gameplay · 0:46</a> &nbsp;·&nbsp;
+  <a href="#trailer">Trailer</a> ·
+  <a href="docs/media/README.md#gameplay">Gameplay</a> ·
+  <a href="#play-on-macos">Mac&nbsp;demo</a> ·
   <a href="README.ko.md" lang="ko">한국어</a>
 </p>
 
@@ -14,7 +14,7 @@ The last puzzle in **The Thinking Circuit** gives you two parts. One is a minus 
 
 A few puzzles earlier, you were dragging a single wire across the board. Then you wired up a circuit that sorts two numbers, gave it a name, and saved it. Now the whole thing fits in the tray next to the minus sign.
 
-Can you wire those two parts to make **XOR**? Each input is either 0 or 1. The output should be 1 only when the inputs differ.
+Can you wire those two parts to make **XOR**? The inputs are bits. You want a 1 only when they differ.
 
 ## One wire short
 
@@ -37,15 +37,17 @@ To wire two parts together, drag from a **circle** to a **square**. Press <kbd>S
 
 ## Trailer
 
+Listen for the four opening notes. At 0:16 the sorter plays them back in pairs, lower note first.
+
 https://github.com/user-attachments/assets/2af16a62-0262-4786-8c1e-fe8db3d8d4f8
 
-[Download the trailer](docs/media/trailer.mp4?raw=1) · [Gameplay with sound effects only](docs/media/README.md#gameplay) · [One move in 10 seconds](docs/media/README.md#one-move)
+[Trailer&nbsp;·&nbsp;32s&nbsp;MP4](docs/media/trailer.mp4?raw=1) · [Gameplay&nbsp;·&nbsp;46s](docs/media/README.md#gameplay) · [One&nbsp;move&nbsp;·&nbsp;10s](docs/media/README.md#one-move)
 
 ## Play on macOS
 
-The [tutorial map](app/results/release-0.1.17/map-en.png) has five puzzles and two optional branches. Keep up to three drafts per puzzle. Click the house to save and return to the title. **Continue** reopens the same circuit and input. [See it in 9 seconds](app/results/release-0.1.17/navigation-en.mp4?raw=1)
+The demo is a single-player circuit puzzle game for Mac. The [tutorial map](app/results/release-0.1.17/map-en.png) has five puzzles and two optional branches. Keep up to three drafts per puzzle. Click the house to save and return to the title. **Continue** reopens the same circuit and input. [See how it works (9s MP4)](app/results/release-0.1.17/navigation-en.mp4?raw=1)
 
-Build from source on a Metal-capable Mac with macOS 13 or later, Xcode, Git, Python 3, CMake 3.24+ and nlohmann_json 3.10+. With Homebrew, `brew install cmake nlohmann-json` supplies the last two. CMake downloads SDL3 and SDL3_ttf on the first build.
+To build from source, you need macOS 13 or later with Metal, Xcode, Git, Python 3, CMake 3.24+ and nlohmann_json 3.10+. Homebrew users can install the last two with `brew install cmake nlohmann-json`. The first build downloads SDL3 and SDL3_ttf.
 
 ```sh
 git clone https://github.com/yoonhero/the-thinking-circuit.git
