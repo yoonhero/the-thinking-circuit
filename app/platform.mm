@@ -38,13 +38,13 @@ using namespace nnc;
   BOOL ok = [super becomeFirstResponder];
   if (ok) {
     self.layer.borderWidth = 2;
-    self.layer.borderColor = rgb(0x141519).CGColor;
+    self.layer.borderColor = rgb(panelTeal).CGColor;
   }
   return ok;
 }
 - (BOOL)resignFirstResponder {
   self.layer.borderWidth = 1;
-  self.layer.borderColor = rgb(0xb5b8af).CGColor;
+  self.layer.borderColor = rgb(panelLine).CGColor;
   return [super resignFirstResponder];
 }
 @end
@@ -79,6 +79,7 @@ using namespace nnc;
 @property(nonatomic, copy) void (^action)(NSString*, NSString*);
 @property(nonatomic) BOOL inlineEdit, searchEdit;
 @property(nonatomic) Page page;
+@property(nonatomic) Language language;
 @end
 @implementation NNCController
 - (void)invoke:(NSControl*)sender {
@@ -237,7 +238,7 @@ using namespace nnc;
   NSTextField* field = [NSTextField labelWithString:title];
   field.frame = frame;
   field.font = [NSFont systemFontOfSize:size weight:bold ? NSFontWeightSemibold : NSFontWeightRegular];
-  field.textColor = rgb(0x141519);
+  field.textColor = rgb(panelInk);
   [self.panel addSubview:field];
   return field;
 }
@@ -248,12 +249,12 @@ using namespace nnc;
   b.bordered = NO;
   b.focusRingType = NSFocusRingTypeNone;  // OS 파란 포커스 링을 쓰지 않는다(종이 테마 유지)
   b.wantsLayer = YES;
-  b.layer.cornerRadius = 7;
+  b.layer.cornerRadius = 5;
   b.layer.borderWidth = 1;
-  b.layer.borderColor = rgb(0xb5b8af).CGColor;
+  b.layer.borderColor = rgb(panelLine).CGColor;
   b.layer.backgroundColor =
-      (primary ? rgb([name isEqual:@"delete"] ? 0xc94735 : 0x141519) : rgb(0xf7f7f3, .88)).CGColor;
-  b.contentTintColor = primary ? rgb(0xf7f7f3) : rgb(0x141519);
+      (primary ? rgb([name isEqual:@"delete"] ? 0xb33216 : panelInk) : rgb(panelPaper, .88)).CGColor;
+  b.contentTintColor = primary ? rgb(panelPaper) : rgb(panelInk);
   b.attributedTitle = [[NSAttributedString alloc]
       initWithString:label
           attributes:@{
@@ -287,8 +288,8 @@ using namespace nnc;
   self.editor.bordered = NO;
   self.editor.bezeled = NO;
   self.editor.drawsBackground = NO;
-  self.editor.backgroundColor = rgb(0xf7f7f3);
-  self.editor.textColor = rgb(0x141519);
+  self.editor.backgroundColor = rgb(panelPaper);
+  self.editor.textColor = rgb(panelInk);
   self.editor.font = font;
   self.editor.focusRingType = NSFocusRingTypeNone;  // OS 파란 외곽을 쓰지 않는다(상수칸과 같은 규칙)
   self.editor.cell.focusRingType = NSFocusRingTypeNone;
@@ -300,7 +301,7 @@ using namespace nnc;
   self.editor.autoresizingMask = self.host.isFlipped ? NSViewMaxYMargin : NSViewMinYMargin;
   self.editor.alignment = NSTextAlignmentCenter;
   self.editor.delegate = self;
-  [self.editor setAccessibilityLabel:@"상수"];
+  [self.editor setAccessibilityLabel:localized(self.language, @"Constant", @"상수")];
   [self.host addSubview:self.editor];
   // AppKit's insertion point and selection have screen-space thickness even
   // when zoomed out. Keep them inside the gate's rounded paper recess.
@@ -320,9 +321,11 @@ using namespace nnc;
 }
 - (void)show:(const PanelModel&)m {
   self.reduced=m.settings.reduced;
+  const auto language=m.settings.language;
+  auto word = [&](NSString* en, NSString* ko) { return localized(language, en, ko); };
   BOOL settings=m.page>=Page::Settings && m.page<=Page::Controls;
   if (settings && self.settingsPane) {
-    self.page=m.page;[self.settingsPane show:m.page values:m.settings];return;
+    self.page=m.page;[self.settingsPane show:m.page values:m.settings canGoHome:m.can_go_home];return;
   }
   if (self.composer && self.page == m.page) {
     [self.composer showError:ns(m.error) field:m.invalid_field];
@@ -351,7 +354,7 @@ using namespace nnc;
                                                  action:self.action];
     [self.overlay addSubview:self.settingsPane];
     self.host.accessibilityChildren=@[self.settingsPane];
-    [self.settingsPane show:m.page values:m.settings];
+    [self.settingsPane show:m.page values:m.settings canGoHome:m.can_go_home];
     [self watch];return;
   }
   if (m.draft) {
@@ -359,7 +362,8 @@ using namespace nnc;
     CGFloat w = std::min<CGFloat>(900, bounds.size.width - 56);
     CGFloat h = std::min<CGFloat>(500, bounds.size.height - 56);
     self.composer = [[NNCComposer alloc] initWithFrame:NSMakeRect((bounds.size.width-w)/2,(bounds.size.height-h)/2,w,h)
-                                                 draft:*m.draft editing:m.page == Page::Rename action:self.action];
+                                                 draft:*m.draft editing:m.page == Page::Rename
+                                              language:language action:self.action];
     self.composer.autoresizingMask = NSViewMinXMargin | NSViewMaxXMargin | NSViewMinYMargin | NSViewMaxYMargin;
     [self.overlay addSubview:self.composer];
     self.composer.reducedMotion=m.settings.reduced;
@@ -374,7 +378,7 @@ using namespace nnc;
   BOOL small = m.page == Page::Delete || m.page == Page::Restart || m.page == Page::LeaveDefinition;
   CGFloat w = small ? 480 : 640;
   CGFloat h = small ? 220 : 370;
-  if (m.page == Page::Puzzles) { w = 800; h = 576; }
+  if (m.page == Page::Puzzles) { w = 840; h = 576; }
   auto bounds = self.overlay.bounds;
   if (m.page == Page::Revision) {
     w = std::min<CGFloat>(900, NSWidth(bounds)-56);
@@ -386,10 +390,10 @@ using namespace nnc;
   [self.overlay addSubview:self.panel];
   {
     self.panel.wantsLayer = YES;
-    self.panel.layer.backgroundColor = rgb(0xf7f7f3).CGColor;
-    self.panel.layer.cornerRadius = 12;
+    self.panel.layer.backgroundColor = rgb(panelPaper).CGColor;
+    self.panel.layer.cornerRadius = 9;
     self.panel.layer.borderWidth = 1;
-    self.panel.layer.borderColor = rgb(0xb4b7ae).CGColor;
+    self.panel.layer.borderColor = rgb(panelLine).CGColor;
   }
   auto title = [&](NSString* text) {
     [self label:text frame:NSMakeRect(26,19,w-80,40) size:20 bold:YES];
@@ -398,15 +402,15 @@ using namespace nnc;
     return [self button:text id:key frame:r primary:main];
   };
   auto foot = [&](NSString* primary, NSString* key) {
-    btn(@"취소", @"back", NSMakeRect(w - 206, h - 56, 80, 36));
+    btn(word(@"Cancel", @"취소"), @"back", NSMakeRect(w - 206, h - 56, 80, 36));
     btn(primary, key, NSMakeRect(w - 116, h - 56, 90, 36), YES);
   };
   {
     NSView* footer = [[NSView alloc] initWithFrame:NSMakeRect(0, h - 70, w, 70)];
     footer.wantsLayer = YES;
-    footer.layer.backgroundColor = rgb(0xeeefe8).CGColor;
+    footer.layer.backgroundColor = rgb(0xedece4).CGColor;
     [self.panel addSubview:footer];
-    btn(@"×", @"close", NSMakeRect(w - 54, 16, 30, 30)).accessibilityLabel = @"닫기";
+    btn(@"×", @"close", NSMakeRect(w - 54, 16, 30, 30)).accessibilityLabel = word(@"Close", @"닫기");
     for (CGFloat y : {CGFloat(60), h - 70}) {
       NSBox* line = [[NSBox alloc] initWithFrame:NSMakeRect(0, y, w, 1)];
       line.boxType = NSBoxSeparator;
@@ -416,16 +420,17 @@ using namespace nnc;
   switch (m.page) {
     case Page::Puzzles: {
       const auto& session = *m.campaign;
-      title(@"문제와 작업본");
+      title(word(@"Stages & drafts", @"문제와 작업본"));
       const int active = session.last_slot(session.puzzle.id);
       const bool started = !session.books.empty();
-      btn(@"과제 지도", @"map", NSMakeRect(200, 16, 108, 36));
+      btn(word(@"Map", @"과제 지도"), @"map", NSMakeRect(208, 13, 90, 36));
       auto caption = [&](NSString* text, CGFloat x, CGFloat y) {
         auto label = [self label:text frame:NSMakeRect(x, y, w - x - 25, 20) size:12 bold:YES];
-        label.textColor = rgb(0x64695e);
+        label.textColor = rgb(panelMuted);
       };
-      caption(session.tutorial_complete() ? @"튜토리얼 완료" : @"튜토리얼", 26, 72);
-      caption(@"선택 연습", 26, 341);
+      caption(session.tutorial_complete() ? word(@"Tutorial complete", @"튜토리얼 완료")
+                                          : word(@"Tutorial", @"튜토리얼"), 26, 72);
+      caption(word(@"Optional practice", @"선택 연습"), 26, 341);
       int index = 0;
       for (const auto& p : campaign()) {
         const bool current = started && p.id == session.puzzle.id;
@@ -433,57 +438,61 @@ using namespace nnc;
         const bool locked = !reason.empty();
         const CGFloat y = index < 5 ? 98 + index * 48 : 367 + (index - 5) * 48;
         ++index;
-        NSString* status = current ? @"현재 문제" : locked ? @"잠김" : @"";
-        NSString* text = [NSString stringWithFormat:@"%@   %@   %@%@", ns(p.id), ns(p.title),
-                                   session.cleared(p.id) ? @"✓ " : @"", status];
-        auto row = btn(text, ns("open-" + p.id), NSMakeRect(26, y, 238, 40));
+        auto name = ns(p.title(language));
+        NSString* status = current ? word(@"   Current", @"   현재 문제") : locked ? word(@"   Locked", @"   잠김") : @"";
+        NSString* text = [NSString stringWithFormat:@"%@   %@%@%@", ns(p.id), name,
+                                    session.cleared(p.id) ? @"   ✓" : @"", status];
+        auto row = btn(text, ns("open-" + p.id), NSMakeRect(26, y, 250, 40));
         row.enabled = !locked;
         if (locked) row.toolTip = ns(reason);
         if (!row.enabled) row.alphaValue = .52;
         for (int i = 0; i < kSlots; ++i) {
           const auto* board = session.workspace(p.id, i);
           const bool here = current && active == i;
-          NSString* state = !board ? @"비어 있음" : board->passed() ? @"✓ 통과" : @"• 작업 중";
-          NSString* name = [NSString stringWithFormat:@"%c   %@%@", 'A' + i, state, here ? @"   · 현재" : @""];
-          auto button = btn(name, ns("slot-" + p.id + "-" + char('A' + i)),
-                            NSMakeRect(276 + i * 169, y, 160, 40), here);
-          button.accessibilityLabel = [NSString stringWithFormat:@"%@ 작업본 %@", ns(p.title), name];
+          NSString* state = !board ? word(@"Empty", @"비어 있음") : board->passed() ? word(@"✓ Passed", @"✓ 통과")
+                                                                                    : word(@"• In progress", @"• 작업 중");
+          NSString* label = [NSString stringWithFormat:@"%c   %@", 'A' + i, state];
+          auto button = btn(label, ns("slot-" + p.id + "-" + char('A' + i)),
+                            NSMakeRect(286 + i * 179, y, 170, 40), here);
+          button.accessibilityLabel = [NSString stringWithFormat:word(@"%@ draft %@%@", @"%@ 작업본 %@%@"), name,
+                                        label, here ? word(@", current", @", 현재") : @""];
           button.enabled = !locked && (board || !p.sorters || m.can_reuse);
           if (locked) button.toolTip = ns(reason);
           if (!button.enabled) button.alphaValue = .45;
         }
       }
-      NSString* message = session.cleared("2-2") && !m.can_reuse ? @"정렬기를 저장하면 XOR과 세 칸 정렬기가 열립니다." : @"";
+      NSString* message = session.cleared("2-2") && !m.can_reuse ?
+          word(@"Save a sorter to unlock XOR and Sort Three.", @"정렬기를 저장하면 XOR과 세 칸 정렬기가 열립니다.") : @"";
       self.error = [self label:m.error.empty() ? message : ns(m.error) frame:NSMakeRect(26, 466, w-52, 26)
                         size:13 bold:NO];
       self.error.textColor = m.error.empty() ? rgb(0x64695e) : rgb(0xc94735);
       if (started) {
-        auto restart = btn([NSString stringWithFormat:@"%c 다시 시작", 'A'+active], @"restart",
+        auto restart = btn([NSString stringWithFormat:word(@"Restart %c", @"%c 다시 시작"), 'A'+active], @"restart",
                            NSMakeRect(26, h-54, 115, 36));
         restart.enabled = !session.puzzle.sorters || m.can_reuse;
         if (!restart.enabled) restart.alphaValue = .45;
         CGFloat x = 152;
         for (int i = 0; i < kSlots; ++i) {
           if (session.workspace(session.puzzle.id, i)) continue;
-          btn([NSString stringWithFormat:@"%c → %c 복제", 'A'+active, 'A'+i],
+          btn([NSString stringWithFormat:word(@"Copy %c → %c", @"%c → %c 복제"), 'A'+active, 'A'+i],
               [NSString stringWithFormat:@"copy-to-%c", 'A'+i], NSMakeRect(x, h-54, 108, 36));
           x += 118;
         }
         int slot = session.empty_slot("2-2");
         if (slot >= 0 && session.completed("2-1"))
-          btn([NSString stringWithFormat:@"두 칸 정렬기 %c 이어 만들기", 'A'+slot], @"extend",
+          btn([NSString stringWithFormat:word(@"Build Sort Two · %c", @"두 칸 정렬기 %c 이어 만들기"), 'A'+slot], @"extend",
               NSMakeRect(x, h-54, 190, 36));
-        btn(@"시작 화면", @"lobby", NSMakeRect(w-212, h-54, 92, 36));
+        btn(word(@"Main menu", @"시작 화면"), @"lobby", NSMakeRect(w-212, h-54, 92, 36));
       }
-      btn(@"닫기", @"close", NSMakeRect(w-110, h-54, 84, 36));
+      btn(word(@"Close", @"닫기"), @"close", NSMakeRect(w-110, h-54, 84, 36));
       break;
     }
     case Page::Revision: {
       const auto& review = *m.revision;
       title(review.selected.size() == 1
-                ? @"새 수정본 적용"
-                : [NSString stringWithFormat:@"선택한 %zu곳의 수정본", review.selected.size()]);
-      NSView* comparison = revisionComparison(review, NSMakeRect(26, 79, w - 52, h - 178));
+                ? word(@"Apply revision", @"새 수정본 적용")
+                : [NSString stringWithFormat:word(@"Review %zu parts", @"선택한 %zu곳의 수정본"), review.selected.size()]);
+      NSView* comparison = revisionComparison(review, NSMakeRect(26, 79, w - 52, h - 178), language);
       [self.panel addSubview:comparison];
       std::string message = m.error;
       if (!message.empty() && !review.error.empty())
@@ -491,11 +500,11 @@ using namespace nnc;
       message += review.error;
       self.error = [self label:ns(message) frame:NSMakeRect(26, h - 93, w - 52, 23) size:12 bold:NO];
       self.error.textColor = rgb(0xc94735);
-      btn(@"취소", @"back", NSMakeRect(w - 206, h - 56, 80, 36));
+      btn(word(@"Cancel", @"취소"), @"back", NSMakeRect(w - 224, h - 56, 80, 36));
       auto apply = btn(review.selected.size() == 1
-                           ? @"한 곳에 적용"
-                           : [NSString stringWithFormat:@"%zu곳에 적용", review.selected.size()],
-                       @"confirm-revision", NSMakeRect(w - 118, h - 56, 92, 36), YES);
+                           ? word(@"Apply", @"한 곳에 적용")
+                           : [NSString stringWithFormat:word(@"Apply to %zu", @"%zu곳에 적용"), review.selected.size()],
+                       @"confirm-revision", NSMakeRect(w - 132, h - 56, 106, 36), YES);
       apply.enabled = review.candidate.has_value() && review.error.empty();
       if (!apply.enabled)
         apply.alphaValue = .45;
@@ -503,31 +512,36 @@ using namespace nnc;
     }
     case Page::Restart: {
       const auto& session = *m.campaign;
-      title([NSString stringWithFormat:@"%@ · %c 다시 시작", ns(session.puzzle.title), 'A'+session.last_slot(session.puzzle.id)]);
-      [self label:@"이 작업본의 배치와 배선만 지워집니다. 다른 작업본과 보관함은 유지됩니다."
-            frame:NSMakeRect(26, 70, w - 52, 48) size:14 bold:NO];
+      title([NSString stringWithFormat:word(@"Restart %@ · %c?", @"%@ · %c 다시 시작"),
+                                        ns(session.puzzle.title(language)), 'A'+session.last_slot(session.puzzle.id)]);
+      auto detail = [self label:word(@"This clears the parts and wires in this draft. Your other drafts and library stay intact.",
+                                     @"이 작업본의 배치와 배선만 지워집니다. 다른 작업본과 보관함은 유지됩니다.")
+                         frame:NSMakeRect(26, 70, w - 52, 48) size:14 bold:NO];
+      detail.lineBreakMode = NSLineBreakByWordWrapping;
+      detail.maximumNumberOfLines = 2;
       self.error = [self label:ns(m.error) frame:NSMakeRect(26, 120, w - 52, 22) size:12 bold:NO];
       self.error.textColor = rgb(0xc94735);
-      foot(@"다시 시작", @"confirm-restart");
+      foot(word(@"Restart", @"다시 시작"), @"confirm-restart");
       break;
     }
     case Page::LeaveDefinition:
-      title(@"회로 편집 끝내기");
-      [self label:@"저장하지 않은 변경 내용을 버릴까요?" frame:NSMakeRect(26,88,w-52,34) size:15 bold:NO];
-      btn(@"계속 편집", @"back", NSMakeRect(w-234,h-56,100,36));
-      btn(@"버리기", @"discard-definition", NSMakeRect(w-116,h-56,90,36),YES);
+      title(word(@"Finish editing", @"회로 편집 끝내기"));
+      [self label:word(@"Discard unsaved changes?", @"저장하지 않은 변경 내용을 버릴까요?")
+            frame:NSMakeRect(26,88,w-52,34) size:15 bold:NO];
+      btn(word(@"Keep editing", @"계속 편집"), @"back", NSMakeRect(w-246,h-56,112,36));
+      btn(word(@"Discard", @"버리기"), @"discard-definition", NSMakeRect(w-116,h-56,90,36),YES);
       break;
     case Page::Delete: {
-      title(@"보관함에서 삭제");
+      title(word(@"Delete from library", @"보관함에서 삭제"));
       auto name = [self label:ns(m.name) frame:NSMakeRect(26, 70, w - 52, 22) size:15 bold:YES];
       name.identifier = @"delete-name";
       name.lineBreakMode = NSLineBreakByTruncatingMiddle;
       name.toolTip = name.stringValue;
-      [self label:@"보관함에서 삭제해도 이미 배치한 조각은 남습니다."
+      [self label:word(@"Parts already on the board will stay there.", @"보관함에서 삭제해도 이미 배치한 조각은 남습니다.")
             frame:NSMakeRect(26, 96, w - 52, 22) size:14 bold:NO];
       self.error = [self label:@"" frame:NSMakeRect(26, 122, w - 52, 25) size:12 bold:NO];
       self.error.textColor = rgb(0xc94735);
-      foot(@"삭제", @"delete");
+      foot(word(@"Delete", @"삭제"), @"delete");
       break;
     }
     default:
@@ -671,6 +685,10 @@ class MacPlatform final : public Platform {
       SDL_DestroyAudioStream(audio);
   }
   void dismiss() override { [c dismissPanel]; }
+  void set_language(Language language) override {
+    c.language=language;
+    [editMenu setLanguage:language];
+  }
   std::optional<Pt> composer_origin() const override {
     if (!c.composer) return {};
     NSPoint p=[c.composer flightOriginIn:c.host];
@@ -681,12 +699,12 @@ class MacPlatform final : public Platform {
       [c clear]; c.previous=c.window.firstResponder; c.searchEdit=YES;
       c.editor=[NSTextField textFieldWithString:ns(text)];
       c.editor.identifier=@"library-search";
-      c.editor.placeholderString=@"회로 또는 단자 검색";
+      c.editor.placeholderString=localized(c.language, @"Search circuits or ports", @"회로 또는 단자 검색");
       c.editor.drawsBackground=YES; c.editor.backgroundColor=rgb(0xf5f5ee);
       c.editor.bordered=NO; c.editor.bezeled=NO;
       c.editor.focusRingType=c.editor.cell.focusRingType=NSFocusRingTypeNone;
       c.editor.cell.usesSingleLineMode=YES; c.editor.cell.scrollable=YES;
-      [c.editor setAccessibilityLabel:@"내 회로 검색"]; c.editor.delegate=c;
+      [c.editor setAccessibilityLabel:localized(c.language, @"Search library", @"내 회로 검색")]; c.editor.delegate=c;
       [c.host addSubview:c.editor]; [c watch];
       c.host.accessibilityChildren=[(c.boardElements ?: @[]) arrayByAddingObject:c.editor];
     }
@@ -724,7 +742,7 @@ class MacPlatform final : public Platform {
     NSError* readError = nil;
     NSData* data = [NSData dataWithContentsOfFile:ns(filename) options:0 error:&readError];
     if (!data.length) {
-      c.action(@"capture-failed", readError.localizedDescription ?: @"PNG 파일을 읽지 못했어요");
+      c.action(@"capture-failed", readError.localizedDescription ?: localized(c.language, @"Couldn’t read PNG", @"PNG 파일을 읽지 못했어요"));
       return;
     }
     NSWindow* presenter = c.window;
@@ -752,7 +770,7 @@ class MacPlatform final : public Platform {
                    if (result == NSModalResponseOK) {
                      NSError* error = nil;
                      if (![data writeToURL:save.URL options:NSDataWritingAtomic error:&error])
-                       c.action(@"capture-failed", error.localizedDescription ?: @"PNG 저장 실패");
+                       c.action(@"capture-failed", error.localizedDescription ?: localized(c.language, @"Couldn’t save PNG", @"PNG 저장 실패"));
                      else
                        c.action(@"capture-saved", @"");  // 성공: 캡처 모드 종료
                    } else {
@@ -796,7 +814,8 @@ class MacPlatform final : public Platform {
       NNCActionElement* element = [NNCActionElement
           accessibilityElementWithRole:NSAccessibilityButtonRole
                                  frame:[c.window convertRectToScreen:[c.host convertRect:r toView:nil]]
-                                 label:ns(number_key ? label + "  ·  단축키 " + std::to_string(number_key) : label)
+                                 label:ns(number_key ? label + localized(c.language, "  ·  Shortcut ", "  ·  단축키 ") +
+                                                        std::to_string(number_key) : label)
                                 parent:c.host];
       element.accessibilityEnabled = enabled;
       if (enabled) {

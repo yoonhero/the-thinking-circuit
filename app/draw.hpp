@@ -14,9 +14,11 @@ struct Graph;
 struct Color {
   float r, g, b, a = 1;
 };
-inline constexpr Color kBoard{251 / 255.f, 251 / 255.f, 247 / 255.f};
-inline constexpr Color kPaper{0.969f, 0.969f, 0.953f};
-inline constexpr Color kInk{20 / 255.f, 21 / 255.f, 25 / 255.f};
+inline constexpr Color kBoard{249 / 255.f, 247 / 255.f, 239 / 255.f};
+inline constexpr Color kGrid{215 / 255.f, 214 / 255.f, 201 / 255.f};
+inline constexpr Color kPaper{252 / 255.f, 250 / 255.f, 243 / 255.f};
+inline constexpr Color kInk{38 / 255.f, 39 / 255.f, 34 / 255.f};
+inline constexpr Color kVermilion{226 / 255.f, 71 / 255.f, 22 / 255.f};
 inline constexpr Color kMute{119 / 255.f, 122 / 255.f, 116 / 255.f};
 inline constexpr Color kFaint{0.85f, 0.85f, 0.82f};
 inline constexpr Color kRed{201 / 255.f, 71 / 255.f, 53 / 255.f};

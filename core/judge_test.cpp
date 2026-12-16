@@ -264,17 +264,17 @@ static void test_sort3_reuse() {
 
   auto loose = g;
   put(loose, Kind::Relu); // Spare expanded ReLU budget cannot buy a loose primitive.
-  CHECK(!check(loose, p).pass && !stock_error(p, loose).empty());
+  CHECK(!check(loose, p).pass && !stock_error(p, loose, Language::English).empty());
   auto fourth = put(g, Kind::Circuit);
   CHECK(fourth != 0);
   g.nodes.back().circuit = std::make_shared<const Graph>(saved);
-  CHECK(!check(g, p).pass && !stock_error(p, g).empty());
-  CHECK(stock_error(p, partial).empty());
+  CHECK(!check(g, p).pass && !stock_error(p, g, Language::English).empty());
+  CHECK(stock_error(p, partial, Language::English).empty());
 }
 static void test_campaign() {
   CHECK(campaign().size() == 7 && campaign().front().id == "1-1");
   for (const auto& puzzle : campaign()) {
-    CHECK(!puzzle.title.empty() && !check(make_board(puzzle), puzzle).pass);
+    CHECK(!puzzle.title(Language::English).empty() && !puzzle.title(Language::Korean).empty() && !check(make_board(puzzle), puzzle).pass);
     if (!puzzle.next.empty()) CHECK(!puzzle_for(puzzle.next).cases.empty());
   }
   auto spec = puzzle_for("3-1");
@@ -307,7 +307,7 @@ static void test_campaign() {
     auto trial = g;
     put(trial, k);
     if (k == Kind::Circuit) trial.nodes.back().circuit = std::make_shared<const Graph>(full.g);
-    CHECK(!stock_error(spec, trial).empty() && !check(trial, spec).pass);
+    CHECK(!stock_error(spec, trial, Language::English).empty() && !check(trial, spec).pass);
   }
   auto first = puzzle_for("1-1");
   auto pass = make_board(first);

@@ -90,7 +90,7 @@ bool Editor::clipboard_key(SDL_Keycode k, SDL_Keymod mod) {
   if (k == SDLK_V) {
     auto stored = platform ? platform->paste_selection() : std::nullopt;
     if (!stored) {
-      say("붙여넣을 회로가 없어요");
+      say(s.text("No circuit to paste", "붙여넣을 회로가 없어요"));
       return true;
     }
     fragment = std::move(stored->graph);
@@ -107,13 +107,13 @@ bool Editor::clipboard_key(SDL_Keycode k, SDL_Keymod mod) {
         std::string error;
         if (workspace_writable && !write_session(directory, owner, false, error)) {
           owner.library_id.clear();
-          say("보관함 정보를 저장할 수 없어요 · " + error);
+          say(s.text("Couldn't save the library · ", "보관함 정보를 저장할 수 없어요 · ") + error);
           return true;
         }
         s.library_id = owner.library_id;
       }
       if (!platform || !platform->copy_selection(fragment, s.library_id)) {
-        say("회로를 복사할 수 없어요");
+        say(s.text("Couldn't copy the circuit", "회로를 복사할 수 없어요"));
         return true;
       }
       if (k == SDLK_X) {
@@ -122,9 +122,9 @@ bool Editor::clipboard_key(SDL_Keycode k, SDL_Keymod mod) {
           g = std::move(remove_node(g, n.id).graph);
         apply(std::move(g));
         reset_selection();
-        if (notice.empty()) say("잘라냈어요", true);
+        if (notice.empty()) say(s.text("Cut", "잘라냈어요"), true);
       } else
-        say("회로를 복사했어요");
+        say(s.text("Circuit copied", "회로를 복사했어요"));
       return true;
     }
   }
@@ -162,18 +162,18 @@ std::string Editor::paste_shortfall() const {
     return {};
   Graph trial = s.history.now();
   trial.nodes.insert(trial.nodes.end(), paste->fragment.nodes.begin(), paste->fragment.nodes.end());
-  if (auto error = stock_error(s.puzzle, trial); !error.empty()) return error;
+  if (auto error = stock_error(s.puzzle, trial, s.settings.language); !error.empty()) return error;
   const auto used = part_counts(s.history.now());
   for (auto [k, n] : part_counts(paste->fragment)) {
     auto limit = s.puzzle.part_limit.find(k);
     int over =
         n + (used.contains(k) ? used.at(k) : 0) - (limit == s.puzzle.part_limit.end() ? 0 : limit->second);
     if (over > 0)
-      return std::string(part_name(k)) + " " + std::to_string(over) + "개 부족";
+      return std::string(part_name(k, s.settings.language)) + s.text(" · ", " ") + std::to_string(over) + s.text(" over limit", "개 부족");
   }
   int over = wire_cost(s.history.now()) + wire_cost(paste->fragment) - s.puzzle.max_edges;
   if (over > 0)
-    return "선 " + std::to_string(over) + "개 부족";
+    return s.text("Wires · ", "선 ") + std::to_string(over) + s.text(" over limit", "개 부족");
   return {};
 }
 void Editor::commit_paste() {
@@ -256,27 +256,33 @@ void Editor::draw_paste(Draw& d) const {
     _window = window;
     _bar = bar;
     _invoke = [invoke copy];
-    NSMenu* list = [[NSMenu alloc] initWithTitle:@"편집"];
-    _entry = [[NSMenuItem alloc] initWithTitle:@"편집" action:nil keyEquivalent:@""];
-    _entry.submenu = list;
-    auto item = [&](NSString* title, NSString* name, NSString* key) {
-      auto entry = [list addItemWithTitle:title action:@selector(performEdit:) keyEquivalent:key];
-      entry.identifier = name;
-      entry.target = self;
-      return entry;
-    };
-    item(@"실행 취소", @"undo", @"z");
-    item(@"다시 실행", @"redo", @"z").keyEquivalentModifierMask =
-        NSEventModifierFlagCommand | NSEventModifierFlagShift;
-    [list addItem:NSMenuItem.separatorItem];
-    item(@"잘라내기", @"cut", @"x");
-    item(@"복사", @"copy", @"c");
-    item(@"붙여넣기", @"paste", @"v");
-    item(@"복제", @"duplicate", @"d");
-    item(@"전체 선택", @"selectAll", @"a");
+    _entry = [[NSMenuItem alloc] initWithTitle:@"" action:nil keyEquivalent:@""];
+    _entry.submenu = [[NSMenu alloc] initWithTitle:@""];
+    [self setLanguage:nnc::Language::English];
     [bar insertItem:_entry atIndex:std::min<NSInteger>(1, bar.numberOfItems)];
   }
   return self;
+}
+- (void)setLanguage:(nnc::Language)language {
+  auto word = [language](NSString* en, NSString* ko) { return nnc::localized(language, en, ko); };
+  NSMenu* list = _entry.submenu;
+  list.title = _entry.title = word(@"Edit", @"편집");
+  [list removeAllItems];
+  auto item = [&](NSString* title, NSString* name, NSString* key) {
+    auto entry = [list addItemWithTitle:title action:@selector(performEdit:) keyEquivalent:key];
+    entry.identifier = name;
+    entry.target = self;
+    return entry;
+  };
+  item(word(@"Undo", @"실행 취소"), @"undo", @"z");
+  item(word(@"Redo", @"다시 실행"), @"redo", @"z").keyEquivalentModifierMask =
+      NSEventModifierFlagCommand | NSEventModifierFlagShift;
+  [list addItem:NSMenuItem.separatorItem];
+  item(word(@"Cut", @"잘라내기"), @"cut", @"x");
+  item(word(@"Copy", @"복사"), @"copy", @"c");
+  item(word(@"Paste", @"붙여넣기"), @"paste", @"v");
+  item(word(@"Duplicate", @"복제"), @"duplicate", @"d");
+  item(word(@"Select All", @"전체 선택"), @"selectAll", @"a");
 }
 - (void)uninstall {
   if (_entry.menu == _bar)

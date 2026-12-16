@@ -101,26 +101,62 @@ const char* Editor::wire_rejection(PortRef to) const {
   const Edge* old = nullptr;
   if (draft->replace) {
     auto it = std::find_if(g.edges.begin(), g.edges.end(), [&](const Edge& e) { return e.id == draft->replace; });
-    if (it == g.edges.end()) return message(Error::UnknownEdge);
+    if (it == g.edges.end()) return message(Error::UnknownEdge, s.settings.language);
     old = &*it;
     if (old->to == to || swap_partner(to)) return nullptr;
   }
   // Removing an outgoing edge of the source cannot create or remove a path back to the source.
   if (auto error = check_connect(g, draft->from, to); error != Error::None)
-    return message(error);
+    return message(error, s.settings.language);
   if (!definition_edit) {
     int cost = wire_cost(g) + input_wire_cost(*g.find(to.node), to.index);
     if (old) cost -= input_wire_cost(*g.find(old->to.node), old->to.index);
-    if (cost > s.puzzle.max_edges) return "선을 모두 사용했어요";
+    if (cost > s.puzzle.max_edges) return s.text("No wires left", "선을 모두 사용했어요");
   }
   return nullptr;
 }
-void Editor::save(bool prefs) {
-  if ((!prefs && (definition_edit || !has_session)) || !(prefs ? prefs_writable : workspace_writable))
-    return;
+std::string Editor::open_profile() {
+  // An empty directory is intentional in offscreen runs, never in a player's profile.
+  has_session = workspace_writable = prefs_writable = false;
+  std::error_code ec;
+  if (!directory.empty()) std::filesystem::create_directories(directory, ec);
+  if (directory.empty() || ec)
+    return s.text("Can't open the save folder. Check permissions and free space, then try again.",
+                  "저장 폴더를 열 수 없어요. 폴더 권한과 디스크 여유 공간을 확인한 뒤 다시 실행해 주세요.");
+
+  Session loaded;
+  loaded.settings = s.settings;
   std::string reason;
-  if (!write_session(directory, s, prefs, reason))
-    say("저장할 수 없어요 · " + reason);
+  const bool valid_settings = read_session(directory, loaded, true, reason);
+  s.settings = loaded.settings;
+  if (!read_session(directory, loaded, false, reason))
+    return s.text("Can't read your progress (campaign.json). Check file permissions.\n"
+                  "To start over, move the file to another folder and reopen the game.",
+                  "진행 기록(campaign.json)을 읽을 수 없어 게임을 시작하지 않았어요.\n"
+                  "파일의 읽기 권한을 확인해 주세요. 새로 시작하려면 파일을 다른 폴더로 옮긴 뒤 다시 실행해 주세요.");
+  workspace_writable = true;
+  prefs_writable = valid_settings;
+  has_session = !loaded.books.empty();
+  if (has_session) {
+    s = std::move(loaded);
+    fit_restored_terminals();
+  }
+  if (!prefs_writable)
+    return s.text("Can't read settings.json. Your changes to settings won't be saved this time.\n"
+                  "Move the file to another folder and reopen the game to save new settings.",
+                  "설정 파일(settings.json)을 읽을 수 없어요. 이번에는 기본 설정으로 시작하고 설정 변경은 저장하지 않아요.\n"
+                  "설정을 다시 저장하려면 파일을 다른 폴더로 옮긴 뒤 다시 실행해 주세요.");
+  return {};
+}
+bool Editor::save(bool prefs) {
+  if (!(prefs ? prefs_writable : workspace_writable)) return false;
+  if (!prefs && (definition_edit || !has_session)) return true;
+  std::string reason;
+  if (write_session(directory, s, prefs, reason)) return true;
+  say(prefs ? s.text("Can't save settings. Check folder permissions and free space.", "설정을 저장할 수 없어요. 폴더 권한과 디스크 여유 공간을 확인해 주세요.")
+            : s.text("Can't save. Check folder permissions and free space.", "저장할 수 없어요. 폴더 권한과 디스크 여유 공간을 확인해 주세요."));
+  notice_end = SDL_GetTicks() + 6000;
+  return false;
 }
 void Editor::say(std::string text, bool undo) {
   notice = std::move(text);
@@ -185,6 +221,18 @@ Box Editor::circuit_bounds(const Graph& g) const {
       include({p.x, p.y, 0, 0});
     }
   return b;
+}
+void Editor::fit_restored_terminals() {
+  // A board made in a larger window keeps its world coordinates. Preserve a player's pan or close-up.
+  if (s.camera.x != 0 || s.camera.y != 0) return;
+  for (const auto& node : graph().nodes) {
+    if (node.kind != Kind::Input && node.kind != Kind::Output) continue;
+    const auto box = node_bounds(node);
+    if (box.x + box.w > w || box.y + box.h > h || box.overlaps(history_box()) || box.overlaps(inspection_box())) {
+      fit(false);
+      return;
+    }
+  }
 }
 void Editor::fit(bool persist) {
   const auto b = circuit_bounds(graph());
@@ -409,7 +457,7 @@ void Editor::remove() {
   } else
     return;
   apply(std::move(g));
-  if (notice.empty()) say("삭제했어요", true);
+  if (notice.empty()) say(s.text("Deleted", "삭제했어요"), true);
   sound("remove");
 }
 void Editor::arm(int i, bool saved) {
@@ -452,15 +500,15 @@ std::string Editor::place_shortfall() const {
   Node n = *armed;
   n.id = trial.next_node;
   trial.nodes.push_back(n);
-  if (auto error = stock_error(s.puzzle, trial); !error.empty()) return error;
+  if (auto error = stock_error(s.puzzle, trial, s.settings.language); !error.empty()) return error;
   auto counts = part_counts(trial);
   for (auto [k, count] : counts)
     if (!s.puzzle.part_limit.contains(k) || count > s.puzzle.part_limit.at(k)) {
       int over = count - (s.puzzle.part_limit.contains(k) ? s.puzzle.part_limit.at(k) : 0);
-      return std::string(part_name(k)) + " " + std::to_string(over) + "개 부족";
+      return std::string(part_name(k, s.settings.language)) + s.text(" · ", " ") + std::to_string(over) + s.text(" over limit", "개 부족");
     }
   if (wire_cost(trial) > s.puzzle.max_edges)
-    return "선 " + std::to_string(wire_cost(trial) - s.puzzle.max_edges) + "개 부족";
+    return s.text("Wires · ", "선 ") + std::to_string(wire_cost(trial) - s.puzzle.max_edges) + s.text(" over limit", "개 부족");
   return {};
 }
 std::map<Kind, int> Editor::held_parts() const {
@@ -582,7 +630,7 @@ void Editor::open_composer(bool all) {
   };
   auto extracted = definition(all);
   if (!extracted) {
-    say("저장할 수 있는 구조가 아니에요");
+    say(s.text("Select a circuit with an output.", "저장할 수 있는 구조가 아니에요"));
     return;
   }
   composer.emplace();
@@ -590,7 +638,7 @@ void Editor::open_composer(bool all) {
   for (const auto& saved : s.library)
     used_names.insert(name_text(saved.name).value);
   for (size_t i = 1; ; ++i) {
-    auto suggested = (all && s.passed() && s.puzzle.id == "2-2" ? "정렬기 " : "회로 ") + std::to_string(i);
+    auto suggested = (all && s.passed() && s.puzzle.id == "2-2" ? s.text("Sorter ", "정렬기 ") : s.text("Circuit ", "회로 ")) + std::to_string(i);
     if (!used_names.contains(suggested)) {
       composer->name = std::move(suggested);
       break;
@@ -641,6 +689,7 @@ void Editor::menu(Page next, const std::string& err, std::optional<NodeId> inval
   if (next == Page::Puzzles)
     m.can_reuse = saved_sorter().has_value();
   m.settings = s.settings;
+  m.can_go_home = can_go_home();
   if (next == Page::Name || next == Page::Rename)
     m.draft = &composer.value();
   if (next == Page::Revision) m.revision = &revision_review.value();
@@ -655,7 +704,7 @@ void Editor::switch_workspace(std::string id, int slot, OpenMode mode) {
   if (editing) return;
   if (mode == OpenMode::Resume && id == s.puzzle.id && slot == s.last_slot(id)) {
     menu(Page::None);
-    if (!has_session) open_intro(Intro::Example, true);
+    if (!has_session || s.first_example) open_intro(Intro::Example, true);
     else if (intro) enter_board();
     return;
   }
@@ -666,17 +715,23 @@ void Editor::switch_workspace(std::string id, int slot, OpenMode mode) {
   Session next = s;
   std::string error;
   if (!next.open(id, slot, mode, w, h - kHeaderHeight, sorter ? s.library[*sorter].id : 0))
-    error = "빈 작업본이나 보관한 정렬기가 필요해요.";
-  else if (!workspace_writable || !write_session(directory, next, false, error))
-    error = "저장하지 못해 현재 작업본을 유지했어요. 저장 폴더를 확인해 주세요.";
+    error = s.text("Choose an empty draft or save a sorter first.", "빈 작업본이나 보관한 정렬기가 필요해요.");
+  else {
+    if (!s.books.contains(id) || (intro && intro->view == Intro::Map && !s.workspace(id, slot))) {
+      // A carried-over, already sorted pair would hide the crossing in the first example.
+      next.first_example = id == "2-2" ? 0 : (id == "1-3" || id == "2-3") ? 3 : next.sample;
+    }
+    if (!workspace_writable || !write_session(directory, next, false, error))
+      error = s.text("Couldn't save. Your draft is still open. Check permissions and free space.", "저장하지 못해 현재 작업본을 유지했어요. 폴더 권한과 디스크 여유 공간을 확인해 주세요.");
+  }
   if (!error.empty()) {
-    if (page == Page::None) say(error);
-    else menu(page, error);
+    if (page == Page::None) {
+      say(error);
+      notice_end = SDL_GetTicks() + 6000;
+    } else menu(page, error);
     return;
   }
 
-  const bool first_visit = !s.books.contains(id) ||
-      (intro && intro->view == Intro::Map && !s.workspace(id, slot));
   s = std::move(next);
   guide_started = SDL_GetTicksNS();
   reset_selection();
@@ -700,7 +755,8 @@ void Editor::switch_workspace(std::string id, int slot, OpenMode mode) {
   hover.clear();
   modal_origin = keyboard_focus && index ? "reuse-chip" : "";
   menu(Page::None);
-  if (first_visit) open_intro(Intro::Example, true);
+  fit_restored_terminals();
+  if (s.first_example) open_intro(Intro::Example, true);
   else if (intro) enter_board();
 }
 void Editor::pick_stage(const std::string& id) {
@@ -714,7 +770,6 @@ void Editor::pick_stage(const std::string& id) {
   switch_workspace(id, slot, mode);
   if (intro && intro->first_visit && s.puzzle.id == id) sound("plug");
   if (!fresh || s.puzzle.id != id || !s.guide || s.settings.reduced) return;
-  show_input_flow();
   if (id == "3-1" && from)
     if (auto i = saved_sorter())
       returning = TrayReturn{saved_piece(s.library[*i]), *from, SDL_GetTicksNS(), 680, false, {}};
@@ -722,9 +777,13 @@ void Editor::pick_stage(const std::string& id) {
 
 void Editor::action(const std::string& k, const std::string& value) {
   finish_board_entry();
-  if ((k == "lobby" || k == "map") && page == Page::Puzzles) {
+  if (k == "lobby") {
+    go_home();
+    return;
+  }
+  if (k == "map" && page == Page::Puzzles) {
     menu(Page::None);
-    open_intro(k == "lobby" ? Intro::Lobby : Intro::Map);
+    open_intro(Intro::Map);
     return;
   }
   if (intro && page == Page::None && k != "accessible") {
@@ -770,7 +829,7 @@ void Editor::action(const std::string& k, const std::string& value) {
       editing = 0;
       platform->dismiss();
       invalid_constant = false;
-      if (!v) say("숫자를 읽을 수 없어 기존 값을 유지했어요");
+      if (!v) say(s.text("Invalid number. Kept the previous value.", "숫자를 읽을 수 없어 기존 값을 유지했어요"));
       // 같은 값의 확정은 이력·저장·접힘 상태를 건드리지 않는다
       if (v && preview && !(*preview == s.history.now()))
         apply(*preview);
@@ -862,6 +921,19 @@ void Editor::action(const std::string& k, const std::string& value) {
   }
   if (k == "controls") {
     menu(Page::Controls);
+    return;
+  }
+  if (k == "language") {
+    if (page != Page::Settings || (value != "ko" && value != "en")) return;
+    s.settings.language = value == "ko" ? Language::Korean : Language::English;
+    if (platform) platform->set_language(s.settings.language);
+    if (intro) {
+      intro->departing.clear();
+      intro->lock.clear();
+    }
+    notice.clear();
+    save(true);
+    menu(Page::Settings);
     return;
   }
   if (k == "grid" || k == "motion" || k == "sound" || k == "volume" || k == "defaults") {
@@ -969,19 +1041,19 @@ void Editor::action(const std::string& k, const std::string& value) {
     const auto& shown = *revision_review;
     if (selection != shown.selected || definition_edit) {
       menu(Page::None);
-      say("변경할 배치본을 다시 선택하세요.");
+      say(s.text("Select the parts to update again.", "변경할 배치본을 다시 선택하세요."));
       return;
     }
     auto live = review_revision(s, shown.selected);
     if (!live) {
       menu(Page::None);
-      say("이 배치본에 적용할 수정본이 없어요.");
+      say(s.text("No newer revision for this part.", "이 배치본에 적용할 수정본이 없어요."));
       return;
     }
     if (live->before != shown.before || live->definitions != shown.definitions ||
         live->wire_limit != shown.wire_limit || live->part_limits != shown.part_limits) {
       revision_review = std::move(live);
-      menu(Page::Revision, "작업대나 수정본이 바뀌었어요. 다시 비교해 주세요.");
+      menu(Page::Revision, s.text("The board or revision changed. Compare them again.", "작업대나 수정본이 바뀌었어요. 다시 비교해 주세요."));
       return;
     }
     if (!live->candidate || !live->error.empty())
@@ -991,14 +1063,14 @@ void Editor::action(const std::string& k, const std::string& value) {
     next.folded.clear();
     std::string reason;
     if (!workspace_writable || !write_session(directory, next, false, reason)) {
-      menu(Page::Revision, "저장하지 못했어요. 다시 적용해 주세요.");
+      menu(Page::Revision, s.text("Couldn't save. Try applying the update again.", "저장하지 못했어요. 다시 적용해 주세요."));
       return;
     }
     int delta = wire_cost(next.history.now()) - wire_cost(s.history.now());
     s = std::move(next);
     menu(Page::None);
-    say("변경 내용을 적용했어요" +
-            (delta ? std::string(" · 선 ") + (delta > 0 ? "+" : "") + std::to_string(delta) : ""),
+    say(s.text("Updated", "변경 내용을 적용했어요") +
+            (delta ? std::string(s.text(" · Wires ", " · 선 ")) + (delta > 0 ? "+" : "") + std::to_string(delta) : ""),
         true);
     return;
   }
@@ -1012,7 +1084,7 @@ void Editor::action(const std::string& k, const std::string& value) {
     const auto name = name_text(value);
     const auto& n = name.value;
     if (n.empty() || name.length > 24) {
-      menu(page, n.empty() ? "이름을 입력하세요." : "회로 이름은 24자 안으로 입력하세요.", 0);
+      menu(page, n.empty() ? s.text("Enter a name.", "이름을 입력하세요.") : s.text("Use up to 24 characters.", "회로 이름은 24자 안으로 입력하세요."), 0);
       return;
     }
     Graph definition = composer->graph;
@@ -1022,11 +1094,11 @@ void Editor::action(const std::string& k, const std::string& value) {
         continue;
       auto label = name_text(port.port_label());
       if (label.value.empty() || label.length > 16) {
-        menu(page, label.value.empty() ? "빈 단자 이름이 있어요." : "단자 이름은 16자 안으로 입력하세요.", port.id);
+        menu(page, label.value.empty() ? s.text("Enter a name for every pin.", "빈 단자 이름이 있어요.") : s.text("Use up to 16 characters per pin.", "단자 이름은 16자 안으로 입력하세요."), port.id);
         return;
       }
       if (!labels.emplace(port.kind, label.value).second) {
-        menu(page, std::string(port.kind == Kind::Input ? "입력 ‘" : "출력 ‘") + label.value + "’ 이름이 겹쳐요.", port.id);
+        menu(page, std::string(port.kind == Kind::Input ? s.text("Input ‘", "입력 ‘") : s.text("Output ‘", "출력 ‘")) + label.value + s.text("’ is already in use.", "’ 이름이 겹쳐요."), port.id);
         return;
       }
       if (port.label)
@@ -1034,7 +1106,7 @@ void Editor::action(const std::string& k, const std::string& value) {
     }
     for (size_t i = 0; i < s.library.size(); ++i)
       if (name_text(s.library[i].name).value == n && (page != Page::Rename || i != library_index)) {
-        menu(page, "이미 쓰는 이름이에요.", 0);
+        menu(page, s.text("That name is taken.", "이미 쓰는 이름이에요."), 0);
         return;
       }
     Session candidate = definition_edit ? definition_edit->puzzle : s;
@@ -1051,7 +1123,7 @@ void Editor::action(const std::string& k, const std::string& value) {
       if (composer->fold_after) {
         auto folded = fold(s.history.now(), scope_nodes(*this, composer->all));
         if (!folded) {
-          menu(page, "이 부분은 접으면 순환이 생겨 접을 수 없어요.");
+          menu(page, s.text("Folding this selection would create a loop.", "이 부분은 접으면 순환이 생겨 접을 수 없어요."));
           return;
         }
         auto& chip = folded->nodes.back();
@@ -1072,8 +1144,8 @@ void Editor::action(const std::string& k, const std::string& value) {
             if (edge.from.node == chip.id) edge.from.index = slots.at(edge.to.node);
           }
         }
-        if (!stock_error(s.puzzle, *folded).empty()) {
-          menu(page, "이 문제에서는 이렇게 접을 수 없어요. 접기를 끄고 보관만 해 주세요.");
+        if (!stock_error(s.puzzle, *folded, s.settings.language).empty()) {
+          menu(page, s.text("This stage doesn't allow that fold. Save it with Fold turned off.", "이 문제에서는 이렇게 접을 수 없어요. 접기를 끄고 보관만 해 주세요."));
           return;
         }
         candidate.history.apply({std::move(*folded)});
@@ -1089,7 +1161,7 @@ void Editor::action(const std::string& k, const std::string& value) {
     }
     std::string reason;
     if (!workspace_writable || !write_session(directory, candidate, false, reason)) {
-      menu(page, "회로를 저장할 수 없어요. 저장 폴더를 확인해 주세요.");
+      menu(page, s.text("Couldn't save the circuit. Check the save folder.", "회로를 저장할 수 없어요. 저장 폴더를 확인해 주세요."));
       return;
     }
     sound("save");
@@ -1131,7 +1203,7 @@ void Editor::action(const std::string& k, const std::string& value) {
     std::string reason;
     if (!workspace_writable || !write_session(directory, s, false, reason)) {
       s = std::move(before);
-      menu(page, "삭제를 저장할 수 없어요. 저장 폴더를 확인해 주세요.");
+      menu(page, s.text("Couldn't delete the circuit. Check the save folder.", "삭제를 저장할 수 없어요. 저장 폴더를 확인해 주세요."));
       return;
     }
     auto count = library_matches().size();
@@ -1184,7 +1256,7 @@ void Editor::action(const std::string& k, const std::string& value) {
     return;
   }
   if (k == "cost") {
-    say("선 " + std::to_string(wire_cost(graph())) + " / " + std::to_string(s.puzzle.max_edges));
+    say(s.text("Wires ", "선 ") + std::to_string(wire_cost(graph())) + " / " + std::to_string(s.puzzle.max_edges));
     return;
   }
   if (k == "previous" || k == "next") {
@@ -1259,7 +1331,7 @@ bool Editor::finish_wire(PortRef to) {
   }
   auto edit = connect(g, draft->from, to);
   if (!edit.ok()) {
-    say(nnc::message(edit.error));
+    say(nnc::message(edit.error, s.settings.language));
     return false;
   }
   auto& e = edit.graph.edges.back();
@@ -1357,7 +1429,7 @@ void Editor::down(Pt p, int clicks, SDL_Keymod mod) {
       bool tray = it->number_key || it->id.starts_with("chip-");
       // 재고 0인 트레이도 집어서 부족 이유를 볼 수 있어야 한다(마우스·키보드 동일).
       if (it->enabled || tray) {
-        if (it->id == "capture-save" || it->id == "capture-thumbnail" ||
+        if (it->id == "capture-save" || it->id == "capture-thumbnail" || it->id == "lobby" ||
             it->id == "guide-compare" || it->id == "guide-example" || it->id == "guide-hint") {
           pressed_control = it->id;
           return;
@@ -1434,7 +1506,7 @@ void Editor::down(Pt p, int clicks, SDL_Keymod mod) {
       draft = Draft{e->from, e->id, e->bends};
       gesture = Gesture::Reconnect;
     } else if (s.guide && !definition_edit && s.puzzle.id == "1-1") {
-      say("숫자 옆의 작은 원에서 시작하세요.");
+      say(s.text("Start at the small circle beside the number.", "숫자 옆의 작은 원에서 시작하세요."));
     }
     if (draft) {
       if (!can_restore) notice.clear();

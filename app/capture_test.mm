@@ -145,12 +145,13 @@ void grid_test(const fs::path& dir) {
     auto restored = load(dir / "restored-grid.bmp");
     check(!differences(board.get(), restored.get(), 580, 740, 120, 120), "Restart changed grid phase");
     auto red = [&](int x, int y) { return ((const Uint8*)png->pixels)[y * png->pitch + 4 * x]; };
+    const double paper = std::round(255 * kBoard.r), grid = std::round(255 * kGrid.r);
     double area = 0;
     for (int y = 54; y < 66; ++y)
-      for (int x = 54; x < 66; ++x) area += (251. - red(x, y)) / 46.;
+      for (int x = 54; x < 66; ++x) area += (paper - red(x, y)) / (paper - grid);
     double expected = 3.14159265 * 4 * z * z;
     check(std::abs(area - expected) < expected * .22, "Grid marks have the wrong world-space radius");
-    if (z > 1.5f) check(red(63, 60) < 240 && red(63, 63) == 251, "Grid mark is not circular");
+    if (z > 1.5f) check(red(63, 60) < 240 && red(63, 63) == paper, "Grid mark is not circular");
     e.action("capture-cancelled");
     e.action("capture-close");
   }

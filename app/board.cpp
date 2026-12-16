@@ -6,11 +6,11 @@
 #include <cmath>
 namespace nnc {
 namespace {
-constexpr Color hair{.859, .863, .835}, light{.905, .912, .88};
+constexpr Color hair{.837, .835, .792}, light{.921, .915, .879};
 constexpr float kCasePitch = 23;
 constexpr Color accent = kTeal;
 constexpr Color secondary{.32f, .34f, .33f};
-std::string slot_label(const Session& s) { return "작업본 " + std::string(1, char('A' + s.last_slot(s.puzzle.id))); }
+std::string slot_label(const Session& s) { return s.text("Draft ", "작업본 ") + std::string(1, char('A' + s.last_slot(s.puzzle.id))); }
 Box restore_button(const Editor& e) {
   constexpr float width = 78;
   return {(e.w + e.notice_width - width) / 2, kHeaderHeight + 16, width, 32};
@@ -56,29 +56,38 @@ void icon(Draw& d, Pt p, const std::string& name, float size, Color c) {
   d.image("sf:" + name, p.x - size / 2, p.y - size / 2, size, size, c);
 }
 void draw_guide_button(Draw& d, const Editor& e, const Control& c, bool over, bool suggest_compare) {
-  const bool compare = c.id == "guide-compare";
   const bool hint = c.id == "guide-hint";
-  const bool active = hint && e.showing_hint;
-  const bool tinted = active || (compare && suggest_compare);
+  const bool tinted = hint && e.showing_hint;
   const bool pressed = over && e.pressed_control == c.id;
-  const bool focus = e.keyboard_focus && e.focus == c.id;
+  const bool focus = e.keyboard_focus && !e.mouse_after_focus && e.focus == c.id;
+  auto p = c.box.center();
+  if (pressed && !e.s.settings.reduced) p.y += 1;
+  if (c.id == "guide-compare") {
+    const auto r = c.box;
+    const bool hot = over || focus || suggest_compare;
+    d.rect(r.x - 8, kHeaderCenter - 10, 1, 20, hair);
+    if (hot) {
+      const Color wash = pressed ? Color{.80f, .88f, .84f} : over ? Color{.87f, .92f, .88f} : kGuidePaper;
+      d.round_rect(r.x, p.y - 15, r.w, 30, 7, wash);
+    }
+    if (focus) d.frame(r.x, p.y - 15, r.w, 30, 1.5f, accent, 7);
+    icon(d, {r.x + 17, p.y}, "arrow.left.arrow.right", 17, accent);
+    d.fixed_label(c.label, {p.x + 12, p.y}, Font::Mono, hot ? accent : kInk);
+    return;
+  }
   const float width = hint ? 68 : c.box.w;  // Reserve room for 힌트 닫기 even when closed.
   const float inset = focus ? 1.5f : 1;
-  const float lip = c.enabled && !pressed && !active ? 1 : 0;
-  Color edge = c.enabled ? Color{.81f, .82f, .79f} : light;
-  Color face = kPaper;
-  Color ink = c.enabled ? secondary : kMute;
+  Color edge = c.enabled ? Color{.76f, .76f, .715f} : hair;
+  Color face = kBoard;
+  Color ink = c.enabled ? kInk : kMute;
   if (c.enabled && (over || tinted || focus)) {
     edge = focus ? accent : over ? Color{.44f, .61f, .56f} : Color{.64f, .76f, .71f};
     face = pressed ? Color{.82f, .89f, .85f} : tinted ? kGuidePaper : kBoard;
     ink = accent;
   }
-  auto p = c.box.center();
-  if (pressed && !e.s.settings.reduced) p.y += 1;
-  d.round_rect(p.x - width / 2, p.y - 15, width, 30 + lip, 8, edge);
-  d.round_rect(p.x - width / 2 + inset, p.y - 15 + inset, width - 2 * inset, 30 - 2 * inset, 8 - inset, face);
-  // Keep the brackets, comma and 보기 in place as the input digits change.
-  d.fixed_label(c.label, p, compare ? Font::Mono : Font::Body, ink);
+  d.round_rect(p.x - width / 2, p.y - 15, width, 30, 7, edge);
+  d.round_rect(p.x - width / 2 + inset, p.y - 15 + inset, width - 2 * inset, 30 - 2 * inset, 7 - inset, face);
+  d.fixed_label(c.label, p, Font::Body, ink);
 }
 void paper_tools(Draw& d, Box box) {
   constexpr float radius = 17;
@@ -86,8 +95,8 @@ void paper_tools(Draw& d, Box box) {
   d.frost(box.x, box.y, box.w, box.h, radius, 16, {kPaper.r, kPaper.g, kPaper.b, .9});
   d.frame(box.x, box.y, box.w, box.h, 1, hair, radius);
 }
-std::string part_caption(std::string name, int remaining) {
-  if (remaining >= 0) name += remaining > 0 ? "  ·  " + std::to_string(remaining) + "개 남음" : "  ·  모두 사용";
+std::string part_caption(const Session& s, std::string name, int remaining) {
+  if (remaining >= 0) name += remaining > 0 ? "  ·  " + std::to_string(remaining) + s.text(" left", "개 남음") : s.text("  ·  All used", "  ·  모두 사용");
   return name;
 }
 void corners(Draw& d, Box b) {
@@ -97,7 +106,7 @@ void corners(Draw& d, Box b) {
       d.stroke({{p.x - 10 * x, p.y}, p, {p.x, p.y - 10 * y}}, 1.3, kInk);
     }
 }
-void definition_io(Draw& d, const Node& n, bool labels) {
+void definition_io(Draw& d, const Session& s, const Node& n, bool labels) {
   bool input = n.kind == Kind::Input;
   Pt center = anchor(n), pin = port(n, input ? Side::Out : Side::In);
   d.stroke({center, pin}, 2, kInk);
@@ -108,7 +117,7 @@ void definition_io(Draw& d, const Node& n, bool labels) {
     // Long labels extend toward the circuit so the fitted edge of the board stays clear.
     float outside = std::min(width / 2, 26.f);
     d.text(name, center.x - (input ? outside : width - outside), center.y - 26, Font::Body, kInk);
-    center_text(d, input ? "입력" : "출력", {center.x, center.y + 6}, Font::Small, kMute);
+    center_text(d, input ? s.text("Input", "입력") : s.text("Output", "출력"), {center.x, center.y + 6}, Font::Small, kMute);
   }
 }
 void draw_result_brackets(Draw& d, Pt center, Pt half, float width, Color ink) {
@@ -128,9 +137,9 @@ void draw_result_mark(Draw& d, Pt p, bool pass) {
       d.stroke({{p.x - 4.5f, p.y + side * 4.5f}, {p.x + 4.5f, p.y - side * 4.5f}}, 2.5f, kRed);
 }
 
-void node_io(Draw& d, const Node& n, const Trace& tr, const Puzzle& puzzle, const Case& cs,
+void node_io(Draw& d, const Node& n, const Trace& tr, const Session& s, const Case& cs,
              const Verdict* verdict, bool labels, bool values, bool future = false,
-             float impact = 0, float finish = -1, PassImpact hit = {}) {
+             float impact = 0, float finish = -1, PassImpact hit = {}, bool comparing = false) {
   const auto p = anchor(n);
   const bool solved = verdict && verdict->pass;
   bool input = n.kind == Kind::Input;
@@ -138,7 +147,7 @@ void node_io(Draw& d, const Node& n, const Trace& tr, const Puzzle& puzzle, cons
   bool known = it != tr.node.end();
   double val = known ? it->second : 0;
   bool bad = values && !input && cs.target.contains(n.name) && known &&
-             !puzzle.matches(val, cs.target.at(n.name));
+             !s.puzzle.matches(val, cs.target.at(n.name));
   const bool marked = verdict && !input && known;
   // Keep the printed brackets. Only the arriving signal changes their ink.
   const bool lit = solved && !input && finish >= 0;
@@ -146,12 +155,11 @@ void node_io(Draw& d, const Node& n, const Trace& tr, const Puzzle& puzzle, cons
   const Color color = bad ? kRed : (lit || (marked && !solved)) ? accent : kInk;
   const float nudge = bad ? 3.f * bounce(finish / 320) : 0;
   if (input) {
-    d.disc(p.x, p.y, 24.85 + (solved ? 1.5 : 4) * impact, kInk);
-    d.disc(p.x, p.y, 23.15, kPaper);
-    d.ring(p.x, p.y, 20.5, .6, kMute);
+    d.disc(p.x, p.y, 24.85 + (solved ? 1.5 : 4) * impact, comparing ? accent : kInk);
+    d.disc(p.x, p.y, 22.05, kBoard);
   } else {
     const float x = p.x + nudge;
-    const float weight = lit ? 2.1f + 1.2f * hit.recoil : 1.6f + std::max(0.f, impact) * (bad ? 1.2f : 3.f);
+    const float weight = lit ? 2.55f + 1.2f * hit.recoil : 2.05f + std::max(0.f, impact) * (bad ? 1.2f : 3.f);
     draw_result_brackets(d, {x, p.y}, {28 * sx, 22 * sy}, weight, color);
   }
   auto caption = [&](const std::string& text, float offset, Font font, Color ink = kMute) {
@@ -173,7 +181,7 @@ void node_io(Draw& d, const Node& n, const Trace& tr, const Puzzle& puzzle, cons
     d.centered(text, p, Font::Value, color, scale);
   }
   if (values && !input && cs.target.contains(n.name) && (!known || bad)) {
-    caption("목표 " + number(cs.target.at(n.name)), 36, Font::Mono, marked ? kInk : kMute);
+    caption(s.text("Target ", "목표 ") + number(cs.target.at(n.name)), 36, Font::Mono, marked ? kInk : kMute);
   }
   auto side = input ? Side::Out : Side::In;
   auto pin = port(n, side);
@@ -184,7 +192,7 @@ void node_io(Draw& d, const Node& n, const Trace& tr, const Puzzle& puzzle, cons
     d.rect(pin.x - 3, pin.y - 3, 6, 6, {accent.r, accent.g, accent.b, contact});
   if (verdict && !input && !known) {
     d.ring(pin.x, pin.y, 9, 1.5, kMute);
-    caption("연결 대기", 53, Font::Small);
+    caption(s.text("Not wired", "연결 대기"), 53, Font::Small);
   }
   if (marked && !solved) draw_result_mark(d, {p.x + 26 + nudge, p.y - 21}, !bad);
 }
@@ -223,13 +231,13 @@ std::string case_caption(const Session& s, int i, bool current, bool show_output
   const auto& puzzle = s.puzzle;
   const auto& inputs = puzzle.cases[i].inputs;
   const auto* result = s.verdict ? &s.verdict->cases[i] : nullptr;
-  std::string text = (i == s.sample ? "현재 사례 " : "사례 ") + std::to_string(i + 1);
+  std::string text = (i == s.sample ? s.text("Current case ", "현재 사례 ") : s.text("Case ", "사례 ")) + std::to_string(i + 1);
   if (result) {
-    text += current ? " · " : " · 이전 검사 ";
-    text += result->pass ? "통과" : result->waiting ? "연결 대기" : "실패";
-    if (!current) text += " · 재검사 필요";
+    text += current ? " · " : s.text(" · Last check · ", " · 이전 검사 ");
+    text += result->pass ? s.text("Passed", "통과") : result->waiting ? s.text("Not wired", "연결 대기") : s.text("Failed", "실패");
+    if (!current) text += s.text(" · Check again", " · 재검사 필요");
   } else {
-    text += " · 미검사";
+    text += s.text(" · Not checked", " · 미검사");
   }
   std::string row;
   for (const auto& name : puzzle.input_names) {
@@ -245,24 +253,25 @@ std::string case_caption(const Session& s, int i, bool current, bool show_output
     if (!result->pass && out.pass) continue;
     if (!row.empty()) row += "    ";
     row += name + "=" + (out.actual ? number(*out.actual) : "—");
-    if (!out.pass) row += " (목표 " + number(out.target) + ")";
+    if (!out.pass) row += s.text(" (target ", " (목표 ") + number(out.target) + ")";
   }
   return row.empty() ? text : text + "\n" + row;
 }
 const char* check_action(const Session& s, bool current, bool passed) {
-  if (passed && !s.puzzle.introductory()) return "이름 붙여 보관";
-  return current ? "다시 검사 · Space" : "전체 검사 · Space";
+  if (passed && !s.puzzle.introductory()) return s.text("Save circuit", "이름 붙여 보관");
+  if (!current && s.guide && s.puzzle.id == "1-1") return s.text("Check all 3 · Space", "3가지 입력 검사 · Space");
+  return current ? s.text("Recheck · Space", "다시 검사 · Space") : s.text("Check all · Space", "전체 검사 · Space");
 }
 std::string check_caption(const Session& s, bool current, bool passed) {
   std::string text = check_action(s, current, passed);
   if (!s.verdict) return text;
-  if (!current) return text + "    재검사 필요";
+  if (!current) return text + s.text("    Check again", "    재검사 필요");
   const auto& v = *s.verdict;
   text += "    ";
-  text += verdict_label(v);
+  text += verdict_label(v, s.settings.language);
   if (!v.limit_errors.empty() || (!passed && !v.first_counterexample)) return text;
   text += "  " + std::to_string(v.passed) + "/" + std::to_string(v.cases.size());
-  if (v.first_counterexample) text += " · 첫 반례 " + std::to_string(*v.first_counterexample + 1);
+  if (v.first_counterexample) text += s.text(" · First failure in case ", " · 첫 반례 ") + std::to_string(*v.first_counterexample + 1);
   return text;
 }
 }  // namespace
@@ -294,21 +303,22 @@ void Editor::board_controls(Uint64 now_ns) {
     capture_controls(*this, now_ms);
     return;
   }
-  if (definition_edit) add({18, kHeaderCenter - 22, 128, 44}, "exit-definition", "← 작업대");
+  if (definition_edit) add({18, kHeaderCenter - 22, 128, 44}, "exit-definition", s.text("← Board", "← 작업대"));
   else {
-    add({14, kHeaderCenter - 19, 134, 38}, "puzzles", "문제 목록 · " + s.puzzle.title + " · " + slot_label(s));
+    add({12, kHeaderCenter - 19, 38, 38}, "lobby", s.text("Main menu", "시작 화면"));
+    add({54, kHeaderCenter - 19, 134, 38}, "puzzles", s.text("Stages · ", "문제 목록 · ") + s.puzzle.title(s.settings.language) + " · " + slot_label(s));
     if (!playback) tutorial_controls();
   }
   const char* ids[] = {"capture", "fullscreen", "settings"};
-  const char* labels[] = {"캡처", "전체화면", "설정 · Esc"};
+  const char* labels[] = {s.text("Capture", "캡처"), s.text("Full screen", "전체화면"), s.text("Settings · Esc", "설정 · Esc")};
   for (int i = 0; i < 3; ++i)
     add({float(w - 142 + i * 42), kHeaderCenter - 19, 38, 38}, ids[i],
-        i == 1 && win && (SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN) ? "전체화면 나가기" : labels[i]);
-  add({28, float(h - 66), 34, 34}, "undo", "실행 취소 · ⌘Z", s.history.can_undo());
-  add({67, float(h - 66), 34, 34}, "redo", "다시 실행 · ⇧⌘Z", s.history.can_redo());
+        i == 1 && win && (SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN) ? s.text("Exit full screen", "전체화면 나가기") : labels[i]);
+  add({28, float(h - 66), 34, 34}, "undo", s.text("Undo · ⌘Z", "실행 취소 · ⌘Z"), s.history.can_undo());
+  add({67, float(h - 66), 34, 34}, "redo", s.text("Redo · ⇧⌘Z", "다시 실행 · ⇧⌘Z"), s.history.can_redo());
   if (!definition_edit && s.puzzle.id != "1-1")
     add({110, float(h - 70), 42, 42}, "cost",
-        "선 " + std::to_string(wire_cost(graph())) + " / " + std::to_string(s.puzzle.max_edges));
+        s.text("Wires ", "선 ") + std::to_string(wire_cost(graph())) + " / " + std::to_string(s.puzzle.max_edges));
   if (playback) playback_controls();
   else {
     const auto b = dock_box();
@@ -317,10 +327,10 @@ void Editor::board_controls(Uint64 now_ns) {
     bool stack = b.x < 494;
     if (!definition_edit && !selection.empty() && s.folded.empty())  // 선택 도구: 선택 수와 회로 저장 (명세 §4)
       add({stack ? 20.f : 184.f, float(h - (stack ? 134 : 79)), 154, 34}, "save-circuit",
-          std::to_string(selection.size()) + "개 선택 · 회로 저장");
+          std::to_string(selection.size()) + s.text(" selected · Save circuit", "개 선택 · 회로 저장"));
     if (!definition_edit && s.folded.empty() && has_revisions(s, selection)) {
       const std::string label =
-          selection.size() == 1 ? "변경 내용 적용" : std::to_string(selection.size()) + "곳 변경 검토";
+          selection.size() == 1 ? s.text("Update part", "변경 내용 적용") : std::to_string(selection.size()) + s.text(" to review", "곳 변경 검토");
       add({stack ? 20.f : 346.f, float(h - (stack ? 174 : 79)), stack ? 154.f : 128.f, 34}, "apply-revision",
           label);
     }
@@ -330,11 +340,11 @@ void Editor::board_controls(Uint64 now_ns) {
       if (auto index = saved_sorter()) {
         const int remaining = s.puzzle.sorters - used[Kind::Circuit];
         auto name = s.library[*index].name;
-        if (s.guide && s.puzzle.id == "3-1" && name.find("정렬기") == std::string::npos)
-          name = "정렬기 · " + name;
-        add(stock, "reuse-chip", part_caption(name, remaining), remaining > 0, 1);
+        if (s.guide && s.puzzle.id == "3-1" && name.find(s.text("Sorter", "정렬기")) == std::string::npos)
+          name = s.text("Sorter · ", "정렬기 · ") + name;
+        add(stock, "reuse-chip", part_caption(s, name, remaining), remaining > 0, 1);
       } else {
-        add(stock, "open-2-2", "두 칸 정렬기 저장");
+        add(stock, "open-2-2", s.text("Save a sorter", "두 칸 정렬기 저장"));
       }
     }
     if (s.folded.empty())
@@ -343,14 +353,14 @@ void Editor::board_controls(Uint64 now_ns) {
         int rem = definition_edit ? 1 : tray_limit(s.puzzle, k) - used[k];
         bool reuse = !definition_edit && s.puzzle.sorters;
         add({tray.x + 4 + (reuse ? kSorterPitch : 0) + i * kPiecePitch, tray.y + 14, kPiecePitch - 8, 68},
-            "part-" + std::to_string(i), part_caption(part_name(k), definition_edit ? -1 : rem), rem > 0,
+            "part-" + std::to_string(i), part_caption(s, part_name(k, s.settings.language), definition_edit ? -1 : rem), rem > 0,
             i + 1 + reuse);
       }
     if (!definition_edit && b.w)
       add({tray.x + tray.w - kLibraryPitch + 8, tray.y + 14, kLibraryPitch - 12, 68}, "dock",
-          dock_motion.open ? "내 회로 접기" : "내 회로 펼치기");
+          dock_motion.open ? s.text("Hide library", "내 회로 접기") : s.text("Show library", "내 회로 펼치기"));
     if (s.drawer && !armed && !paste && !definition_edit) {
-      if (const auto search = library_search_box(); search.w) add(search, "search", "내 회로 검색 · ⌘F");
+      if (const auto search = library_search_box(); search.w) add(search, "search", s.text("Search library · ⌘F", "내 회로 검색 · ⌘F"));
       auto matches = library_matches();
       size_t end = std::min(matches.size(), library_first + 3);
       bool page_visible = library_first < end;
@@ -362,15 +372,15 @@ void Editor::board_controls(Uint64 now_ns) {
           continue;
         }
         auto id = std::to_string(i);
-        add(chip, "chip-" + id, s.library[i].name + " 놓기");
+        add(chip, "chip-" + id, s.text("Place ", "") + s.library[i].name + s.text("", " 놓기"));
         if (chip.has(mouse) || focus == "chip-" + id || focus == "edit-" + id || focus == "forget-" + id) {
-          add({chip.x + 2, chip.y, 25, 25}, "edit-" + id, s.library[i].name + " 내부 편집");
-          add({chip.x + chip.w - 27, chip.y, 25, 25}, "forget-" + id, s.library[i].name + " 보관함에서 삭제");
+          add({chip.x + 2, chip.y, 25, 25}, "edit-" + id, s.text("Edit ", "") + s.library[i].name + s.text("", " 내부 편집"));
+          add({chip.x + chip.w - 27, chip.y, 25, 25}, "forget-" + id, s.text("Delete ", "") + s.library[i].name + s.text(" from library", " 보관함에서 삭제"));
         }
       }
       if (page_visible) {
-        if (library_first) add({b.x + 2, b.y + 74, 26, 30}, "previous", "이전 회로");
-        if (end < matches.size()) add({b.x + b.w - 28, b.y + 74, 26, 30}, "next", "다음 회로");
+        if (library_first) add({b.x + 2, b.y + 74, 26, 30}, "previous", s.text("Previous circuit", "이전 회로"));
+        if (end < matches.size()) add({b.x + b.w - 28, b.y + 74, 26, 30}, "next", s.text("Next circuit", "다음 회로"));
       }
     }
   }
@@ -380,33 +390,36 @@ void Editor::board_controls(Uint64 now_ns) {
   const float cases_left = inspection_box().x + 6;
   if (current_verdict && !definition_edit && !playback && s.folded.empty() && !armed && !draft && !paste &&
       !editing && !searching && gesture == Gesture::None)
-    add({cases_left - 91, h - 67.f, 86, 26}, "trace", "단계별 계산 · 재생 및 되감기");
+    add({cases_left - 91, h - 67.f, 86, 26}, "trace", s.text("Step through the circuit · Play and rewind", "단계별 계산 · 재생 및 되감기"));
   for (int i = 0; i < count; ++i)
     add({cases_left + kCasePitch * i, h - 70.f, 22, 32}, "case-" + std::to_string(i),
         case_caption(s, i, current_verdict, !playback || playback->step == playback->trace.last));
   if (playback) return;
   add({w - 80.f, h - 80.f, 52, 52}, "check",
-      definition_edit     ? "정의 저장 · Space"
-      : !s.folded.empty() ? "펼치기"
+      definition_edit     ? s.text("Save changes · Space", "정의 저장 · Space")
+      : !s.folded.empty() ? s.text("Unfold", "펼치기")
                           : check_caption(s, current_verdict, passed));
   if (!definition_edit && passed && (s.puzzle.id != "2-2" || saved_sorter(true)))
-    add(check_tag(), "next-puzzle", s.puzzle.next.empty() ? "과제 지도" : "다음 과제 선택");
+    add(check_tag(), "next-puzzle", s.puzzle.next.empty() ? s.text("Map", "과제 지도") : s.text("Next stage", "다음 과제 선택"));
   if (!armed && !paste && can_restore && !notice.empty() && now_ms < notice_end)
-    add(restore_button(*this), "restore", "되돌리기 · ⌘Z");
+    add(restore_button(*this), "restore", s.text("Undo · ⌘Z", "되돌리기 · ⌘Z"));
   capture_controls(*this, now_ms);
   if (node_id && selection.size() <= 1 && gesture == Gesture::None && !armed && !paste && !draft &&
       s.folded.empty()) {
     auto n = graph().find(node_id);
     if (n && n->kind != Kind::Input && n->kind != Kind::Output) {
-      if (auto box = close_box(*this, *n)) add(*box, "remove", "삭제 · Delete");
+      if (auto box = close_box(*this, *n)) add(*box, "remove", s.text("Remove · Delete", "삭제 · Delete"));
     }
   }
 }
 void Editor::render(Draw& d, Uint64 now_ns) {
   // The outgoing circuit remains underneath the map or example, but its controls are never live.
   const bool from_board = intro && intro->from_board && !intro->first_visit && !s.settings.reduced;
-  const float fade_ms = from_board && intro->view == Intro::Map ? 170 : 120;
-  const float enter = from_board ? smooth(elapsed_ms(now_ns, intro->started) / fade_ms) : 1;
+  float enter = 1;
+  if (from_board) {
+    const float t = elapsed_ms(now_ns, intro->started);
+    enter = intro->view == Intro::Map || intro->view == Intro::Lobby ? Intro::menu_fade(t) : smooth(t / 120);
+  }
   if (!intro) board_frame = now_ns;
   if (!intro || (enter < 1 && board_frame)) draw_workbench(d, board_frame);
   if (intro) {
@@ -460,6 +473,14 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
   const auto grip = pickup_pose(now_ns);
   const bool quiet = !capturing && !definition_edit && !playback && s.folded.empty() &&
                      !armed && !paste && !draft && !editing && !preview;
+  const bool key_hint = keyboard_focus && !mouse_after_focus;
+  const Case* compare = nullptr;
+  if (quiet && page == Page::None && !intro && gesture == Gesture::None) {
+    for (const auto& c : controls)
+      if (c.id == "guide-compare" && (key_hint ? focus == c.id : c.box.has(mouse)) &&
+          (pressed_control.empty() || pressed_control == c.id))
+        compare = &s.puzzle.cases.at(comparison_case());
+  }
   // The settled ink is part of the solved circuit when exporting its values.
   // Tooling and transient feedback remain outside the captured area.
   const bool solved = passed && (quiet || (capturing && crop_values));
@@ -497,11 +518,10 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
   d.transform(cam.x, cam.y + kHeaderHeight, cam.z);
   if (!draft) snap_target.reset();
   if (capturing ? crop_grid : s.settings.grid) {
-    // 점 격자는 회로 좌표계에 붙는다. world 간격 20, 중심 (10+20i, 10+20j), 반지름 1, #cdd1c6.
+    // 점 격자는 회로 좌표계에 붙는다. world 간격 20, 중심 (10+20i, 10+20j), 반지름 1.
     // PNG도 같은 grid origin·camera를 쓴다(화면과 출력의 점 위치 일치).
-    constexpr Color grid{205 / 255.f, 209 / 255.f, 198 / 255.f};
     Pt tl = world({0, kHeaderHeight}), br = world({float(w), float(h)});
-    d.world_grid(tl, br, grid);
+    d.world_grid(tl, br, kGrid);
   }
   if (grading && solved && celebration >= 0) {
     d.transform(0, 0, 1);
@@ -511,6 +531,11 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
   std::map<std::pair<NodeId, int>, int> fan;
   EdgeId hover_edge = 0;
   std::vector<std::pair<Box, std::string>> wire_values;
+  std::vector<Segment> guide_wires;
+  auto keep_wire = [&](const Route& r) {
+    if (teaching && !capturing && !playback && !armed && s.puzzle.id != "1-1")
+      guide_wires.insert(guide_wires.end(), r.segments.begin(), r.segments.end());
+  };
   auto keyboard_pin = keyboard_focus && focus == "board" ? board_pin() : std::nullopt;
   auto interaction = key_drop.value_or(mouse);
   auto q = armed ? placement_point(interaction) : world(interaction);
@@ -561,6 +586,7 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
   if (s.folded.empty()) {
     for (auto& e : g.edges) {
       auto r = displayed_cable(g, e);
+      keep_wire(r);
       bool selected = !capturing && e.id == (playback ? playback->wire : edge_id);
       bool known = tr.wire.contains(e.id);
       Color ink = known ? kCableInk : Color{.682f, .694f, .659f};
@@ -676,8 +702,11 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
           rerouted.to.index = 1 - i;
           d.cable(path(g, rerouted).points, 2.6f, kMute, CableStyle::Draft);
         }
-      } else
-        d.cable(draft_cable(from, end, !candidate || blocked).points, 2.6f, kMute, CableStyle::Draft);
+      } else {
+        const auto preview = draft_cable(from, end, !candidate || blocked);
+        keep_wire(preview);
+        d.cable(preview.points, 2.6f, kMute, CableStyle::Draft);
+      }
       for (auto& b : draft->bends) d.disc(b.x, b.y, 3 / cam.z, kMute);
     }
     std::erase_if(removed,
@@ -711,22 +740,24 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
       if (n.kind == Kind::Input || n.kind == Kind::Output) {
         bool labels = !capturing || crop_labels;
         if (definition_edit)
-          definition_io(d, n, labels);
+          definition_io(d, s, n, labels);
         else {
           if (!capturing && !armed && !draft && !paste && !over_control && on_board(mouse) &&
               gesture == Gesture::None && body_hit(n, q)) {
             under = "value-" + std::to_string(n.id);
             hint_node = &n;
             std::string value = tr.node.contains(n.id) ? exact_number(tr.node.at(n.id))
-                                : playback && playback->trace.values.node.contains(n.id) ? "…" : "연결 대기";
+                                : playback && playback->trace.values.node.contains(n.id) ? "…" : s.text("Not wired", "연결 대기");
             tooltip = n.port_label() + "  " + value;
             if (n.kind == Kind::Output)
-              tooltip += "   목표 " + number(cs.target.at(n.name)) + (current_verdict && !playback ? "   ·   계산 보기" : "");
+              tooltip += s.text("   Target ", "   목표 ") + number(cs.target.at(n.name)) + (current_verdict && !playback ? s.text("   ·   Inspect", "   ·   계산 보기") : "");
             hint = screen(anchor(n));
           }
-          node_io(d, n, tr, s.puzzle, cs, checked ? &*s.verdict : nullptr, labels, !capturing || crop_values,
+          const bool changes = compare && n.kind == Kind::Input && cs.inputs.contains(n.name) &&
+                               cs.inputs.at(n.name) != compare->inputs.at(n.name);
+          node_io(d, n, tr, s, cs, checked ? &*s.verdict : nullptr, labels, !capturing || crop_values,
                   playback && playback->trace.values.node.contains(n.id) && !tr.node.contains(n.id),
-                  bounce(phase), celebration, pass_impact);
+                  bounce(phase), celebration, pass_impact, changes);
         }
         continue;
       }
@@ -800,7 +831,7 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
     }
     for (auto& n : g.nodes)
       if (n.kind == Kind::Input || n.kind == Kind::Output)
-        node_io(d, n, tr, s.puzzle, cs, nullptr, !capturing || crop_labels, !capturing || crop_values);
+        node_io(d, n, tr, s, cs, nullptr, !capturing || crop_labels, !capturing || crop_values);
     draw_gate(d, chip, anchor(chip), 1, false, 1, GateView::Board, !capturing || crop_labels);
   }
   d.transform(0, 0, 1);
@@ -841,7 +872,7 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
     const auto& n = *g.find(swapping->to.node);
     auto box = detail_box(n, screen(anchor(n)).x, 130, 28);
     d.round_rect(box.x, box.y, box.w, box.h, 6, kInk);
-    d.centered("놓으면 입력 맞바꾸기", box.center(), Font::Small, kPaper);
+    d.centered(s.text("Release to swap", "놓으면 입력 맞바꾸기"), box.center(), Font::Small, kPaper);
   }
   for (const auto& [box, value] : wire_values) {
     d.round_rect(box.x, box.y, box.w, box.h, 6, kPaper);
@@ -858,18 +889,17 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
     draw_probe(d);
   else if (!capturing)
     keyboard_hint = draw_board_focus(d, tr);
-  d.rect(0, 0, w, kHeaderHeight, kPaper);
+  d.rect(0, 0, w, kHeaderHeight, kBoard);
   d.rect(0, kHeaderHeight - 1, w, 1, hair);
-  const bool key_hint = keyboard_focus && !mouse_after_focus;
   if (!capturing) d.rect(w - 158, kHeaderCenter - 13, 1, 26, hair);
   if (definition_edit) {
     auto name = d.fitted_text(s.library[definition_edit->index].name, Font::Title, w - 350);
     d.fixed_label(name, {168 + d.text_width(name, Font::Title) / 2, kHeaderCenter}, Font::Title, kInk);
   } else if (capturing) {
-    d.fixed_label("범위 캡처", {62, kHeaderCenter}, Font::Body, secondary);
+    d.fixed_label(s.text("Capture area", "범위 캡처"), {62, kHeaderCenter}, Font::Body, secondary);
   }
-  bool suggest_compare = false;
-  if (!capturing && !definition_edit) draw_tutorial(d, tr, keyboard_hint, now_ns, suggest_compare);
+  const bool suggest_compare = !capturing && !definition_edit &&
+                               draw_tutorial(d, tr, keyboard_hint, guide_wires, now_ns, elapsed);
   if (crop) {
     draw_capture(*this, d);
     if (!banner.empty()) {
@@ -887,7 +917,7 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
   if (b.w && !playback && !definition_edit && b.y + 30 < tray.y) {
     auto ink = kMute;
     ink.a = dock_motion.opacity * smooth((tray.y - b.y - 30) / 18);
-    d.centered("내가 만든 회로", {b.x + 28 + d.text_width("내가 만든 회로", Font::Body) / 2, b.y + 23}, Font::Body, ink);
+    d.centered(s.text("My circuits", "내가 만든 회로"), {b.x + 28 + d.text_width(s.text("My circuits", "내가 만든 회로"), Font::Body) / 2, b.y + 23}, Font::Body, ink);
     // Keep the ink on the sheet while it closes, independently of keyboard and pointer ownership.
     if (const auto r = library_search_box(); r.w && !searching) {
       auto paper = light;
@@ -895,12 +925,12 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
       paper.a = text.a = ink.a * smooth((tray.y - b.y - 38) / 14) * smooth((b.w - 390) / 18);
       d.round_rect(r.x, r.y, r.w, r.h, 5, paper);
       auto label =
-          library_query.empty() ? "회로 또는 단자 검색" : d.fitted_text(library_query, Font::Body, r.w - 20);
+          library_query.empty() ? s.text("Search circuits or pins", "회로 또는 단자 검색") : d.fitted_text(library_query, Font::Body, r.w - 20);
       d.centered(label, {r.x + 10 + d.text_width(label, Font::Body) / 2, r.center().y}, Font::Body, text);
     }
     const float content_top = b.y + 38, content_bottom = tray.y;
     if (content_bottom - content_top >= 26 && library_matches().empty()) {
-      auto text = library_query.empty() ? "조각을 선택하고 ⌘G로 회로를 보관하세요" : "검색 결과가 없습니다";
+      auto text = library_query.empty() ? s.text("Select parts and press ⌘G to save a circuit", "조각을 선택하고 ⌘G로 회로를 보관하세요") : s.text("No circuits found", "검색 결과가 없습니다");
       d.centered(text, {w / 2.f, (content_top + content_bottom) / 2}, Font::Body, ink);
     }
   }
@@ -928,12 +958,16 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
     if (id.starts_with("capture-thumbnail")) continue;
     const bool highlighted = over || (key_hint && focus == id);
     if (id.starts_with("trace")) draw_transport(d, c, over);
-    else if (id == "puzzles") {
+    else if (id == "lobby") {
+      if (highlighted) d.round_rect(r.x + 2, r.y + 2, r.w - 4, r.h - 4, 8, light);
+      if (pressed_control == id && over && animate) p.y += 1;
+      icon(d, p, "house", 20, highlighted ? accent : secondary);
+    } else if (id == "puzzles") {
       if (over) d.round_rect(r.x, r.y + 2, r.w, r.h - 4, 8, light);
-      d.fixed_label(s.puzzle.id, {38, p.y}, Font::Mono, secondary);
-      d.disc(61, p.y, 1.2f, kMute);
-      d.fixed_label(slot_label(s), {94, p.y}, Font::Body, kInk);
-      icon(d, {132, p.y}, "chevron.down", 12, secondary);
+      d.fixed_label(s.puzzle.id, {r.x + 23, p.y}, Font::Mono, kInk);
+      d.disc(r.x + 47, p.y, 2.6f, kVermilion);
+      d.fixed_label(slot_label(s), {r.x + 80, p.y}, Font::Body, kInk);
+      icon(d, {r.x + 118, p.y}, "chevron.down", 12, secondary);
     } else if (id.starts_with("guide-")) {
       if (highlighted && id != "guide-close") tooltip.clear();
       if (id != "guide-close" && id != "guide-open") {
@@ -964,10 +998,10 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
       d.round_rect(r.x, r.y, r.w, r.h, 12, highlighted && !armed ? light : kBoard);
       if (r.x > tray.x + 10) d.rect(r.x - 8, r.y + 12, 1, 44, hair);
       icon(d, {p.x, p.y - 5}, dock_motion.open ? "folder.fill" : "folder", 28, dock_motion.open ? accent : kInk);
-      d.centered("내 회로", {p.x - 8, p.y + 20}, Font::Small, kInk);
+      d.centered(s.text("Library", "내 회로"), {p.x - 8, p.y + 20}, Font::Small, kInk);
       icon(d, {p.x + 22, p.y + 20}, dock_motion.open ? "chevron.down" : "chevron.up", 11, kInk);
     } else if (id.starts_with("chip-")) {
-      if (over || (keyboard_focus && focus == id))
+      if (highlighted)
         d.round_rect(r.x, r.y, r.w, r.h, 8, {light.r, light.g, light.b, .45f});
     } else if (id == "cost") {
       int cost = wire_cost(g);
@@ -988,15 +1022,13 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
                                  : i * 40.f;
       float r = (over ? 5.f : 4.f) + 3 * bounce((celebration - delay) / 220);
       if (pass) {
-        // A square with its diagonal vertical. The fill scales with the hover and check animation.
-        float half = (r + .6f) / 2;
-        d.stroke({{p.x - half, p.y - half}, {p.x + half, p.y + half}}, std::sqrt(8.f) * half, color);
+        d.disc(p.x, p.y, r + .65f, color);
       } else if (tested && current_verdict && !s.verdict->cases[i].waiting) {
         d.disc(p.x, p.y, r + 2, kRed);
         for (int side : {-1, 1})
           d.stroke({{p.x - 2.6f, p.y - side * 2.6f}, {p.x + 2.6f, p.y + side * 2.6f}}, 1.6f, kPaper);
       } else {
-        d.polyline({{p.x - r, p.y}, {p.x, p.y - r}, {p.x + r, p.y}, {p.x, p.y + r}, {p.x - r, p.y}}, 1, color);
+        d.ring(p.x, p.y, r, 1.45f, color);
         if (tested && current_verdict) d.rect(p.x - 2, p.y - .6, 4, 1.2, kMute);
       }
       if (tested && !current_verdict)
@@ -1014,7 +1046,7 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
         else if (current_verdict)
           tooltip = check_action(s, current_verdict, passed);
         else if (tutorial_check_at(check_tag().center()))
-          tooltip = "입력 사례 " + std::to_string(s.puzzle.cases.size()) + "개를 한 번에 확인해요";
+          tooltip = s.text("Check all ", "입력 사례 ") + std::to_string(s.puzzle.cases.size()) + s.text(" inputs at once", "개를 한 번에 확인해요");
       }
       if (passed) d.ring(p.x, p.y, 31, 1.5, accent);
       const float press = grading ? 3 * bounce(elapsed / 170) : 0;
@@ -1023,8 +1055,8 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
            definition_edit                      ? "square.and.arrow.down"
            : !s.folded.empty()                  ? "arrow.up.left.and.arrow.down.right"
            : passed && !s.puzzle.introductory() ? "square.and.arrow.down"
-                                                : "play",
-           20, kPaper);
+                                                : "play.fill",
+           19, kPaper);
     } else if (id == "remove") {
       d.disc(p.x, p.y, 8, highlighted ? kRed : hair);
       d.disc(p.x, p.y, 7, highlighted ? Color{.94, .42, .38} : light);
@@ -1060,7 +1092,7 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
       const bool tool = id == "capture" || id == "fullscreen" || id == "settings";
       icon(d, p, sym, size, tool && !highlighted ? secondary : ink);
     }
-    if (keyboard_focus && focus == id && !c.number_key) {
+    if (key_hint && focus == id && !c.number_key) {
       if (id == "check")  // 원형 검사 버튼: 원형 초점 윤곽
         d.ring(p.x, p.y, r.w / 2 + 3, 1, kMute);
       else if (id == "remove")
@@ -1080,16 +1112,19 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
     auto reason = paste ? paste_shortfall() : place_shortfall();
     if (notice == reason) show_notice = false;
     std::string text = reason;
-    if (text.empty() && requested(Kind::Circuit))
-      text = "정렬기 −" + std::to_string(requested(Kind::Circuit));
-    if (text.empty())
+    if (text.empty()) {
       for (const auto& [kind, count] : held) {
         if (!text.empty()) text += " · ";
-        text += std::string(part_name(kind)) + " −" + std::to_string(count);
+        text += kind == Kind::Circuit ? s.text("Sorter", "정렬기") : part_name(kind, s.settings.language);
+        if (count > 1) text += " × " + std::to_string(count);
       }
+    }
     auto cursor = paste ? screen(paste->at) : interaction;
     const float speed = drag_speed * std::exp(-age(drag_at) / drag_settle_ms);
-    const float alpha = animate && armed && !key_drop && reason.empty() ? 1 - smooth((speed - .13f) / .31f) : 1;
+    // Let the part lift before showing its name. Shortages are visible even in flight.
+    const float alpha = animate && armed && !key_drop && reason.empty()
+                            ? smooth((age(pick_at) - 95) / 80) * (1 - smooth((speed - .13f) / .31f))
+                            : 1;
     if (alpha > 0 && !text.empty() && (pickup.w || placement_area(cursor) || !reason.empty())) {
       const float width = d.text_width(text, Font::Small) + 18;
       auto box = pickup.w ? pickup : preview_bounds(paste ? paste->at : q);
@@ -1148,7 +1183,7 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
       d.rect(button.x, button.y + 7, 1, button.h - 14, kMute);
       if (button.has(mouse) || (keyboard_focus && focus == "restore"))
         d.round_rect(button.x + 3, button.y + 3, button.w - 6, button.h - 6, 5, {.24, .24, .24});
-      d.centered("되돌리기", button.center(), Font::Body, kPaper);
+      d.centered(s.text("Undo", "되돌리기"), button.center(), Font::Body, kPaper);
     }
   }
   draw_thumbnail(*this, d, now_ms);

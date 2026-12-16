@@ -148,7 +148,7 @@ static void checkPassThroughInk(const std::filesystem::path& shots) {
   unwired.graph = out.graph;
   draft.graph = connect(out.graph, {in.id, Side::Out, 0}, {out.id, Side::In, 0}).graph;
   auto centerStrip = [&](CircuitDraft& d, bool wired) {
-    auto composer = [[NNCComposer alloc] initWithFrame:NSMakeRect(0, 0, 900, 500) draft:d editing:NO
+    auto composer = [[NNCComposer alloc] initWithFrame:NSMakeRect(0, 0, 900, 500) draft:d editing:NO language:Language::Korean
                                                  action:^(NSString*, NSString*) {}];
     auto name = checkCenteredName(composer);
     if (wired) {
@@ -195,7 +195,7 @@ static void checkWholeCircuit(Editor& a, NSView* host, const std::filesystem::pa
   check(a.s.passed(), "Whole puzzle fixture");
   a.action("check");
   auto composer = surface(host);
-  check([findControl(host, @"circuit-name").stringValue isEqual:@"정렬기 1"],
+  check([findControl(host, @"circuit-name").stringValue isEqual:@"Sorter 1"],
         "Whole sorter name missing from the editable field");
   screenshot(composer, shots, "sorting-chip.png");
   auto detour = [[NNCPreview alloc] initWithFrame:NSMakeRect(0, 0, 600, 260)];
@@ -218,7 +218,7 @@ static void checkWholeCircuit(Editor& a, NSView* host, const std::filesystem::pa
   auto rerouted = connect(changed.graph, {subtract, Side::Out, 0}, input);
   check(rerouted.ok(), "Invalid schematic rewiring fixture");
   changed.graph = std::move(rerouted.graph);
-  auto alternate = [[NNCComposer alloc] initWithFrame:composer.frame draft:changed editing:NO
+  auto alternate = [[NNCComposer alloc] initWithFrame:composer.frame draft:changed editing:NO language:Language::English
                                                action:^(NSString*, NSString*) {}];
   auto changedInk = packageInk(alternate);
   check(originalInk.size() == changedInk.size(), "Rewiring resized the package");
@@ -257,12 +257,12 @@ static void checkWholeCircuit(Editor& a, NSView* host, const std::filesystem::pa
   // Undo restores the expanded graph, while the last check still refers to the folded version.
   a.action("save-circuit");
   press(host, @"save");
-  check(a.page == Page::None && a.s.library.back().name == "회로 1" && !a.saved_sorter(true),
+  check(a.page == Page::None && a.s.library.back().name == "Circuit 1" && !a.saved_sorter(true),
         "Unchecked circuit was given the name of a verified sorter");
   a.inspect();
   a.action("save-circuit");
   press(host, @"save");
-  check(a.page == Page::None && a.s.library.back().name == "정렬기 2" &&
+  check(a.page == Page::None && a.s.library.back().name == "Sorter 2" &&
             a.saved_sorter(true) == a.s.library.size() - 1,
         "Second verified sorter could not be saved with its suggested name");
 }
@@ -416,7 +416,9 @@ int main(int argc, char** argv) {
       a.node_id = op.id;
       a.action("save-circuit");
       auto& draft = *a.composer;
-      check(draft.name == "회로 1", "Partial circuit was given a puzzle solution name");
+      check(draft.name == "Circuit 1" && [findControl(host, @"save").accessibilityLabel isEqual:@"Save"] &&
+                [findControl(host, @"circuit-name").accessibilityLabel isEqual:@"Circuit name"],
+            "Missing English default name or save control");
       NodeId pin = io_node(draft.graph, "in1"), pin2 = io_node(draft.graph, "in2"),
              out = io_node(draft.graph, "out1");
       check(pin && out && pin2 && !draft.all, "Missing selected interface");
@@ -433,6 +435,8 @@ int main(int argc, char** argv) {
                 a.page == Page::Name && a.s.library.empty(),
             "Unmodified Return saved the circuit");
       endEdit(f);
+      check([findControl(host, @"pin", pin).accessibilityLabel containsString:@"Input 기준값 shape and color"],
+            "A user-authored Korean label was lost from the English picker");
       f = edit(host, @"port-label", @"임시", pin);
       [f.delegate control:f textView:text doCommandBySelector:@selector(cancelOperation:)];
       check([f.stringValue isEqual:@"기준값"] && a.page == Page::Name, "Field Escape");

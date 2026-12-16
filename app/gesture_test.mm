@@ -841,14 +841,14 @@ void wire_candidates(const fs::path& out) {
   start(source);
   aim(occupied);
   check(red_at_pin(occupied, "wire-occupied.png") > 25, "Occupied input looked available");
-  refuse(occupied, message(Error::InputOccupied));
+  refuse(occupied, message(Error::InputOccupied, e.s.settings.language));
   start(b);
-  refuse(upstream, message(Error::Cycle));
+  refuse(upstream, message(Error::Cycle, e.s.settings.language));
   start(a);
-  refuse(upstream, message(Error::Cycle));
+  refuse(upstream, message(Error::Cycle, e.s.settings.language));
   e.s.puzzle.max_edges = 1;
   start(source);
-  refuse(open, "선을 모두 사용했어요");
+  refuse(open, "No wires left");
 
   // The held wire already paid for one input. Reconnection at the limit stays legal.
   pointer(e, SDL_EVENT_MOUSE_BUTTON_DOWN, pin(occupied));
@@ -868,7 +868,7 @@ void wire_candidates(const fs::path& out) {
   check(e.graph() == g, "Undo did not restore original wire");
   drag(e, pin(occupied), pin(upstream));
   check(e.graph() == g && !e.draft && e.edge_id == g.edges.front().id &&
-            e.notice == message(Error::Cycle) && !e.s.history.can_undo(),
+            e.notice == message(Error::Cycle, e.s.settings.language) && !e.s.history.can_undo(),
         "Rejected reconnection did not retain the old wire, bends and refusal message");
 }
 void selected_gate_close(const fs::path& out) {
@@ -983,12 +983,12 @@ void toolbar_ink(const fs::path& out) {
     return Box{left / 2.f, top / 2.f, (right - left + 1) / 2.f, (bottom - top + 1) / 2.f};
   };
   auto header = frame(e, *draw, out / "header-left.png", {218, 90});
-  for (auto [x, width] : {std::pair{17.f, 40.f}, std::pair{68.f, 51.f}, std::pair{122.f, 22.f}}) {
+  for (auto [x, width] : {std::pair{14.f, 34.f}, std::pair{57.f, 40.f}, std::pair{108.f, 51.f}, std::pair{162.f, 22.f}}) {
     check(std::abs(bounds(header, {x, 10, width, 42}).center().y - kHeaderCenter) <= 1, "Slot label off center");
   }
   // The middle stays completely clear until a hint is requested.
   for (int y = 2; y < (kHeaderHeight - 1) * 2; ++y)
-    for (int x = 155 * 2; x < header->w; ++x)
+    for (int x = 196 * 2; x < header->w; ++x)
       check(channel(*header, x, y) == channel(*header, 0, y), "Text or divider leaked into the workspace header");
   e.action("guide-hint");
   auto hint_open = frame(e, *draw, out / "header-hint.png", {218, 90});
@@ -1077,19 +1077,45 @@ void toolbar_ink(const fs::path& out) {
   check(sign.w >= 5 && sign.h <= 3 && std::abs(sign.center().y - 90) <= 2, "ReLU example lost its minus");
   e.action("intro-go");
 
-  // Changing 0 보기 to 3 보기 should only replace the digit, even on the smallest board.
+  // Changing Try 0 to Try 3 should move no surrounding text.
+  e.s.settings.reduced = true;
   e.s.start(puzzle_for("1-1"), e.w, e.h - kHeaderHeight);
   const auto& g = e.graph();
   e.apply(connect(g, {io_node(g, "x"), Side::Out, 0}, {io_node(g, "y"), Side::In, 0}).graph);
-  auto zero = frame(e, *draw, out / "compare-zero.png", tools);
+  const Pt input_tools{218, 90};
+  auto zero = frame(e, *draw, out / "compare-zero.png", input_tools);
   auto compare = std::find_if(e.controls.begin(), e.controls.end(), [](const auto& c) { return c.id == "guide-compare"; });
-  check(compare != e.controls.end() && compare->label == "0 보기", "Missing comparison input");
-  const float cx = compare->box.center().x - tools.x;
+  check(compare != e.controls.end() && compare->label == "Try 0", "Missing comparison input");
+  const auto switch_center = compare->box.center();
+  const float cx = switch_center.x - input_tools.x;
   e.action("guide-compare");
-  auto three = frame(e, *draw, out / "compare-three.png", tools);
-  check(changed_pixels(zero, three, {cx - 28, kHeaderCenter - tools.y - 16, 22, 32}) > 10 &&
-            !changed_pixels(zero, three, {cx - 6, kHeaderCenter - tools.y - 19, 40, 38}),
+  auto three = frame(e, *draw, out / "compare-three.png", input_tools);
+  check(changed_pixels(zero, three, {cx + 20, kHeaderCenter - input_tools.y - 16, 18, 32}) > 10 &&
+            !changed_pixels(zero, three, {cx - 43, kHeaderCenter - input_tools.y - 19, 63, 38}),
         "Switching inputs shifted the text next to the digit");
+  const auto pin = e.screen(anchor(*e.graph().find(io_node(e.graph(), "x"))));
+  const int at = e.s.sample;
+  auto base = frame(e, *draw, out / "try-idle.png", pin);
+  e.keyboard_focus = true;
+  e.mouse_after_focus = false;
+  e.focus = "guide-close";
+  auto folded = frame(e, *draw, out / "try-focus.png", tools);
+  pointer(e, SDL_EVENT_MOUSE_MOTION, switch_center);
+  auto preview = frame(e, *draw, out / "try-preview.png", pin);
+  auto hovering_switch = frame(e, *draw, out / "try-mouse.png", tools);
+  e.keyboard_focus = false;
+  auto mouse_only = frame(e, *draw, out / "try-only.png", tools);
+  const Box help{-208, -88, 414, 60};
+  check(changed_pixels(folded, hovering_switch, help) > 50 && !changed_pixels(hovering_switch, mouse_only, help),
+        "Keyboard outline remained on the guide while previewing other inputs with the mouse");
+  pointer(e, SDL_EVENT_MOUSE_BUTTON_DOWN, switch_center);
+  pointer(e, SDL_EVENT_MOUSE_MOTION, {470, 32});
+  pointer(e, SDL_EVENT_MOUSE_BUTTON_UP, {470, 32});
+  auto cancel = frame(e, *draw, out / "try-cancel.png", pin);
+  check(e.s.sample == at && changed_pixels(base, preview, {-36,-36,72,72}) > 100 &&
+            !changed_pixels(base, preview, {-11,-11,22,22}) &&
+            !changed_pixels(base, cancel, {-36,-36,72,72}),
+        "Preview must only tint the input rim, then release without changing the value");
 
   // A fractional text measurement must not blend the same label into adjacent pixels.
   for (int density : {1, 2}) {
@@ -1245,12 +1271,18 @@ void moving_stock_label(const fs::path& out) {
     e.move(target, e.pick_at + 80000000);
     const auto reason = e.place_shortfall();
     check(shortage == !reason.empty(), "Stock label fixture has wrong inventory");
-    auto text = shortage ? reason : std::string(part_name(Kind::Add)) + " −1";
+    auto text = shortage ? reason : std::string(part_name(Kind::Add, e.s.settings.language));
     auto tip = e.stock_tip(e.preview_bounds(e.placement_point(target)), draw->text_width(text, Font::Small) + 18);
     auto shot = [&](const char* name, Uint64 ms) {
       return frame_at(e, *draw, out / ((shortage ? "warning-" : "stock-") + std::string(name) + ".png"),
                       tip.center(), e.drag_at + ms * 1000000);
     };
+    const auto speed = e.drag_speed;
+    e.drag_speed = 0;
+    auto lifting = shot("lift", 0);
+    // Keep travelling after the pickup delay so speed and age are tested independently.
+    e.drag_at = e.pick_at + 200000000;
+    e.drag_speed = speed;
     auto fast = shot("fast", 0);
     e.s.settings.reduced = true;
     auto reduced = shot("reduced", 1);
@@ -1260,7 +1292,7 @@ void moving_stock_label(const fs::path& out) {
     auto empty = shot("empty", 240);
     const Box label{-tip.w / 2, -12, tip.w, 24};
     check(changed_pixels(still, empty, label) > 50 && !changed_pixels(still, reduced, label) &&
-              !changed_pixels(fast, shortage ? still : empty, label),
+              !changed_pixels(fast, shortage ? still : empty, label) && !changed_pixels(lifting, fast, label),
           "Fast travel flashed a reservation or hid a warning, stationary or reduced-motion label");
     if (!shortage) {
       e.arm(1, false);
@@ -1744,6 +1776,52 @@ struct PassMonitor final : Platform {
   void accessibility(const std::vector<Control>&) override {}
 };
 
+void relu_comparison(const fs::path& out) {
+  auto e = board();
+  e.s.start(puzzle_for("2-1"), e.w, e.h - kHeaderHeight);
+  const auto& g = e.graph();
+  auto relu = g.edges[2].to.node, plus = g.edges[3].to.node;
+  auto bend = e.node_bounds(*g.find(relu));
+  const Pt center{bend.center().x, bend.y - 52};
+  const Box upper{-86, -36, 172, 22}, lower{-86, -11, 172, 22};
+  auto d = std::unique_ptr<Draw>(Draw::offscreen(e.w, e.h, 2));
+  auto blank = frame(e, *d, out / "difference-empty.png", center);
+  e.s.history.apply(connect(g, {relu, Side::Out, 0}, {plus, Side::In, 0}));
+  e.inspect();
+  auto first = frame_at(e, *d, out / "difference-positive.png", center, (*e.last_check + 1550) * 1000000);
+  check(changed_pixels(blank, first, upper) > 120 && changed_pixels(blank, first, lower) > 120,
+        "a straight solve skipped the two signs at ReLU");
+  e.action("guide-compare");
+  auto swapped = frame_at(e, *d, out / "difference-switched.png", center, e.guide_started);
+  auto arrived = frame_at(e, *d, out / "difference-negative.png", center, e.guide_started + 1800000000);
+  check(e.s.sample == 1 && e.s.passed() && changed_pixels(first, swapped, upper) > 80 &&
+            changed_pixels(first, swapped, lower) > 80 && !changed_pixels(swapped, arrived, upper) &&
+            !changed_pixels(swapped, arrived, lower), "the comparison blinked or lost its active row");
+  e.action("guide-close");
+  auto hidden = frame(e, *d, out / "difference-hidden.png", center);
+  check(!changed_pixels(blank, hidden, upper) && !changed_pixels(blank, hidden, lower),
+        "folding the tutorial left a formula on the board");
+
+  check(e.s.open("2-2", 0, OpenMode::Extend, e.w, e.h - kHeaderHeight), "cannot carry ReLU into sorting");
+  auto sorted = e.graph();
+  const auto lo = io_node(sorted, "lo");
+  const auto minus = part(sorted, Kind::Sub, sorted.find(plus)->x, sorted.find(lo)->y);
+  sorted = connect(sorted, {io_node(sorted, "a"), Side::Out, 0}, {minus, Side::In, 0}).graph;
+  sorted = connect(sorted, {relu, Side::Out, 0}, {minus, Side::In, 1}).graph;
+  sorted = connect(sorted, {minus, Side::Out, 0}, {lo, Side::In, 0}).graph;
+  e.s.history = History(sorted);
+  e.inspect();
+  check(e.s.passed() && e.cascade, "missing split signal");
+  const auto bounds = e.node_bounds(*sorted.find(minus));
+  const Pt formula{bounds.center().x, bounds.y - 22};
+  const Box line{-70, -12, 140, 24};
+  const auto hit = (*e.last_check + Uint64(e.layer_ms * e.cascade->last)) * 1000000;
+  auto arrival = frame_at(e, *d, out / "split-contact.png", formula, hit);
+  auto hold = frame_at(e, *d, out / "split-hold.png", formula, hit + 350000000);
+  auto clear = frame_at(e, *d, out / "split-settled.png", formula, hit + 1100000000);
+  check(!changed_pixels(arrival, hold, line) && changed_pixels(hold, clear, line) > 100,
+        "sort arithmetic should hold through contact and clear after the pulse");
+}
 void task_preview(const fs::path& out) {
   PassMonitor monitor;
   auto e = board();
@@ -1785,6 +1863,7 @@ void task_preview(const fs::path& out) {
         "Reduced motion must show both outputs immediately and silently");
 
   // The title is on the example page now. Synthetic bold used to fill the vertical strokes of 빼.
+  e.s.settings.language = Language::Korean;
   e.s.start(puzzle_for("1-2"), e.w, e.h - kHeaderHeight);
   e.open_intro(Intro::Example);
   const auto title = frame(e, *draw, out / "subtract-title.png", {218, 90});
@@ -1908,11 +1987,11 @@ void verdict_marks(const fs::path& out) {
   e.s.start(puzzle_for("1-1"), e.w, e.h - kHeaderHeight);
   e.s.settings.sound = true;
   auto draw = std::unique_ptr<Draw>(Draw::offscreen(e.w, e.h, 2));
-  const Pt header{218, 90}, cases{e.w - 218.f, e.h - 90.f};
+  const Pt header{e.w / 2.f, 90}, cases{e.w - 218.f, e.h - 90.f};
   auto shot = [&](const char* name, int ms, Pt center) {
     return frame_at(e, *draw, out / name, center, (e.last_check.value_or(SDL_GetTicks()) + ms) * 1000000);
   };
-  const Box readout{54, 57, 70, 21}, middle_header{-58, -90, 276, kHeaderHeight - 1};
+  const Box readout{54, 57, 70, 21}, middle_header{-166, -90, 332, kHeaderHeight - 1};
   auto ink = [](const Surface& image, Box area, bool green) {
     int count = 0;
     for (int j = 0; j < int(area.h * 2); ++j) {
@@ -2088,7 +2167,7 @@ void verdict_marks(const fs::path& out) {
   auto error_header = shot("subtract-header.png", 0, header);
   check(!changed_pixels(fresh, error_header, middle_header), "A failed check added unsolicited instructions");
   auto miss = shot("result-miss.png", 460, cases);
-  check(std::string(verdict_label(*e.s.verdict)) == "검사 실패", "A complete miss was labeled partial");
+  check(std::string(verdict_label(*e.s.verdict, e.s.settings.language)) == "Failed", "A complete miss was labeled partial");
   check(e.s.verdict->first_counterexample && red(miss) > 100 && !green(miss),
         "Wrong case missing its red cross or showing a pass");
   auto pin = e.screen(port(*e.graph().find(io_node(g, "d")), Side::In));
@@ -2539,6 +2618,7 @@ int main(int argc, char** argv) {
       terminal_alignment(out);
       concurrent_edits(out);
       signal_motion(out);
+      relu_comparison(out);
       task_preview(out);
       map_feedback(out);
       pass_sound();

@@ -10,6 +10,7 @@
 #include <fstream>
 #include <unistd.h>
 #include <sstream>
+#include <stdexcept>
 
 namespace nnc {
 void setup_preset(Editor& a, const std::string& name) {
@@ -132,7 +133,7 @@ int main(int argc, char** argv) try {
 #endif
   SDL_SetAppMetadata(name, nullptr, nullptr);
   if (!SDL_Init(SDL_INIT_VIDEO) || !TTF_Init())
-    return 1;
+    throw std::runtime_error(SDL_GetError());
   SDL_Rect usable{};
   SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &usable);
   Editor a;
@@ -140,10 +141,7 @@ int main(int argc, char** argv) try {
   a.h = std::clamp(usable.h - 40, 720, 900);
   a.win = SDL_CreateWindow(name, a.w, a.h,
                            SDL_WINDOW_METAL | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE);
-  if (!a.win) {
-    SDL_Log("%s", SDL_GetError());
-    return 1;
-  }
+  if (!a.win) throw std::runtime_error(SDL_GetError());
   SDL_SetWindowMinimumSize(a.win, 1100, 720);
   SDL_GetWindowSize(a.win, &a.w, &a.h);
   SDL_RaiseWindow(a.win);
@@ -162,25 +160,29 @@ int main(int argc, char** argv) try {
       SDL_free(pref);
     }
   }
-  std::string err;
-  a.prefs_writable = read_session(a.directory, a.s, true, err);
-  if (preset.empty())
-    a.workspace_writable = read_session(a.directory, a.s, false, err);
-  else
+  if (preset.empty() && (csv.empty() || !a.directory.empty())) {
+    auto problem = a.open_profile();
+    if (!problem.empty()) {
+      if (!a.directory.empty()) problem += a.s.text("\n\nSave folder\n", "\n\n저장 폴더\n") + a.directory.string();
+      SDL_ShowSimpleMessageBox(a.workspace_writable ? SDL_MESSAGEBOX_WARNING : SDL_MESSAGEBOX_ERROR,
+                               name, problem.c_str(), a.win);
+      if (!a.workspace_writable) return 1;
+    }
+  } else if (!preset.empty()) {
+    std::string err;
+    a.prefs_writable = read_session(a.directory, a.s, true, err);
     setup_preset(a, preset);
-  if (!err.empty())
-    a.say("저장 파일을 읽을 수 없어요 · " + err);
+  }
+  platform->set_language(a.s.settings.language);
   a.capture_file =
       std::filesystem::temp_directory_path() / ("thinking-circuit-" + std::to_string(getpid()) + ".png");
   a.thumbnail_file = a.capture_file.string() + ".last.png";
-  if (sample >= 0)
-    a.sample(sample);
-  if (check)
-    a.inspect();
-  if (preset.empty() && csv.empty() && seconds == 0 && sample < 0 && !check) {
-    a.has_session = a.workspace_writable && !a.directory.empty() &&
-                std::filesystem::exists(a.directory / "campaign.json");
+  if (preset.empty() && csv.empty() && seconds == 0 && sample < 0 && !check)
     a.open_intro(Intro::Lobby);
+  else {
+    a.has_session = true;
+    if (sample >= 0) a.sample(sample);
+    if (check) a.inspect();
   }
   auto recording = csv.empty() ? nullptr : std::make_shared<PresentationLog>();
   TimingInputs timing;
@@ -203,6 +205,18 @@ int main(int argc, char** argv) try {
     }
     if (seconds > 0 && (SDL_GetTicksNS() - start) / 1e9 >= seconds)
       quit = true;
+    if (quit && a.editing) a.action("constant-cancel");
+    if (quit && a.has_session && !a.directory.empty() && !a.save() && seconds == 0 && csv.empty()) {
+      const SDL_MessageBoxButtonData buttons[] = {
+          {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT | SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, a.s.text("Return to Game", "게임으로 돌아가기")},
+          {0, 1, a.s.text("Quit Without Saving", "저장하지 않고 종료")}};
+      const SDL_MessageBoxData prompt = {
+          SDL_MESSAGEBOX_WARNING, a.win, name,
+          a.s.text("Couldn't save the latest changes.\nCheck permissions and free space before quitting.", "최근 변경 사항을 저장하지 못했어요.\n폴더 권한과 디스크 여유 공간을 확인한 뒤 다시 종료해 주세요."),
+          2, buttons, nullptr};
+      int choice = 0;
+      quit = SDL_ShowMessageBox(&prompt, &choice) && choice == 1;
+    }
     if (!drawable) {
       SDL_Delay(1);
       continue;
@@ -234,10 +248,6 @@ int main(int argc, char** argv) try {
       platform->accessibility(accessible);
     }
   }
-  if (a.editing)
-    a.action("constant-cancel");
-  if (a.has_session && !a.directory.empty())
-    a.save();
   bool recorded = true;
   if (recording) {
     recorded = recording->drain(std::chrono::seconds(2));
@@ -262,5 +272,8 @@ int main(int argc, char** argv) try {
   return recorded ? 0 : 1;
 } catch (const std::exception& e) {
   fprintf(stderr, "Workbench: %s\n", e.what());
+  if (argc == 1)
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, SDL_GetAppMetadataProperty(SDL_PROP_APP_METADATA_NAME_STRING),
+                             "Couldn't start the game. Try opening it again. If the problem persists, reinstall the app.", nullptr);
   return 1;
 }

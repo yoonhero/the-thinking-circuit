@@ -18,6 +18,7 @@ struct Saved {
 struct Settings {
   bool grid = true, reduced = false, sound = false;
   int volume = 35;
+  Language language = Language::English;
 };
 struct Workspace {
   Puzzle puzzle = sort2();
@@ -25,6 +26,7 @@ struct Workspace {
   std::optional<Graph> checked;
   std::optional<Verdict> verdict;
   int sample = 0;
+  std::optional<int> first_example;  // Set until this slot's first visit reaches the board.
   Camera camera;
   std::uint32_t tray_sorter_id = 0;
   std::string folded;
@@ -37,6 +39,9 @@ inline constexpr int kSlots = 3;
 enum class OpenMode { Resume, Duplicate, Restart, Extend };
 struct Session : Workspace {
   Settings settings;
+  const char* text(const char* english, const char* korean) const {
+    return localized(settings.language, english, korean);
+  }
   std::vector<Saved> library;
   std::string library_id;
   std::uint32_t next_definition = 1;

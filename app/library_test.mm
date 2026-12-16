@@ -52,6 +52,8 @@ static void check_sorting_progression(const std::filesystem::path& directory,
   std::unique_ptr<Platform> platform(create_cocoa_platform(host, [&](auto k, auto v) { e.action(k, v); }));
   e.platform = platform.get();
   e.directory = directory;
+  e.s.settings.language = Language::Korean;
+  platform->set_language(e.s.settings.language);
   e.s.start(sort2(), e.w, e.h - kHeaderHeight);
   e.s.settings.reduced = true;
   auto press = [&](const char* id) { click(e, control(e, id).center()); };

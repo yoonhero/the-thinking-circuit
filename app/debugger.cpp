@@ -38,18 +38,18 @@ void Editor::playback_controls() {
   auto add = [&](float x, float width, std::string id, std::string label, bool enabled = true) {
     controls.push_back({{b.x + x, y, width, 32}, id, label, enabled});
   };
-  add(15, 34, "trace-first", "처음 · Home", back);
-  add(54, 34, "trace-prev", "이전 단계 · ←", back);
-  add(96, 34, "trace-play", playback->playing ? "일시정지 · Space" : forward ? "재생 · Space" : "처음부터 재생 · Space");
-  add(138, 34, "trace-next", "다음 단계 · →", forward);
-  add(177, 34, "trace-last", "마지막 · End", forward);
-  add(220, 48, "trace-rate", "재생 속도 " + number(playback->speed) + "×  →  " +
+  add(15, 34, "trace-first", s.text("First step · Home", "처음 · Home"), back);
+  add(54, 34, "trace-prev", s.text("Previous step · ←", "이전 단계 · ←"), back);
+  add(96, 34, "trace-play", playback->playing ? s.text("Pause · Space", "일시정지 · Space") : forward ? s.text("Play · Space", "재생 · Space") : s.text("Replay · Space", "처음부터 재생 · Space"));
+  add(138, 34, "trace-next", s.text("Next step · →", "다음 단계 · →"), forward);
+  add(177, 34, "trace-last", s.text("Last step · End", "마지막 · End"), forward);
+  add(220, 48, "trace-rate", s.text("Speed ", "재생 속도 ") + number(playback->speed) + "×  →  " +
                                  number(playback->next_speed()) + "×");
-  add(382, 32, "trace-close", "조립으로 · Esc");
+  add(382, 32, "trace-close", s.text("Back to board · Esc", "조립으로 · Esc"));
   y = b.y + 47;
   // The knob is centered on the first and last tick, so both its halves must respond.
   constexpr float inset = trackInset - knobRadius;
-  add(inset, b.w - 2 * inset, "trace-seek", "단계 이동  " + std::to_string(playback->step) + " / " +
+  add(inset, b.w - 2 * inset, "trace-seek", s.text("Step  ", "단계 이동  ") + std::to_string(playback->step) + " / " +
                                                 std::to_string(playback->trace.last) + "  ·  ← →");
 }
 void Editor::scrub(float x) {
@@ -179,7 +179,7 @@ void Editor::draw_transport(Draw& d, const Control& c, bool over) {
   if (c.id == "trace") {
     d.round_rect(r.x, r.y, r.w, r.h, 12, over ? kFaint : kPaper);
     d.image("sf:waveform.path", r.x + 5, p.y - 8, 16, 16, kInk);
-    d.text("계산 보기", r.x + 26, p.y - 8, Font::Small, kInk);
+    d.text(s.text("Inspect", "계산 보기"), r.x + 26, p.y - 8, Font::Small, kInk);
     return;
   }
   auto& v = *playback;
@@ -327,8 +327,8 @@ std::string Editor::probe_formula(const Node& n) const {
     }
   }
   formula += (n.kind == Kind::Circuit ? "  →  " : " = ") + result;
-  if (n.kind == Kind::Output) formula += "   목표 " + number(s.puzzle.cases[s.sample].target.at(n.name));
-  if (result == "—") formula += "  연결 대기";
+  if (n.kind == Kind::Output) formula += s.text("   Target ", "   목표 ") + number(s.puzzle.cases[s.sample].target.at(n.name));
+  if (result == "—") formula += s.text("  Not wired", "  연결 대기");
   return formula;
 }
 void Editor::draw_probe(Draw& d) {

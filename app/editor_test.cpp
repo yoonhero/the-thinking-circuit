@@ -222,7 +222,7 @@ int main() {
   a.undo(true);
   REQUIRE(a.graph().find(4)->constant == -2 && a.s.passed());
   edit(4, "-");
-  REQUIRE(a.s.passed() && a.notice.find("기존 값") != std::string::npos);
+  REQUIRE(a.s.passed() && a.notice.find("previous value") != std::string::npos);
   edit(4, "-1");
   REQUIRE(!a.s.passed());
   a.undo();
@@ -303,7 +303,7 @@ int main() {
   REQUIRE(part_counts(b.graph())[Kind::Relu] == 2);
   b.arm(2, false);  // 세 번째 ReLU: 집히되 부족
   REQUIRE(b.armed);
-  REQUIRE(b.place_shortfall() == "ReLU 1개 부족");
+  REQUIRE(b.place_shortfall() == "ReLU · 1 over limit");
   auto snapshot = b.graph();
   b.place({600, 300});  // 부족한 drop: 거부, 여전히 집은 상태, 그래프 불변
   REQUIRE(b.graph() == snapshot && b.armed);
@@ -418,7 +418,7 @@ int main() {
       relu_tray = ctl.box;
   REQUIRE(relu_tray.w > 0);
   sh.down({relu_tray.x + relu_tray.w / 2, relu_tray.y + relu_tray.h / 2});  // 비활성 트레이 클릭
-  REQUIRE(sh.armed && sh.place_shortfall() == "ReLU 1개 부족");
+  REQUIRE(sh.armed && sh.place_shortfall() == "ReLU · 1 over limit");
 
   // Stage C 부분 저장: 선택한 두 연산을 추출해 저장. 통과 불필요, 원본 유지.
   Editor pc;
@@ -588,9 +588,9 @@ int main() {
   sf.action("close");
   auto before_delete = sf.graph();
   sf.remove();
-  REQUIRE(!sf.graph().find(s4relu) && sf.notice.starts_with("저장할 수 없어요"));
+  REQUIRE(!sf.graph().find(s4relu) && sf.notice.starts_with("Can't save"));
   sf.action("undo");
-  REQUIRE(sf.graph() == before_delete && sf.notice.starts_with("저장할 수 없어요"));
+  REQUIRE(sf.graph() == before_delete && sf.notice.starts_with("Can't save"));
   std::filesystem::remove(tmp4);
 
   {
@@ -732,7 +732,7 @@ int main() {
   for (auto& n : rv.s.library.front().graph.nodes)
     if (n.kind == Kind::Relu) n.kind = Kind::MulConst;
   rv.action("apply-revision");
-  REQUIRE(rv.revision_review && rv.revision_review->error.find("1개 초과") != std::string::npos);
+  REQUIRE(rv.revision_review && rv.revision_review->error.find("1 over") != std::string::npos);
   rv.action("confirm-revision");
   REQUIRE(rv.graph() == board_before_big);
   rv.action("back");

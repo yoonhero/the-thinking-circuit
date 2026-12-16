@@ -1,6 +1,7 @@
 // Exercise native first responders in a never-ordered, background-only window.
 // Commands are delivered directly to the shipping handlers, never to the OS input stream.
 #import "composer.hpp"
+#import "settings_view.hpp"
 #import <QuartzCore/QuartzCore.h>
 #include "editor.hpp"
 #include "platform_cocoa.hpp"
@@ -73,6 +74,14 @@ void tab(NNCComposer* composer, bool backwards = false) {
 void press(NSControl* control) {
   check(control && control.enabled && [control sendAction:control.action to:control.target],
         "Missing enabled native action");
+}
+void checkButtonWidths(NSView* panel) {
+  for (NSView* child in panel.subviews) {
+    if (![child isKindOfClass:NNCButton.class]) continue;
+    auto button = (NNCButton*)child;
+    check(button.attributedTitle.size.width + 12 <= NSWidth(button.frame),
+          [@"Clipped button: " stringByAppendingString:button.title].UTF8String);
+  }
 }
 void shot(NSView* view, const std::filesystem::path& directory, const char* name) {
   if (directory.empty()) return;
@@ -167,8 +176,10 @@ void check_accessibility(NSView* host) {
   a.workspace_writable = false;
   a.s.start(sort2(), a.w, a.h - kHeaderHeight);
   a.s.settings.reduced = true;
+  a.s.settings.language = Language::Korean;
   auto platform = std::unique_ptr<Platform>(create_cocoa_platform(host, [&](auto k, auto v) { a.action(k, v); }));
   a.platform = platform.get();
+  a.platform->set_language(a.s.settings.language);
   auto publish = [&] {
     a.setup_controls();
     platform->accessibility(a.controls);
@@ -229,8 +240,15 @@ void check_settings_motion(NSWindow* window, NSView* host, const std::filesystem
   a.platform = platform.get();
   [window makeFirstResponder:host];
   a.action("settings");
-  NSView* pane = find(host, @"display").superview.superview;
+  auto* pane = (NNCSettings*)find(host, @"display").superview.superview;
   check([pane.layer animationForKey:@"paper-entrance"], "Missing settings entrance");
+  for (NSString* name in @[ @"display", @"sound-page", @"controls", @"language" ])
+    check([pane handleKey:key(window, 48)] && window.firstResponder == find(host, name),
+          "Settings keyboard order skipped a control");
+  check([pane handleKey:key(window, 36)] && a.s.settings.language == Language::Korean &&
+            window.firstResponder == find(host, @"language"), "Return lost the language row");
+  check([pane handleKey:key(window, 49)] && a.s.settings.language == Language::English &&
+            window.firstResponder == find(host, @"language"), "Space lost the language row");
   press(find(host, @"display"));
   auto* grid = find(host, @"grid");
   auto knob = [&] { return [[grid valueForKey:@"knobProgress"] doubleValue]; };
@@ -257,7 +275,7 @@ void check_settings_motion(NSWindow* window, NSView* host, const std::filesystem
 }
 void check_dialogs(NSView* host, const std::filesystem::path& shots) {
   Editor a;
-  a.workspace_writable = false;
+  a.workspace_writable = a.prefs_writable = false;
   a.s.start(sort2(), a.w, a.h - kHeaderHeight);
   a.s.settings.reduced = true;
   auto platform = std::unique_ptr<Platform>(create_cocoa_platform(host, [&](auto k, auto v) { a.action(k, v); }));
@@ -269,15 +287,30 @@ void check_dialogs(NSView* host, const std::filesystem::path& shots) {
   a.action("puzzles");
   auto* row = find(host, @"open-2-2");
   check(row && !find(host, @"open-2-3").enabled, "Chooser unlocked three-sort without a comparator");
-  check([row.accessibilityLabel containsString:@"현재 문제"] &&
-            ![find(host, @"open-1-3").accessibilityLabel containsString:@"현재 문제"], "Missing current puzzle");
+  check([row.accessibilityLabel containsString:@"Current"] && [row.accessibilityLabel containsString:@"Sort Two"] &&
+            ![find(host, @"open-1-3").accessibilityLabel containsString:@"Current"], "Missing current puzzle");
+  checkButtonWidths(row.superview);
   shot(row.superview, shots, "puzzles.png");
+  press(find(host, @"close"));
+  a.action("settings");
+  press(find(host, @"language"));
+  press(find(host, @"close"));
+  a.action("puzzles");
+  row = find(host, @"open-2-2");
+  check([row.accessibilityLabel containsString:@"두 칸 정렬기"] &&
+            [row.accessibilityLabel containsString:@"현재 문제"] &&
+            [find(host, @"slot-2-2-A").accessibilityLabel containsString:@"작업본"] &&
+            a.graph() == original, "Switching language lost the active draft or its labels");
+  checkButtonWidths(row.superview);
+  shot(row.superview, shots, "puzzles-ko.png");
   press(find(host, @"lobby"));
   check(a.intro && a.page == Page::None, "Lobby did not dismiss the puzzle panel");
   a.action("settings");
   check(a.page == Page::Settings, "Settings unavailable from lobby");
+  press(find(host, @"language"));
   press(find(host, @"close"));
-  check(a.intro && a.page == Page::None, "Closing settings left the lobby");
+  check(a.s.settings.language == Language::English && a.intro && a.page == Page::None,
+        "Changing language left the lobby");
   a.action("map");
   a.action("open-2-2");
   check(!a.intro && a.page == Page::None && a.graph() == original, "Reopening active board changed it");
@@ -294,12 +327,13 @@ void check_dialogs(NSView* host, const std::filesystem::path& shots) {
             a.intro && a.intro->view == Intro::Example, "open neuron C");
   a.action("intro-go");
   a.action("puzzles");
+  checkButtonWidths(find(host, @"open-1-3").superview);
   shot(find(host, @"open-1-3").superview, shots, "switch.png");
   press(find(host, @"open-2-2"));
   check(a.s.last_slot("2-2") == 1 && a.graph() == original, "title did not restore B");
   a.action("puzzles");
   press(find(host, @"restart"));
-  check([find(host, @"confirm-restart").accessibilityLabel isEqual:@"다시 시작"], "Restart looks like a switch");
+  check([find(host, @"confirm-restart").accessibilityLabel isEqual:@"Restart"], "Restart looks like a switch");
   shot(find(host, @"confirm-restart").superview, shots, "restart.png");
   press(find(host, @"back"));
   press(find(host, @"close"));
@@ -327,7 +361,7 @@ void check_dialogs(NSView* host, const std::filesystem::path& shots) {
   a.action("intro-go");
   a.action("puzzles");
   check(!find(host, @"open-1-2").enabled && !find(host, @"slot-1-2-B").enabled &&
-            [find(host, @"slot-1-2-B").toolTip containsString:@"전선 한 가닥"], "Locked slots opened early");
+            [find(host, @"slot-1-2-B").toolTip containsString:@"One Wire"], "Locked slots opened early");
   press(find(host, @"map"));
   check(a.intro && a.intro->view == Intro::Map && a.page == Page::None, "Missing map from workspaces");
   a.action("intro-back");
@@ -345,6 +379,7 @@ void check_search(NSWindow* window, NSView* host) {
   [window makeFirstResponder:host];
   a.action("search");
   auto* field = (NSTextField*)find(host, @"library-search");
+  check([field.placeholderString isEqual:@"Search circuits or ports"], "Library search is not localized");
   auto* text = editing(window, field);
   value(field, @"Alpha");
   [text setMarkedText:@"ㄱ" selectedRange:NSMakeRange(1, 0) replacementRange:NSMakeRange(NSNotFound, 0)];
@@ -419,7 +454,7 @@ void check_composer(NSWindow* window, NSView* host, const std::filesystem::path&
   draft.graph = session.history.now();
   __block int saves = 0, closes = 0;
   auto* composer = [[NNCComposer alloc] initWithFrame:NSMakeRect(50, 50, 900, 500)
-      draft:draft editing:NO action:^(NSString* action, NSString*) {
+      draft:draft editing:NO language:Language::Korean action:^(NSString* action, NSString*) {
         if ([action isEqual:@"save"]) ++saves;
         if ([action isEqual:@"close"]) ++closes;
       }];
@@ -427,6 +462,8 @@ void check_composer(NSWindow* window, NSView* host, const std::filesystem::path&
   [host addSubview:composer];
   [window makeFirstResponder:composer];
   auto* name = (NSTextField*)find(composer, @"circuit-name");
+  check([name.accessibilityLabel isEqual:@"회로 이름"] && [find(composer, @"save").accessibilityLabel isEqual:@"저장"],
+        "Korean composer labels missing");
   std::vector<NSTextField*> fields{name};
   for (Kind kind : {Kind::Input, Kind::Output})
     for (const auto& node : draft.graph.nodes)

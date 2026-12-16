@@ -172,13 +172,14 @@ class MetalDraw final : public Draw {
       return font;
     };
     constexpr auto gothic = "/System/Library/Fonts/AppleSDGothicNeo.ttc", menlo = "/System/Library/Fonts/Menlo.ttc";
-    fonts_[Font::Small] = face(gothic, 12, 0);
-    fonts_[Font::Body] = face(gothic, 14, 0);
-    fonts_[Font::Goal] = face(gothic, 16, 0);
+    fonts_[Font::Small] = face(gothic, 12, 2);
+    fonts_[Font::Body] = face(gothic, 14, 2);
+    fonts_[Font::Goal] = face(gothic, 16, 4);
     fonts_[Font::Title] = face(gothic, 21, 6);  // AppleSDGothicNeo-Bold
     fonts_[Font::Mono] = face(menlo, 13, 0);
     fonts_[Font::Constant] = face(menlo, 16, 1);  // Menlo-Bold
-    fonts_[Font::Value] = face(menlo, 22, 0);
+    fonts_[Font::Value] = face("/System/Library/Fonts/Avenir Next.ttc", 24, 0);
+    TTF_AddFallbackFont(fonts_[Font::Value], fonts_[Font::Mono]);
     fonts_[Font::Micro] = face(menlo, 10, 0);
     TTF_AddFallbackFont(fonts_[Font::Mono], fonts_[Font::Body]);
     // The Korean UI face lacks the mathematical minus used in pin and constant values.

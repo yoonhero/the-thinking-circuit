@@ -7,6 +7,7 @@
 //   - 지운 노드·선의 id는 다시 쓰지 않는다.
 // 모든 편집은 새 Graph를 돌려준다. 실패하면 원래 그래프와 이유를 돌려준다. 실행 취소 단위는 편집 하나다.
 #pragma once
+#include "language.hpp"
 #include <cstdint>
 #include <memory>
 #include <map>
@@ -80,7 +81,7 @@ enum class Error {
   Protected,      // 퍼즐 입출력 노드는 지울 수 없음
 };
 
-const char* message(Error e);  // 화면에 보일 한국어 문장
+const char* message(Error e, Language language);
 
 struct Graph {
   std::vector<Node> nodes;

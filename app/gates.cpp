@@ -130,22 +130,22 @@ void draw_public_pin(Draw& d, Pt p, const Node& pin, float scale, float opacity)
   }
   d.disc(p.x, p.y, 1.7f * scale, ink);
 }
-const char* part_name(Kind k) {
+const char* part_name(Kind k, Language language) {
   switch (k) {
     case Kind::Sub:
-      return "빼기";
+      return localized(language, "Subtract", "빼기");
     case Kind::Add:
-      return "더하기";
+      return localized(language, "Add", "더하기");
     case Kind::Relu:
       return "ReLU";
     case Kind::MulConst:
-      return "상수 곱하기";
+      return localized(language, "Multiply by a constant", "상수 곱하기");
     case Kind::AddConst:
-      return "상수 더하기";
+      return localized(language, "Add a constant", "상수 더하기");
     case Kind::Circuit:
-      return "회로";
+      return localized(language, "Circuit", "회로");
     default:
-      return "조각";
+      return localized(language, "Part", "조각");
   }
 }
 const char* gate_asset(const Node& n, bool active) {

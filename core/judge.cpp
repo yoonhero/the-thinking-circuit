@@ -120,14 +120,14 @@ static LimitError stock(const Puzzle& p, const Graph& board) {
   return LimitError::None;
 }
 
-std::string stock_error(const Puzzle& p, const Graph& board) {
+std::string stock_error(const Puzzle& p, const Graph& board, Language language) {
   auto error = stock(p, board);
   if (error == LimitError::None) return {};
-  if (!p.sorters) return "이 문제에서는 기본 조각만 사용할 수 있어요.";
-  if (p.id == "3-1") return "보관한 정렬기와 빼기를 하나씩만 쓸 수 있어요.";
+  if (!p.sorters) return localized(language, "Use only the parts in the tray.", "이 문제에서는 기본 조각만 사용할 수 있어요.");
+  if (p.id == "3-1") return localized(language, "Use one saved sorter and one subtractor.", "보관한 정렬기와 빼기를 하나씩만 쓸 수 있어요.");
   switch (error) {
-    case LimitError::ForbiddenPart: return "두 수를 작은 값·큰 값 순서로 내보내는 회로만 쓸 수 있어요.";
-    case LimitError::TooManyParts: return "비교 회로는 세 개까지 놓을 수 있어요.";
+    case LimitError::ForbiddenPart: return localized(language, "Use a circuit that puts the smaller number first.", "두 수를 작은 값·큰 값 순서로 내보내는 회로만 쓸 수 있어요.");
+    case LimitError::TooManyParts: return localized(language, "You can use up to three sorters.", "비교 회로는 세 개까지 놓을 수 있어요.");
     default: return {};
   }
 }
@@ -204,7 +204,7 @@ NodeId io_node(const Graph& g, const std::string& name) {
 Puzzle sort2() {
   Puzzle p;
   p.id = "2-2";
-  p.title = "두 칸 정렬기";
+  p.titles = {"Sort Two", "두 칸 정렬기"};
   p.next = "3-1";
   p.tray = {Kind::Sub, Kind::Add, Kind::Relu};
   p.input_names = {"a", "b"};
@@ -239,7 +239,7 @@ bool is_compare_swap(const Graph& definition) {
 Puzzle sort3() {
   Puzzle p;
   p.id = "2-3";
-  p.title = "세 칸 정렬기";
+  p.titles = {"Sort Three", "세 칸 정렬기"};
   p.sorters = kSort3Comparators;
   p.input_names = {"a", "b", "c"};
   p.output_names = {"x1", "x2", "x3"};
@@ -262,7 +262,7 @@ Puzzle sort3() {
 Puzzle neuron() {
   Puzzle p;
   p.id = "1-3";
-  p.title = "문턱과 기울기";
+  p.titles = {"Slope and Cutoff", "문턱과 기울기"};
   p.tray = {Kind::MulConst, Kind::AddConst, Kind::Relu};
   p.input_names = {"x"};
   p.output_names = {"y"};
@@ -276,7 +276,7 @@ Puzzle neuron() {
 static Puzzle signal() {
   Puzzle p;
   p.id = "1-1";
-  p.title = "전선 한 가닥";
+  p.titles = {"One Wire", "전선 한 가닥"};
   p.next = "1-2";
   p.input_names = {"x"};
   p.output_names = {"y"};
@@ -287,7 +287,7 @@ static Puzzle signal() {
 static Puzzle difference() {
   Puzzle p;
   p.id = "1-2";
-  p.title = "빼는 순서";
+  p.titles = {"Subtraction", "빼는 순서"};
   p.next = "2-1";
   p.input_names = {"a", "b"};
   p.output_names = {"d"};
@@ -301,7 +301,7 @@ static Puzzle difference() {
 static Puzzle maximum() {
   Puzzle p = sort2();
   p.id = "2-1";
-  p.title = "큰 수 고르기";
+  p.titles = {"Larger of Two", "큰 수 고르기"};
   p.next = "2-2";
   p.output_names = {"hi"};
   for (auto& c : p.cases) c.target.erase("lo");
@@ -312,7 +312,7 @@ static Puzzle maximum() {
 static Puzzle unequal() {
   Puzzle p;
   p.id = "3-1";
-  p.title = "XOR";
+  p.titles = {"XOR", "XOR"};
   p.sorters = 1;
   p.tray = {Kind::Sub};
   p.input_names = {"x", "y"};
@@ -332,6 +332,6 @@ const std::vector<Puzzle>& campaign() {
 }
 const Puzzle& puzzle_for(const std::string& id) {
   for (const auto& p : campaign()) if (p.id == id) return p;
-  throw std::runtime_error("알 수 없는 문제");
+  throw std::runtime_error("Unknown stage");
 }
 }  // namespace nnc

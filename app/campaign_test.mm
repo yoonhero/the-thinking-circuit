@@ -2,6 +2,7 @@
 #include "editor.hpp"
 #include <SDL3_ttf/SDL_ttf.h>
 #include <algorithm>
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 using namespace nnc;
@@ -18,6 +19,84 @@ void complete_maximum(Session& s, int w, int h) {
   s.history.apply(wire);
   s.inspect();
   require(s.passed() && s.open("2-2", 0, OpenMode::Resume, w, h), "open sort after maximum");
+}
+
+void player_profile(const fs::path& root) {
+  Editor e;
+  e.s.start(campaign().front(), e.w, e.h - kHeaderHeight);
+  require(e.open_profile().find("save folder") != std::string::npos &&
+              !e.workspace_writable && !e.prefs_writable,
+          "missing player path was treated as a successful memory-only save");
+  e.directory = root;
+  require(e.open_profile().empty() && !e.has_session && e.workspace_writable && e.prefs_writable,
+          "empty profile did not start at the first lesson");
+  const auto campaign_file = root / "campaign.json";
+  const auto settings_file = root / "settings.json";
+  const auto intact = [](const fs::path& path) {
+    std::ifstream file(path);
+    std::string line;
+    return std::getline(file, line) && line == "{unfinished";
+  };
+  std::ofstream(campaign_file) << "{unfinished";
+  require(e.open_profile().find("campaign.json") != std::string::npos && !e.workspace_writable,
+          "unreadable campaign did not block startup");
+  e.has_session = true;
+  require(!e.save() && intact(campaign_file), "bad campaign overwritten on exit");
+  e.directory = campaign_file;
+  require(e.open_profile().find("save folder") != std::string::npos && intact(campaign_file),
+          "regular file used as profile directory");
+
+  e.directory = root;
+  complete_maximum(e.s, e.w, e.h - kHeaderHeight);
+  std::string error;
+  require(write_session(root, e.s, false, error), "profile fixture");
+  std::ofstream(settings_file) << "{unfinished";
+  Editor resumed;
+  resumed.directory = root;
+  resumed.s.settings.reduced = true;
+  require(resumed.open_profile().find("settings.json") != std::string::npos &&
+              resumed.has_session && resumed.workspace_writable && !resumed.prefs_writable &&
+              resumed.s.puzzle.id == "2-2" && resumed.s.cleared("2-1") && resumed.s.settings.reduced,
+          "unreadable settings lost progress or system motion preference");
+  require(!resumed.save(true) && resumed.save() && intact(settings_file), "bad settings overwritten");
+  fs::rename(settings_file, root / "settings-backup");
+  require(resumed.open_profile().empty() && resumed.save(true) && intact(root / "settings-backup"),
+          "settings remained disabled after recovery");
+}
+
+void resume_in_smaller_window(const fs::path& root) {
+  std::string error;
+  Editor e;
+  e.directory = root;
+  e.w = 1100;
+  e.h = 720;
+  auto visible = [&] {
+    const auto box = e.circuit_bounds(e.graph());
+    return box.x >= 0 && box.y >= kHeaderHeight && box.x + box.w <= e.w && box.y + box.h <= e.h;
+  };
+  for (const auto& puzzle : campaign()) {
+    Session wide;
+    wide.start(puzzle, 1440, 900 - kHeaderHeight);
+    require(write_session(root, wide, false, error) && e.open_profile().empty(), "restore wide board");
+    require(visible() && e.graph() == wide.history.now(), "restored terminal outside smaller window");
+    for (const auto& n : e.graph().nodes)
+      if (n.kind == Kind::Input || n.kind == Kind::Output)
+        require(!e.node_bounds(n).overlaps(e.inspection_box()) && !e.node_bounds(n).overlaps(e.history_box()),
+                "terminal behind bottom controls");
+  }
+  Session slots;
+  slots.start(puzzle_for("1-2"), 1440, 900 - kHeaderHeight);
+  require(slots.open("1-2", 1, OpenMode::Duplicate, 1440, 900 - kHeaderHeight), "copy wide board");
+  slots.camera = {-700, 9, 1.8};
+  require(write_session(root, slots, false, error) && e.open_profile().empty() &&
+              e.s.camera.x == -700 && e.s.camera.y == 9 && e.s.camera.z == 1.8,
+          "lost deliberate close-up on resume");
+  e.action("puzzles");
+  e.action("slot-1-2-A");
+  require(e.s.last_slot("1-2") == 0 && visible(), "inactive slot lost its output on a smaller screen");
+  e.action("puzzles");
+  e.action("slot-1-2-B");
+  require(e.s.camera.x == -700 && e.s.camera.y == 9 && e.s.camera.z == 1.8, "slot switch reset a manual view");
 }
 
 void progression(const fs::path& root) {
@@ -121,6 +200,19 @@ void slots(const fs::path& root) {
   require(e.page == Page::None && e.graph() == add.graph &&
               e.s.workspace("1-3", 2)->history.now().operation_count() == 2,
           "retry failed");
+
+  e.directory /= "campaign.json";
+  e.open_intro(Intro::Map);
+  const auto clicked = SDL_GetTicks();
+  e.action("open-1-3");
+  require(e.intro && e.intro->view == Intro::Map && e.s.puzzle.id == "2-2" && e.graph() == add.graph &&
+              e.notice.find("save") != std::string::npos && e.notice.find("permissions") != std::string::npos &&
+              e.notice.find(root.string()) == std::string::npos && e.notice_end >= clicked + 5000,
+          "failed map save lost the board or hid the recovery instructions");
+  e.directory = root;
+  e.action("open-1-3");
+  require(!e.intro && e.notice.empty() && e.s.puzzle.id == "1-3" && e.graph().operation_count() == 2,
+          "retry from map did not resume the saved edit");
 }
 
 void reroute_subtraction() {
@@ -156,9 +248,84 @@ void reroute_subtraction() {
   require(e.comparison_case() == -1, "unrelated wiring claimed the maximum hint");
 }
 
-void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
+// Hold the rest of a real solution fixed. Try either signal in either socket,
+// before and after wiring the output, then follow the game's actual hints.
+void difference_hints(const Editor& solved, NodeId sub, const char* result, bool keyboard) {
+  const auto& original = solved.graph();
+  const PortRef inputs[] = {original.edge_into({sub, Side::In, 0})->from, original.edge_into({sub, Side::In, 1})->from};
+  const PortRef end{io_node(original, result), Side::In, 0};
+  Graph base = original;
+  std::erase_if(base.edges, [=](const Edge& edge) { return edge.from.node == sub || edge.to.node == sub; });
+  for (bool output_first : {false, true})
+    for (int source : {0, 1})
+      for (int socket : {0, 1}) {
+        Editor e;
+        e.workspace_writable = false;
+        e.w = solved.w;
+        e.h = solved.h;
+        e.s.start(solved.s.puzzle, e.w, e.h - kHeaderHeight);
+        e.s.camera = solved.s.camera;
+        if (keyboard && e.s.puzzle.id == "3-1") e.s.sample = 3;  // Both sorter pins read 1.
+        e.s.history = History(base);
+        auto hint = [&] {
+          e.showing_hint = true;
+          return e.tutorial_cue(evaluate(e.graph(), e.s.puzzle.cases[e.s.sample].inputs));
+        };
+        auto attach = [&](PortRef from, PortRef to) {
+          e.draft = Draft{from, 0, {}};
+          require(e.finish_wire(to), "invalid connection in hint route");
+        };
+        if (output_first) attach({sub, Side::Out, 0}, end);
+        attach(inputs[source], {sub, Side::In, socket});
+        if (source != socket) {
+          auto cue = hint();
+          require(cue.change && cue.change->from == inputs[source] && cue.change->to.index == socket &&
+                      cue.to && cue.to->id == sub && cue.input == source, "hint repeated the first signal");
+          if (keyboard) {
+            e.focus = "board";
+            e.keyboard_focus = true;
+            e.board_node = sub;
+            e.board_slot = socket;
+            require(e.board_key(SDLK_RETURN, SDL_KMOD_NONE) && e.draft &&
+                        e.board_pin() == PortRef{sub, Side::In, source} && e.board_key(SDLK_RETURN, SDL_KMOD_NONE),
+                    "Enter missed the other subtraction socket");
+          } else {
+            auto at = [&](int i) { return e.screen(port(*e.graph().find(sub), Side::In, i)); };
+            e.down(at(socket));
+            e.move(at(source));
+            e.up(at(source));
+          }
+          require(!e.draft && !e.graph().edge_into({sub, Side::In, socket}), "hint could not move first lead");
+        }
+        auto next = hint();
+        require(!next.change && next.from && next.to && next.to->id == sub && next.input == 1 - source &&
+                    PortRef{next.from->id, Side::Out, next.output} == inputs[1 - source], "lost empty input");
+        attach({next.from->id, Side::Out, next.output}, {sub, Side::In, next.input});
+        if (!output_first) {
+          auto out = hint();
+          require(out.from && out.from->id == sub && out.to && out.to->id == end.node, "lost output after inputs");
+          attach({sub, Side::Out, out.output}, end);
+        }
+        require(hint().control == "check" && check(e.graph(), e.s.puzzle).pass, "following the hint failed");
+        if (output_first) {
+          require(e.s.history.undo(), "cannot revisit the partial subtraction");
+          attach(inputs[source], {sub, Side::In, 1 - source});
+          e.s.inspect();
+          const auto duplicate = hint();
+          require(!e.s.passed() && duplicate.change && !duplicate.to && duplicate.change->to.index == 1 - source,
+                  "duplicate hint must remove only the incorrect connection");
+        }
+      }
+}
+
+void journey(const fs::path& dir, const fs::path& shots, bool keyboard, Language language) {
   Editor e;
   e.directory = dir;
+  require(e.s.settings.language == Language::English, "new players must start in English");
+  e.action("settings");
+  e.action("language", localized(language, "en", "ko"));
+  e.action("back");
+  require(e.s.settings.language == language, "settings did not apply language");
   e.w = keyboard ? 1440 : 1100;
   e.h = keyboard ? 900 : 720;
   e.s.start(campaign().front(), e.w, e.h - kHeaderHeight);
@@ -340,6 +507,11 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   press("intro-go");
   press("open-1-1");
   require(!e.has_session && e.graph().edges.empty(), "first preview created a save");
+  press("lobby");
+  require(e.intro && e.intro->view == Intro::Lobby && !e.has_session && !has("map") &&
+              !fs::exists(dir / "campaign.json"), "leaving the first example created a phantom draft");
+  press("intro-go");
+  press("open-1-1");
   auto advance = [&](std::string next) {
     const auto previous = e.s.puzzle.id;
     press("next-puzzle");
@@ -349,6 +521,16 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     if (keyboard) frame("return-" + next, e.intro->started + 80000000);
     frame("unlock-" + next, e.intro->started + 380000000);
     frame("map-" + next, e.intro->started + 1500000000);
+    if (next == "1-2") {
+      require(!control_box("intro-back").overlaps(control_box("lobby")), "Back and Main menu overlap");
+      press("lobby");
+      require(e.intro && e.intro->view == Intro::Lobby && !e.intro->from_board && e.s.passed(),
+              "leaving the map flashed the board or lost the solved draft");
+      press("intro-go");
+      require(!e.intro && e.s.puzzle.id == previous && e.s.passed(), "resume skipped the solved draft");
+      press("next-puzzle");
+      require(e.intro && e.intro->view == Intro::Map && e.focus == id, "lost the newly opened stage");
+    }
     for (const auto& c : e.controls) {
       if (!c.id.starts_with("open-")) continue;
       auto name = c.id.substr(5);
@@ -384,6 +566,31 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     const auto original = e.graph();
     const auto sample = e.s.sample;
     const auto start = e.intro->sample;
+    auto resume_example = [&] {
+      Editor resumed;
+      std::string error;
+      require(read_session(dir, resumed.s, false, error) && resumed.s.puzzle.id == id &&
+                  resumed.s.first_example == e.intro->sample && resumed.s.sample == sample,
+              "autosave lost the unfinished example or changed the board");
+      resumed.s.settings = e.s.settings;
+      resumed.directory = dir / "interrupted";
+      resumed.open_intro(Intro::Lobby);
+      if (!keyboard && e.s.puzzle.in_tutorial()) {
+        resumed.action("map");
+        require(resumed.intro->resume && resumed.intro->suggested == id, "map lost the pending example");
+        resumed.action("open-" + id);
+      } else resumed.action("intro-go");
+      require(resumed.intro && resumed.intro->first_visit && resumed.intro->view == e.intro->view &&
+                  resumed.intro->sample == e.intro->sample, "resume skipped or reset the example");
+      if (resumed.intro->revealing) resumed.action("intro-go");
+      resumed.action("intro-go");
+      Session entered;
+      require(!resumed.intro && read_session(resumed.directory, entered, false, error) &&
+                  !entered.first_example && entered.sample == e.intro->sample &&
+                  encode_selection(entered.history.now(), "") == encode_selection(original, ""),
+              "entering the board kept a stale preview or lost its selected input");
+    };
+    if (id == "2-2") resume_example();
     frame("begin-" + id, e.intro->started);
     if (e.intro->from_board || id == "1-1") {
       require(e.intro->departing.empty() != keyboard, "paper transition ignored motion setting");
@@ -410,6 +617,7 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     press(is_xor ? "intro-dot-3" : "intro-swap");
     require(e.intro->sample != start && e.graph() == original && e.s.sample == sample,
             "example altered the workspace");
+    resume_example();
     if (is_xor) require(start == 1 && e.intro->sample == 3, "XOR should change one bit");
     if (id == "1-2" || id == "2-2") {
       require((e.intro->swap_ms > 0) == keyboard, "input exchange ignored motion preference");
@@ -509,9 +717,39 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     key(SDLK_RETURN);
   }
   frame("01-wired");
-  require(ctrl("guide-compare").x < example.x && control_box("guide-example") == example &&
+  const auto input_switch = control_box("guide-compare");
+  require(control_box("lobby").x + control_box("lobby").w <= slots.x && slots.x + slots.w < input_switch.x &&
+              input_switch.x + input_switch.w < e.w / 3 && input_switch.center().y == slots.center().y &&
+              control_box("guide-example") == example &&
               control_box("guide-hint") == hint,
-          "connecting a wire moved a header action");
+          "input switch must stay by the draft without moving Example or Hint");
+  {
+    const Graph wired = e.graph();
+    if (!keyboard) {
+      const auto home = ctrl("lobby");
+      pointer(SDL_EVENT_MOUSE_BUTTON_DOWN, home);
+      pointer(SDL_EVENT_MOUSE_BUTTON_UP, slots.center());
+      require(!e.intro && e.page == Page::None, "dragged off Home but navigated");
+      pointer(SDL_EVENT_MOUSE_BUTTON_DOWN, home);
+      key(SDLK_ESCAPE);
+      pointer(SDL_EVENT_MOUSE_BUTTON_UP, home);
+      require(!e.intro && e.page == Page::None, "cancelled Home still navigated");
+    }
+    e.workspace_writable = false;
+    press("lobby");
+    require(!e.intro && e.graph() == wired && !e.notice.empty(), "unsaved board lost on leaving");
+    e.workspace_writable = true;
+    press("lobby");
+    require(e.intro && e.intro->view == Intro::Lobby && e.has_session && has("map"),
+            "no resume after direct return to title");
+    frame("01-home", e.intro->started + 1050000000);
+    Session reopened;
+    std::string error;
+    require(read_session(dir, reopened, false, error) && reopened.history.now() == wired,
+            "home button did not save the live draft");
+    press("intro-go");
+    require(!e.intro && e.graph() == wired && e.s.history.can_undo(), "returning lost board history");
+  }
   if (keyboard) {
     press("guide-hint");
     require(e.showing_hint && e.focus == "guide-hint", "keyboard hint lost focus");
@@ -565,7 +803,7 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     wire(io("b"), sub);
     wire(sub, io("d"));
     check(1);
-    require(std::string(verdict_label(*e.s.verdict)) == "부분 통과", "Partial credit looked like a full miss");
+    require(std::string(verdict_label(*e.s.verdict, language)) == e.s.text("Partial", "부분 통과"), "Partial credit looked like a full miss");
     frame("04-reversed");
     auto crossed = e.graph();
     auto swap = [&] {
@@ -593,6 +831,7 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     wire(sub, io("d"));
   }
   check(3);
+  difference_hints(e, sub, "d", keyboard);
   require(has("guide-compare"), "lost sign comparison after success");
   if (!keyboard) {
     press("guide-compare");
@@ -613,6 +852,15 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   }
   sub = gate(Kind::Sub);
   auto relu = gate(Kind::Relu), add = gate(Kind::Add);
+  if (!keyboard) {
+    for (int i = 2; i < int(e.s.puzzle.cases.size()); ++i) {
+      e.sample(i);
+      const auto& a = e.s.puzzle.cases[i].inputs;
+      const auto& b = e.s.puzzle.cases.at(e.comparison_case()).inputs;
+      require((a.at("a") < a.at("b")) != (b.at("a") < b.at("b")), "comparison missed the sign change");
+    }
+    e.sample(0);
+  }
   frame("05-positive");
   if (!keyboard) {
     const auto before = e.graph();
@@ -664,6 +912,12 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   }
   wire(relu, add);
   check(6);
+  if (keyboard) {
+    const auto tick = *e.last_check * 1000000;
+    frame("08-max-before", tick + 1000000000);
+    frame("08-max-pair", tick + 1850000000);
+    require(e.s.sample == 0 && e.s.passed(), "ReLU comparison changed the checked input");
+  }
   auto solved = e.graph();
   if (keyboard) require(e.focus == "next-puzzle", "maximum lost keyboard progression");
   if (keyboard) {
@@ -680,6 +934,34 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
           "sorter should show the crossing without changing maximum");
   experiment();
   frame("09-extend");
+  if (!keyboard) {
+    // A is still on sorting. Starting over in B must not let A's progress redirect Continue.
+    Editor run;
+    run.s = e.s;
+    run.directory = dir / "fresh-run";
+    run.open_intro(Intro::Lobby);
+    run.action("map");
+    run.action("intro-restart");
+    run.action("intro-go");
+    const auto& g = run.graph();
+    run.s.history.apply(connect(g, {io_node(g, "x"), Side::Out, 0}, {io_node(g, "y"), Side::In, 0}));
+    run.inspect();
+    run.action("puzzles");
+    run.action("lobby");
+    run.action("map");
+    require(run.intro && run.intro->suggested == "1-2" && !run.intro->resume, "map skipped B's next stage");
+    run.action("open-1-2");
+    run.action("intro-go");
+    run.action("puzzles");
+    run.action("lobby");
+    run.action("map");
+    require(run.intro && run.intro->resume && run.focus == "open-1-2" && run.s.cleared("1-2"),
+            "the map ignored an unfinished slot of a previously solved task");
+    run.action("open-1-2");
+    require(!run.intro && run.s.puzzle.id == "1-2" && run.s.last_slot("1-2") == 1 &&
+                run.s.workspace("2-2", 0)->history.now() == e.graph(),
+            "the map's Continue reopened A or changed it");
+  }
   press("guide-hint");
   frame("09-assist");
   key(SDLK_ESCAPE);
@@ -711,6 +993,7 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   frame("09-last-wire");
   wire(small, io("lo"));
   check(6);
+  difference_hints(e, small, "lo", keyboard);
   require(is_compare_swap(e.graph()), "sorter bindings");
   frame("10-sort");
   require(!has("next-puzzle") && (!keyboard || e.focus == "check"), "save before proceeding");
@@ -766,7 +1049,7 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     press("open-2-2");
   }
   require(e.composer && e.composer->all, "whole save");
-  require(e.composer->name == "정렬기 1", "unrecognizable default sorter");
+  require(e.composer->name == e.s.text("Sorter 1", "정렬기 1"), "unrecognizable default sorter");
   e.action("save", "차곡차곡");
   require(e.saved_sorter(true).has_value(), "stored sorter");
   require(ctrl("check").x == inspection.x && ctrl("check").y == inspection.y &&
@@ -789,6 +1072,14 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   require(!has("guide-compare"), "comparison before using the sorter");
   auto chip = place("reuse-chip", {345, 385}, SDLK_1, -4, 0);
   require(e.graph().find(chip)->name == "차곡차곡", "wrong definition");
+  if (!keyboard) {
+    wire(io("y"), chip);
+    press("guide-hint");
+    const auto cue = e.tutorial_cue(evaluate(e.graph(), e.s.puzzle.cases[e.s.sample].inputs));
+    require(cue.from && cue.from->id == io("x") && cue.to && cue.to->id == chip && cue.input == 1,
+            "the sorter repeated y after starting in the opposite order");
+    undo();
+  }
   wire(io("x"), chip);
   require(!has("guide-compare"), "comparison before both inputs arrived");
   wire(io("y"), chip, 1);
@@ -816,9 +1107,10 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
     Editor resumed;
     resumed.directory = dir;
     std::string error;
-    require(read_session(dir, resumed.s, false, error) && resumed.s.puzzle.id == "3-1" &&
+    require(resumed.open_profile().empty() && resumed.s.settings.language == language &&
+                resumed.s.puzzle.id == "3-1" &&
                 encode_selection(resumed.graph(), "") == encode_selection(e.graph(), "") &&
-                !resumed.s.history.can_undo() && !resumed.s.checked && resumed.s.sample == 1 &&
+                !resumed.s.history.can_undo() && !resumed.s.checked && !resumed.s.first_example && resumed.s.sample == 1 &&
                 resumed.s.tray_sorter_id == e.s.tray_sorter_id,
             "unfinished XOR did not survive reload");
     e = std::move(resumed);
@@ -870,6 +1162,7 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   }
   require(!e.s.tutorial_complete(), "unfinished XOR counted as a pass");
   check(4);
+  difference_hints(e, sub, "out", keyboard);
   require(e.s.passed() && e.s.verdict->edges == 10, "xor cost");
   require(e.s.tutorial_complete() && has("next-puzzle"), "tutorial did not finish at XOR");
   require(!keyboard || e.focus == "next-puzzle", "keyboard did not reach the puzzle list");
@@ -973,6 +1266,9 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard) {
   if (e.board_entry) {
     const auto at = e.board_entry->started;
     frame("18-resuming", at + 60000000);
+    for (int ms = 0; ms <= 250; ++ms)
+      require(1 - Intro::menu_fade(ms) + Intro::menu_reveal(ms) > .50f, "blank paper during menu change");
+    frame("18-crossfade", at + 112000000);
     frame("18-restored", at + 270000000);
     require(e.focus == "next-puzzle", "resuming a completed task focused an unavailable part");
     require(!e.board_entry && e.graph() == finished && e.s.passed(), "resume wiped the solved circuit");
@@ -1039,11 +1335,18 @@ int main(int argc, char** argv) {
       fs::path shots = argc == 3 && std::string(argv[1]) == "--shots" ? argv[2] : "";
       if (!shots.empty()) fs::create_directories(shots);
       require(SDL_Init(SDL_INIT_EVENTS) && TTF_Init(), "SDL init");
+      player_profile(root / "한글 저장 폴더");
+      resume_in_smaller_window(root / "narrow");
       progression(root / "progress");
       slots(root);
       reroute_subtraction();
-      journey(root / "mouse", shots, false);
-      journey(root / "keys", shots, true);
+      for (auto language : {Language::English, Language::Korean}) {
+        auto locale = localized(language, "en", "ko");
+        auto pictures = shots.empty() || language == Language::English ? shots : shots / locale;
+        if (!pictures.empty()) fs::create_directories(pictures);
+        journey(root / locale / "mouse", pictures, false, language);
+        journey(root / locale / "keys", pictures, true, language);
+      }
       require(
           !SDL_WasInit(SDL_INIT_VIDEO) && !NSApp.windows.count && !NSRunningApplication.currentApplication.active,
           "unwanted UI");

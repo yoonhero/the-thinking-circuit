@@ -3,7 +3,7 @@
 
 @interface NNCSettings : NNCFlipped
 - (instancetype)initWithFrame:(NSRect)r action:(void (^)(NSString*, NSString*))action;
-- (void)show:(nnc::Page)page values:(const nnc::Settings&)values;
+- (void)show:(nnc::Page)page values:(const nnc::Settings&)values canGoHome:(BOOL)canGoHome;
 - (BOOL)handleKey:(NSEvent*)event;
 @end
 

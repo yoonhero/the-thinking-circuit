@@ -402,24 +402,24 @@ std::optional<Graph> apply_revision(const Graph& board, NodeId chip_id, const Gr
   return out;
 }
 
-const char* message(Error e) {
+const char* message(Error e, Language language) {
   switch (e) {
     case Error::None:
       return "";
     case Error::UnknownNode:
-      return "없는 부품이에요.";
+      return localized(language, "That part is gone.", "없는 부품이에요.");
     case Error::UnknownEdge:
-      return "없는 선이에요.";
+      return localized(language, "That wire is gone.", "없는 선이에요.");
     case Error::BadPort:
-      return "이 부품에는 그런 단자가 없어요.";
+      return localized(language, "This part has no such pin.", "이 부품에는 그런 단자가 없어요.");
     case Error::Direction:
-      return "선은 출력 ○에서 시작해 입력 □로 이어야 해요.";
+      return localized(language, "Connect an output ○ to an input □.", "선은 출력 ○에서 시작해 입력 □로 이어야 해요.");
     case Error::InputOccupied:
-      return "이 입력 □에는 이미 선이 있어요. 다른 입력을 쓰거나 기존 선을 지워 주세요.";
+      return localized(language, "This input □ is taken. Pick another or remove its wire.", "이 입력 □에는 이미 선이 있어요. 다른 입력을 쓰거나 기존 선을 지워 주세요.");
     case Error::Cycle:
-      return "이 선을 이으면 신호가 제자리로 돌아와요. 순환은 만들 수 없어요.";
+      return localized(language, "That wire would loop back to its source.", "이 선을 이으면 신호가 제자리로 돌아와요. 순환은 만들 수 없어요.");
     case Error::Protected:
-      return "퍼즐의 입력과 출력은 지울 수 없어요.";
+      return localized(language, "The stage inputs and outputs are fixed.", "퍼즐의 입력과 출력은 지울 수 없어요.");
   }
   return "";
 }

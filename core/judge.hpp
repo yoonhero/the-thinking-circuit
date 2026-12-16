@@ -20,7 +20,12 @@ struct Case {
 };
 
 struct Puzzle {
-  std::string id, title, next;
+  std::string id, next;
+  struct {
+    const char* english = "";
+    const char* korean = "";
+  } titles;
+  std::string title(Language language) const { return localized(language, titles.english, titles.korean); }
   std::vector<Kind> tray;
   int sorters = 0;
   std::vector<std::string> input_names;
@@ -83,6 +88,6 @@ const Puzzle& puzzle_for(const std::string& id);
 // order; display names and the name chosen by the player do not affect eligibility.
 inline constexpr int kSort3Comparators = 3;
 bool is_compare_swap(const Graph& definition);
-std::string stock_error(const Puzzle&, const Graph& board);
+std::string stock_error(const Puzzle&, const Graph& board, Language language);
 
 }  // namespace nnc

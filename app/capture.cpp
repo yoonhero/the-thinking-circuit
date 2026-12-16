@@ -105,7 +105,7 @@ void present_capture(Editor& e, Draw& d) {
   if (d.capture_written())
     e.platform->export_png(e.capture_file.string());
   else
-    e.action("capture-failed", "캡처 이미지를 만들지 못했어요.");
+    e.action("capture-failed", e.s.text("Couldn't capture the image.", "캡처 이미지를 만들지 못했어요."));
 }
 void capture_resize(Editor& e, int width, int height) {
   e.pressed_control.clear();
@@ -140,7 +140,7 @@ void capture_action(Editor& e, const std::string& id, const std::string& value) 
   if (id == "capture-saved" || id == "capture-cancelled" || id == "capture-failed") {
     e.export_busy = false;
     if (id == "capture-failed") {
-      e.say(value.empty() ? "이미지를 저장하지 못했어요" : value);
+      e.say(value.empty() ? e.s.text("Couldn't save the image.", "이미지를 저장하지 못했어요") : value);
     } else if (id == "capture-saved" && e.crop) {
       std::swap(e.thumbnail_file, e.capture_file);
       ++e.thumbnail_version;
@@ -208,8 +208,8 @@ void capture_controls(Editor& e, Uint64 now) {
     }
     if (has_thumb(e, now)) {
       Box b = thumbnail_box(e, now);
-      add(b, "capture-thumbnail", "캡처 이미지 다시 저장");
-      add({b.x + b.w - 17, b.y - 6, 24, 24}, "capture-thumbnail-close", "캡처 미리보기 닫기");
+      add(b, "capture-thumbnail", e.s.text("Save capture again", "캡처 이미지 다시 저장"));
+      add({b.x + b.w - 17, b.y - 6, 24, 24}, "capture-thumbnail-close", e.s.text("Close preview", "캡처 미리보기 닫기"));
     }
     return;
   }
@@ -220,19 +220,19 @@ void capture_controls(Editor& e, Uint64 now) {
       add({b.x + 5, y, b.w - 10, 32}, id, label);
       y += 33;
     };
-    item("capture-screen", "화면 전체");
+    item("capture-screen", e.s.text("Full screen", "화면 전체"));
     y += 4;
-    item("capture-grid", e.crop_grid ? "격자 · 켜짐" : "격자 · 꺼짐");
-    item("capture-labels", e.crop_labels ? "라벨 · 켜짐" : "라벨 · 꺼짐");
-    item("capture-values", e.crop_values ? "값 · 켜짐" : "값 · 꺼짐");
+    item("capture-grid", e.crop_grid ? e.s.text("Grid · On", "격자 · 켜짐") : e.s.text("Grid · Off", "격자 · 꺼짐"));
+    item("capture-labels", e.crop_labels ? e.s.text("Labels · On", "라벨 · 켜짐") : e.s.text("Labels · Off", "라벨 · 꺼짐"));
+    item("capture-values", e.crop_values ? e.s.text("Values · On", "값 · 켜짐") : e.s.text("Values · Off", "값 · 꺼짐"));
     return;
   }
   Box b = *e.crop;
   float right = std::clamp(b.x + b.w - 16, 153.f, float(e.w - 6));
   float y = b.h >= 76 && b.w >= 178 ? b.y + b.h - 44 : b.y + b.h + 8;
   if (y + 36 > e.h - 4) y = std::max(kHeaderHeight + 4.f, b.y - 44);
-  add({right - 147, y, 36, 36}, "capture-close", "캡처 닫기");
-  add({right - 104, y, 104, 36}, "capture-save", e.export_busy ? "저장 중" : "이미지 저장");
+  add({right - 147, y, 36, 36}, "capture-close", e.s.text("Close capture", "캡처 닫기"));
+  add({right - 104, y, 104, 36}, "capture-save", e.export_busy ? e.s.text("Saving…", "저장 중") : e.s.text("Save image", "이미지 저장"));
 }
 void capture_down(Editor& e, Pt p) {
   if (!e.crop || e.export_busy) return;
@@ -341,7 +341,8 @@ void draw_capture(Editor& e, Draw& d) {
       if (selected) d.round_rect(b.x, b.y, b.w, b.h, 4, kFaint);
       auto label = control.label.substr(0, control.label.find(" ·"));
       d.centered(label, {b.x + 9 + d.text_width(label, Font::Body) / 2, b.center().y}, Font::Body, kInk);
-      if (control.id != "capture-screen" && control.label.ends_with("켜짐"))
+      if ((control.id == "capture-grid" && e.crop_grid) || (control.id == "capture-labels" && e.crop_labels) ||
+          (control.id == "capture-values" && e.crop_values))
         d.image("sf:checkmark", b.x + b.w - 23, b.y + 9, 14, 14, kInk);
     } else if (control.id == "capture-save") {
       d.round_rect(b.x, b.y, b.w, b.h, 5, kInk);

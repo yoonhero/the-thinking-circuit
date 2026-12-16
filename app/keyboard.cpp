@@ -74,8 +74,8 @@ void select_body(Editor& a, const Node& n, bool toggle) {
     a.node_id = n.id;
   }
 }
-std::string pin_name(const Node& n, PortRef pin) {
-  std::string name = pin.side == Side::In ? "입력 " : "출력 ";
+std::string pin_name(const Session& s, const Node& n, PortRef pin) {
+  std::string name = pin.side == Side::In ? s.text("Input ", "입력 ") : s.text("Output ", "출력 ");
   if (n.circuit) {
     int index = pin.index;
     for (const auto& child : n.circuit->nodes)
@@ -279,11 +279,13 @@ bool Editor::board_key(SDL_Keycode k, SDL_Keymod mod) {
     reset_selection();
     draft = Draft{edge->from, edge->id, edge->bends};
   } else {
-    say("출력 단자에서 Enter로 배선을 시작하세요");
+    say(s.text("Press Enter on an output to start a wire", "출력 단자에서 Enter로 배선을 시작하세요"));
     return true;
   }
   sound("plug");
-  if (draft->replace && swap_partner({n->id, Side::In, 1 - pin->index}))
+  const PortRef other{n->id, Side::In, 1 - pin->index};
+  if (draft->replace && n->kind == Kind::Sub &&
+      (swap_partner(other) || (s.guide && !definition_edit && s.puzzle.in_tutorial() && !graph().edge_into(other))))
     board_slot = 1 - pin->index;
   else
     next_node(*this, 1);
@@ -299,11 +301,11 @@ Box Editor::draw_board_focus(Draw& d, const Trace& tr) const {
     return {};
   auto pos = screen(*board_point());
   auto pin = board_pin();
-  std::string label = n->name.empty() ? part_name(n->kind) : n->name;
+  std::string label = n->name.empty() ? part_name(n->kind, s.settings.language) : n->name;
   if (definition_edit && (n->kind == Kind::Input || n->kind == Kind::Output))
     label = n->port_label();
   if (pin) {
-    label += " · " + pin_name(*n, *pin);
+    label += " · " + pin_name(s, *n, *pin);
     if (!draft && !definition_edit) {
       if (pin->side == Side::Out) {
         auto value = tr.ports.find({n->id, pin->index});
@@ -313,12 +315,12 @@ Box Editor::draw_board_focus(Draw& d, const Trace& tr) const {
       }
     }
     if (draft)
-      label += swap_partner(*pin) ? " · Enter로 입력 맞바꾸기 · Esc 취소"
-               : wire_rejection(*pin) ? " · 연결 불가 · Esc 취소" : " · Enter 연결 · Esc 취소";
+      label += swap_partner(*pin) ? s.text(" · Enter to swap · Esc to cancel", " · Enter로 입력 맞바꾸기 · Esc 취소")
+               : wire_rejection(*pin) ? s.text(" · Blocked · Esc to cancel", " · 연결 불가 · Esc 취소") : s.text(" · Enter to connect · Esc to cancel", " · Enter 연결 · Esc 취소");
     else if (pin->side == Side::Out)
-      label += " · Enter 배선 시작";
+      label += s.text(" · Enter to wire", " · Enter 배선 시작");
     else if (graph().edge_into(*pin))
-      label += " · Enter 다시 잇기 · Delete 끊기";
+      label += s.text(" · Enter to rewire · Delete to disconnect", " · Enter 다시 잇기 · Delete 끊기");
     // Leave a visible paper gap at every zoom. Keep the label and wire clear at the sides.
     const float radius = pin_radius(*n) * s.camera.z + 5;
     if (pin->side == Side::Out) {
@@ -334,11 +336,11 @@ Box Editor::draw_board_focus(Draw& d, const Trace& tr) const {
     for (auto [corner, sx, sy] :
          {std::tuple{Pt{x, y}, 1, 1}, {Pt{r, y}, -1, 1}, {Pt{x, bottom}, 1, -1}, {Pt{r, bottom}, -1, -1}})
       d.stroke({{corner.x + sx * 8, corner.y}, corner, {corner.x, corner.y + sy * 8}}, 2, kInk);
-    label += " · ←→ 조각 · ↑↓ 단자";
+    label += s.text(" · ←→ parts · ↑↓ pins", " · ←→ 조각 · ↑↓ 단자");
     if (n->kind == Kind::AddConst || n->kind == Kind::MulConst)
-      label += "  " + exact_number(n->constant) + " · F2 값 편집";
+      label += "  " + exact_number(n->constant) + s.text(" · F2 to edit", " · F2 값 편집");
     if (n->kind == Kind::Output && s.current() && !definition_edit)
-      label += " · Enter 계산 보기";
+      label += s.text(" · Enter to inspect", " · Enter 계산 보기");
   }
   label = d.fitted_text(label, Font::Small, w - 40);
   auto hint = detail_box(*n, pos.x, d.text_width(label, Font::Small) + 20, 26);

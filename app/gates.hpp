@@ -20,7 +20,7 @@ Pt anchor(const Node&);
 Box gate_image_box(const Node&, Pt center, float scale = 1);
 Box body_box(const Node&);
 const char* gate_asset(const Node&, bool active);
-const char* part_name(Kind);
+const char* part_name(Kind, Language);
 Box constant_slot(const Node&);
 float constant_text_scale(Box slot, float measured_width);
 inline constexpr float kConstantBaselineFromTop = 19;

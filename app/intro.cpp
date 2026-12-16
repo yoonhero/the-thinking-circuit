@@ -9,11 +9,15 @@ using namespace intro_art;
 static constexpr float table_start_ms = 1090;
 static constexpr float swap_time = 370;
 static Pt cell(int i) { return {-264.f + (i % 2) * 128.f, -58.f + (i / 2) * 128.f}; }
+static const char* board_label(const Session& s, const Intro& scene) {
+  return s.text(scene.first_visit ? "Build circuit" : "Back to board", "작업대로");
+}
 
 float Editor::intro_scale() const { return std::min({1.3f, w / 1100.f, h / 720.f}); }
 
 void Editor::hold_intro(Uint64 now) {
   setup_controls();
+  intro->previous_view = intro->view;
   intro->previous_hot.clear();
   for (const auto& c : controls)
     if (intro_hot(c)) intro->previous_hot = c.id;
@@ -21,33 +25,55 @@ void Editor::hold_intro(Uint64 now) {
   intro->previous_ms = elapsed_ms(now, intro->started);
 }
 
+bool Editor::can_go_home() const {
+  return !definition_edit && !crop && !editing && !export_busy && (!intro || intro->view != Intro::Lobby) &&
+         (page == Page::None || page == Page::Settings || page == Page::Puzzles);
+}
+
+void Editor::go_home() {
+  if (!can_go_home()) return;
+  if (page != Page::None) menu(Page::None);
+  end_search();
+  cancel();
+  // Resolve a drag before saving its camera and drawer. Never leave a draft on a failed write.
+  if (has_session && !directory.empty() && !save()) {
+    if (!workspace_writable)
+      say(s.text("Couldn’t save. Your draft is still open.", "저장하지 못해 현재 작업본을 유지했어요."));
+    return;
+  }
+  if (platform) platform->stop_sounds();
+  cascade.reset();
+  last_check.reset();
+  showing_hint = false;
+  notice.clear();
+  open_intro(Intro::Lobby);
+}
+
 void Editor::open_intro(Intro::View view, bool first_visit) {
   // The default first circuit is just a preview until the player enters the board.
   if (view == Intro::Lobby && !has_session) s.books.erase(s.puzzle.id);
   const auto now = SDL_GetTicksNS();
   const bool home = intro && intro->view == Intro::Lobby;
-  const bool revisit = board_frame && !intro && !first_visit && view == Intro::Example;
+  const bool revisit = board_frame && !intro && !first_visit && (view == Intro::Example || view == Intro::Lobby);
   cancel();
   clear_board_motion();
   reset_selection();
   hover.clear();
   if (view == Intro::Example && s.puzzle.id == "3-1") view = Intro::Xor;
   const bool leaving = !s.settings.reduced && intro &&
-      ((intro->view == Intro::Map && (first_visit || view == Intro::Lobby)) || (home && view == Intro::Map));
+      ((intro->view == Intro::Map && (first_visit || view == Intro::Lobby)) ||
+       (home && (view == Intro::Map || first_visit)));
   if (leaving) hold_intro(now);
   else intro.emplace();
   mouse_after_focus = false;
   focus = "intro-go";
   auto& scene = *intro;
   scene.view = view;
-  if (revisit) scene.from_board = true;
+  scene.from_board = revisit;
   scene.started = now;
   scene.arrived = 0;
   scene.first_visit = first_visit;
-  scene.sample = s.sample;
-  // A previously sorted pair from the maximum task would hide the change of order.
-  if (first_visit && s.puzzle.id == "2-2") scene.sample = 0;
-  if (first_visit && (s.puzzle.id == "1-3" || s.puzzle.id == "2-3")) scene.sample = 3;
+  scene.sample = first_visit ? s.first_example.value_or(s.sample) : s.sample;
   scene.revealing = view == Intro::Xor && first_visit && !s.settings.reduced;
   if (view == Intro::Map) {
     scene.from_board = !home && has_session;
@@ -66,7 +92,8 @@ void Editor::enter_board() {
   intro.reset();
   if (!has_session) s.books.try_emplace(s.puzzle.id);
   has_session = true;
-  if (first && selected != s.sample) {
+  if (first) {
+    s.first_example.reset();
     sample(selected);
     show_input_flow();
   }
@@ -97,13 +124,15 @@ bool Editor::pointing_at_intro() const {
   });
 }
 bool Editor::lifting_input() const {
-  return intro && intro->view == Intro::Example && !intro->departing.empty() && s.puzzle.id == "1-1";
+  return intro && intro->view == Intro::Example && !intro->departing.empty() &&
+         intro->previous_view == Intro::Map && s.puzzle.id == "1-1" && intro->sample == 0;
 }
 void Editor::intro_controls() {
   if (intro->view == Intro::Lobby) {
-    intro_button({0, 161}, 266, 60, "intro-go", has_session ? "이어하기" : "튜토리얼 시작");
-    if (has_session) intro_button({-68, 237}, 124, 44, "map", "과제 지도");
-    intro_button({has_session ? 68.f : 0.f, 237}, 124, 44, "settings", "설정");
+    intro_button({0, 161}, 266, 60, "intro-go",
+                 has_session ? s.text("Continue", "이어하기") : s.text("Start tutorial", "튜토리얼 시작"));
+    if (has_session) intro_button({-68, 237}, 124, 44, "map", s.text("Map", "과제 지도"));
+    intro_button({has_session ? 68.f : 0.f, 237}, 124, 44, "settings", s.text("Settings", "설정"));
     return;
   }
   if (intro->view == Intro::Map) {
@@ -112,12 +141,13 @@ void Editor::intro_controls() {
   }
   if (intro->view == Intro::Xor || intro->view == Intro::Review) {
     const bool review = intro->view == Intro::Review;
-    intro_button({232, 140}, 256, 56, "intro-go", review ? "계산 보기" : "작업대로");
+    intro_button({232, 140}, 256, 56, "intro-go",
+                 review ? s.text("Play circuit", "계산 보기") : board_label(s, *intro));
     for (int i = 0; i < 4; ++i)
       intro_button(cell(i), 108, 108, "intro-dot-" + std::to_string(i),
-                   "입력 " + std::to_string(i / 2) + ", " + std::to_string(i % 2) +
-                       (i == 1 || i == 2 ? " 켜짐" : " 꺼짐"));
-    if (review) intro_button({-405, -271}, 140, 40, "intro-back", "작업대");
+                   s.text("Inputs ", "입력 ") + std::to_string(i / 2) + ", " + std::to_string(i % 2) +
+                       (i == 1 || i == 2 ? s.text(" · On", " 켜짐") : s.text(" · Off", " 꺼짐")));
+    if (review) intro_button({-405, -271}, 140, 40, "intro-back", s.text("Board", "작업대"));
   } else {
     const auto& row = s.puzzle.cases.at(intro->sample);
     auto describe = [](const auto& names, const auto& values) {
@@ -126,13 +156,15 @@ void Editor::intro_controls() {
       return text;
     };
     intro_button({118, 169}, 210, 52, "intro-go",
-                 "작업대로 · " + s.puzzle.title + " · 입력 " + describe(s.puzzle.input_names, row.inputs) +
-                     " · 출력 " + describe(s.puzzle.output_names, row.target));
-    intro_button({-92, 169}, 158, 52, "intro-swap", "다음 입력");
-    intro_button({-197, 169}, 52, 52, "intro-prev", "이전 입력");
+                 std::string(board_label(s, *intro)) + " · " + s.puzzle.title(s.settings.language) +
+                     s.text(" · Input ", " · 입력 ") + describe(s.puzzle.input_names, row.inputs) +
+                     s.text(" · Output ", " · 출력 ") + describe(s.puzzle.output_names, row.target));
+    intro_button({-92, 169}, 158, 52, "intro-swap", s.text("Next input", "다음 입력"));
+    intro_button({-197, 169}, 52, 52, "intro-prev", s.text("Previous input", "이전 입력"));
   }
   if (!s.settings.reduced && intro->view != Intro::Review)
-    intro_button({409, -272}, 130, 44, "intro-replay", "다시 보기");
+    intro_button({409, -272}, 130, 44, "intro-replay", s.text("Replay", "다시 보기"));
+  intro_button({-406, 271}, 144, 46, "lobby", s.text("Main menu", "시작 화면"));
 }
 
 // Reversing a pair in mid-flight retraces the portion already travelled.
@@ -163,12 +195,22 @@ bool Intro::skip_logo() {
 
 void Editor::intro_action(std::string id) {
   const auto view = intro->view;
+  if (id == "lobby") {
+    go_home();
+    return;
+  }
+  if (id == "settings" && (view == Intro::Lobby || view == Intro::Map)) {
+    menu(Page::Settings);
+    return;
+  }
   if (view == Intro::Lobby) {
-    if (id == "settings") menu(Page::Settings);
-    else if (id == "map" || (id == "intro-go" && !has_session)) {
+    if (id == "map" || (id == "intro-go" && !has_session)) {
       open_intro(Intro::Map);
       sound("plug");
-    } else if (id == "intro-go") enter_board();
+    } else if (id == "intro-go") {
+      if (s.first_example) open_intro(Intro::Example, true);
+      else enter_board();
+    }
     return;
   }
   if (view == Intro::Map) {
@@ -217,6 +259,15 @@ void Editor::intro_action(std::string id) {
     intro->started = SDL_GetTicksNS();
     sound("connect");
   }
+  if (intro && intro->first_visit && intro->sample != s.first_example.value_or(s.sample)) {
+    // Looking at the first lesson alone doesn't start a run. Picking an input does.
+    if (!has_session) {
+      s.books.try_emplace(s.puzzle.id);
+      has_session = true;
+    }
+    s.first_example = intro->sample;
+    save();
+  }
 }
 void Editor::intro_key(SDL_Keycode k, SDL_Keymod mod) {
   if (mod & (SDL_KMOD_GUI | SDL_KMOD_CTRL | SDL_KMOD_ALT)) return;
@@ -259,15 +310,23 @@ void wordmark(Draw& d, float ms, bool home, float alpha) {
     const float y = top + (101 + 128 * (i / 2)) * z;
     auto to = cell(i);
     Pt p{std::lerp(x, to.x, t), std::lerp(y, to.y, t) + (i / 2 ? 1 : -1) * 20 * std::sin(t * 3.14159f)};
-    dot(d, p, i == 1 || i == 2, std::lerp(12 * z, 27.f, t), alpha);
+    const float radius = home ? 12 * z * dot_scale(i, ms) : std::lerp(12 * z, 27.f, t);
+    dot(d, p, i == 1 || i == 2, radius, alpha);
   }
 }
-void lobby(Draw& d, const Editor& e, const Intro& scene, const std::vector<Control>& buttons, float alpha) {
+void primary_button(Draw& d, Pt p, const Box& r, const std::string& label, float z, Color color) {
+  const auto foreground = fade(paper, color.a);
+  d.round_rect(r.x, p.y - r.h / 2, r.w, r.h, 9 * z, color);
+  d.centered(label, {p.x - 13 * z, p.y}, Font::Title, foreground, z * .9f);
+  forward_arrow(d, {p.x + r.w / 2 - 31 * z, p.y}, z, foreground);
+}
+void lobby(Draw& d, const Editor& e, const Intro& scene, float ms, const std::vector<Control>& buttons, float alpha) {
   const float z = e.intro_scale();
   d.transform(e.w / 2.f, e.h / 2.f, z);
-  wordmark(d, 0, true, alpha);
+  wordmark(d, ms, true, alpha);
   if (e.has_session) {
-    d.centered(e.s.puzzle.title + "    ·    작업본 " + char('A' + e.s.last_slot(e.s.puzzle.id)),
+    d.centered(e.s.puzzle.title(e.s.settings.language) + e.s.text("    ·    Draft ", "    ·    작업본 ") +
+                   char('A' + e.s.last_slot(e.s.puzzle.id)),
                {0, 86}, Font::Goal, fade(grey, alpha));
     d.rect(0, 228, 1, 18, fade(hair, alpha));
   }
@@ -280,9 +339,11 @@ void lobby(Draw& d, const Editor& e, const Intro& scene, const std::vector<Contr
     auto p = r.center();
     if (hot && e.pressed_control == c.id && !e.s.settings.reduced) p.y += 2 * z;
     if (c.id == "intro-go") {
-      d.round_rect(r.x, p.y - r.h / 2, r.w, r.h, 10 * z, color);
-      d.centered(c.label, {p.x - 13 * z, p.y}, Font::Goal, fade(paper, alpha), z * 1.06f);
-      symbol(d, {p.x + 102 * z, p.y}, "arrow.right", 19 * z, fade(paper, alpha));
+      primary_button(d, p, r, c.label, z, color);
+    } else if (c.id == "settings") {
+      const float x = p.x - (d.text_width(c.label, Font::Goal) + 24) * z / 2;
+      symbol(d, {x + 9 * z, p.y}, "gearshape", 18 * z, color);
+      left(d, x + 24 * z, p.y, c.label, Font::Goal, color, z);
     } else d.centered(c.label, p, Font::Goal, color, z);
     if (hot && keys) d.frame(r.x - 5, r.y - 5, r.w + 10, r.h + 10, 2, fade(green, alpha), 13 * z);
   }
@@ -301,9 +362,10 @@ void xor_table(Draw& d, const Editor& e, const Intro& scene, float a) {
   }
   auto p = cell(index);
   d.frame(p.x - 48, p.y - 48, 96, 96, 2.5f, active, 15);
-  d.centered("입력 선택", {-232, 173}, Font::Body, soft);
+  d.centered(e.s.text("Choose inputs", "입력 선택"), {-232, 173}, Font::Body, soft);
   const auto result = review ? *e.s.verdict->cases.at(index).outputs.at("out").actual : double(x ^ y);
-  d.centered(review ? "내 회로" : "출력", {232, -129}, Font::Goal, soft);
+  d.centered(review ? e.s.text("My circuit", "내 회로") : e.s.text("Output", "출력"),
+             {232, -129}, Font::Goal, soft);
   // The operands are the axes of the table. Keep the chosen lamp and the numeric result together.
   if (e.intro || !scene.first_visit) {
     d.centered(std::to_string(x), operands[0], Font::Value, dark, 2.2f);
@@ -314,7 +376,8 @@ void xor_table(Draw& d, const Editor& e, const Intro& scene, float a) {
   d.stroke({{169, -53}, {169, -29}}, 3, dark);
   for (int sign : {-1, 1}) d.rect(282, -43 + sign * 6, 26, 4, dark);
   d.centered(number(result), {358, -41}, Font::Value, x == y ? dark : fade(rust, a), 2.2f);
-  d.centered("다르면 1, 같으면 0", {232, 42}, Font::Goal, soft);
+  d.centered(e.s.text("1 if the inputs differ, 0 if they match.", "다르면 1, 같으면 0"),
+             {232, 42}, Font::Goal, soft);
 }
 
 constexpr float mid = -36, side = 286;
@@ -332,13 +395,10 @@ void input_value(Draw& d, Pt center, double value, float z = 1, float zoom = 1, 
                  bool from_equation = false) {
   const auto text = number(value);
   const float width = d.text_width(text, Font::Value);
-  const float scale = std::lerp(z, zoom * 25 / 34, t);
   const float type = std::lerp(z * (from_equation ? 2.2f : std::min(1.65f, 48 / width)),
                                zoom * std::min(1.f, 34 / width), t);
   const float ring = from_equation ? a * smooth(t * 4) : a;
-  d.disc(center.x, center.y, 35 * scale, fade(paper, ring));
-  d.ring(center.x, center.y, 34 * scale, 2 * scale, fade(ink, ring));
-  d.ring(center.x, center.y, 30 * scale, scale, fade(hair, ring));
+  input_ring(d, center, std::lerp(34 * z, 24.85f * zoom, t), std::lerp(3 * z, 2.8f * zoom, t), ring);
   d.centered(text, center, Font::Value, fade(ink, a), type);
 }
 
@@ -369,8 +429,8 @@ void example(Draw& d, Editor& e, Intro& scene, float ms) {
     }
   };
 
-  d.centered("입력", {-side, -192}, Font::Goal, grey);
-  d.centered("출력", {side, -192}, Font::Goal, grey);
+  d.centered(e.s.text("Input", "입력"), {-side, -192}, Font::Goal, grey);
+  d.centered(e.s.text("Output", "출력"), {side, -192}, Font::Goal, grey);
   for (int i = 0; i < inputs; ++i) {
     const float y = row(i, inputs);
     d.centered(puzzle.input_names[i], {-side - 70, y}, Font::Constant, grey);
@@ -460,18 +520,25 @@ void Editor::finish_board_entry() {
 void Editor::draw_board_entry(Draw& d, Uint64 now) {
   auto& lesson = *board_entry;
   const float elapsed = elapsed_ms(now, lesson.started);
+  const bool menu = lesson.view == Intro::Lobby || lesson.view == Intro::Map;
   constexpr float dissolve = 120, settle = 95;
   const float travel = lesson.first_visit ? lesson.input_travel_ms() : dissolve;
-  if (elapsed >= travel + settle || s.settings.reduced || page != Page::None) {
+  const float reveal = menu ? Intro::menu_reveal(elapsed)
+                            : smooth((elapsed - dissolve) / (travel + settle - dissolve));
+  if (reveal >= 1 || s.settings.reduced || page != Page::None) {
     board_entry.reset();
     return;
   }
-  const float reveal = smooth((elapsed - dissolve) / (travel + settle - dissolve));
   d.rect(0, 0, w, h, fade(paper, 1 - reveal));
+  if (menu) {
+    const float old = 1 - Intro::menu_fade(elapsed);
+    if (old <= 0) return;
+    if (lesson.view == Intro::Lobby) lobby(d, *this, lesson, lesson.previous_ms, lesson.departing, old);
+    else draw_stage_map(d, lesson, lesson.previous_ms, old, lesson.departing);
+    return;
+  }
   if (elapsed < dissolve) {
-    if (lesson.view == Intro::Lobby) lobby(d, *this, lesson, lesson.departing, 1);
-    else if (lesson.view == Intro::Map) draw_stage_map(d, lesson, lesson.previous_ms, 1, lesson.departing);
-    else draw_lesson(d, lesson, lesson.previous_ms, lesson.departing);
+    draw_lesson(d, lesson, lesson.previous_ms, lesson.departing);
     d.rect(0, 0, w, h, fade(paper, smooth(elapsed / dissolve)));
   }
   // Keep the player's actual inputs when returning to an existing circuit.
@@ -497,15 +564,15 @@ void Editor::draw_intro(Draw& d, Uint64 now, float enter) {
   constexpr float lift_ms = 314;
   if (ms >= (lifting_input() ? lift_ms : 260)) intro->departing.clear();
   d.rect(0, 0, w, h, fade(paper, enter));
-  if (view != Intro::Map && enter < 1) return;
+  if (view != Intro::Map && view != Intro::Lobby && enter < 1) return;
   const auto transition = [&] {
     if (intro->departing.empty()) return;
-    const bool sheet = view == Intro::Example;
+    const bool sheet = view == Intro::Example && intro->previous_view == Intro::Map;
     const float reveal = smooth((ms - (sheet ? 112 : 80)) / (sheet ? 148 : 180));
     const float old = 1 - smooth(ms / (sheet ? 132 : 170));
     d.rect(0, 0, w, h, fade(paper, 1 - reveal));
     if (old > 0) {
-      if (view == Intro::Map) lobby(d, *this, *intro, intro->departing, old);
+      if (intro->previous_view == Intro::Lobby) lobby(d, *this, *intro, intro->previous_ms, intro->departing, old);
       else draw_stage_map(d, *intro, intro->previous_ms, old, intro->departing);
     }
     if (!sheet) return;
@@ -522,16 +589,17 @@ void Editor::draw_intro(Draw& d, Uint64 now, float enter) {
     d.transform(0, 0, 1);
   };
   if (view == Intro::Lobby || view == Intro::Map) {
-    if (view == Intro::Lobby) lobby(d, *this, *intro, controls, 1);
-    else draw_stage_map(d, *intro, elapsed_ms(now, intro->started),
-                        intro->from_board ? smooth((ms - 74) / 166) : 1, controls);
+    const float opacity = intro->from_board ? Intro::menu_reveal(ms) : 1;
+    if (view == Intro::Lobby) lobby(d, *this, *intro, ms, controls, opacity);
+    else draw_stage_map(d, *intro, elapsed_ms(now, intro->started), opacity, controls);
   } else {
     draw_lesson(d, *intro, ms, controls);
     if (intro->from_board && !intro->first_visit && ms < 215)
       d.rect(0, 0, w, h, fade(paper, 1 - smooth((ms - 120) / 95)));
   }
   transition();
-  if (!notice.empty() && now / 1000000 < notice_end) d.centered(notice, {w / 2.f, h - 36.f}, Font::Body, kRed);
+  if (!notice.empty() && now / 1000000 < notice_end)
+    d.centered(d.fitted_text(notice, Font::Body, w - 48), {w / 2.f, h - 36.f}, Font::Body, kRed);
 }
 
 void Editor::draw_lesson(Draw& d, Intro& scene, float ms, const std::vector<Control>& buttons) {
@@ -546,14 +614,14 @@ void Editor::draw_lesson(Draw& d, Intro& scene, float ms, const std::vector<Cont
     d.rect(6, -181, 1, 362, fade(hair, arrive));
     xor_table(d, *this, scene, arrive);
     if (scene.revealing) wordmark(d, ms, false, 1);
-    if (view == Intro::Review) d.centered("내 XOR", {444, -272}, Font::Body, grey);
+    if (view == Intro::Review) d.centered(s.text("My XOR", "내 XOR"), {444, -272}, Font::Body, grey);
     else {
       left(d, -468, -272, s.puzzle.id, Font::Constant, fade(grey, arrive));
-      left(d, -407, -272, s.puzzle.title, Font::Title, fade(ink, arrive), 1.15f);
+      left(d, -407, -272, s.puzzle.title(s.settings.language), Font::Title, fade(ink, arrive), 1.15f);
     }
   } else {
     left(d, -468, -272, s.puzzle.id, Font::Constant, grey);
-    left(d, -407, -272, s.puzzle.title, Font::Title, ink, 1.15f);
+    left(d, -407, -272, s.puzzle.title(s.settings.language), Font::Title, ink, 1.15f);
     example(d, *this, scene, ms);
   }
   d.transform(0, 0, 1);
@@ -580,10 +648,7 @@ void Editor::draw_lesson(Draw& d, Intro& scene, float ms, const std::vector<Cont
     if (pressed) p.y += 2 * z;
     const Color color = fade(over ? green : ink, arrive);
     if (primary) {
-      d.round_rect(r.x, p.y - r.h / 2, r.w, r.h, 10 * z, color);
-      d.centered(view == Intro::Example ? "작업대로" : c.label,
-                 {p.x - 13 * z, p.y}, Font::Goal, fade(paper, arrive), z * 1.06f);
-      symbol(d, {p.x + r.w / 2 - 31 * z, p.y}, "arrow.right", 19 * z, fade(paper, arrive));
+      primary_button(d, p, r, view == Intro::Example ? board_label(s, scene) : c.label, z, color);
     } else if (c.id == "intro-prev" || c.id == "intro-swap") {
       const bool prev = c.id == "intro-prev";
       if (over) {
@@ -602,6 +667,10 @@ void Editor::draw_lesson(Draw& d, Intro& scene, float ms, const std::vector<Cont
       const float start = p.x + (58 - d.text_width(c.label, Font::Goal)) * z;
       left(d, start, p.y, c.label, Font::Goal, tint, z);
       symbol(d, {start - 19 * z, p.y}, "arrow.counterclockwise", 19 * z, tint);
+    } else if (c.id == "lobby") {
+      const auto tint = fade(over ? green : grey, arrive);
+      symbol(d, {p.x - 52 * z, p.y}, "house", 18 * z, tint);
+      left(d, p.x - 28 * z, p.y, c.label, Font::Goal, tint, z);
     } else {
       d.centered(c.label, p, Font::Goal, color, z);
       if (back) symbol(d, {p.x - 52 * z, p.y}, "arrow.left", 17 * z, color);

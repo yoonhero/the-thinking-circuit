@@ -9,12 +9,23 @@
 #include <memory>
 #include <set>
 namespace nnc {
-const char* verdict_label(const Verdict&);
+const char* verdict_label(const Verdict&, Language);
 enum class Gesture { None, Place, Move, Constant, Pan, Bend, WireShape, Reconnect, Draft, Marquee };
 struct Draft {
   PortRef from;
   EdgeId replace = 0;
   std::vector<Bend> bends;
+};
+// A cue references the board being drawn. When changing a wire, start at its
+// existing input instead of pulling another wire from the same output.
+struct TutorialCue {
+  std::string action;
+  const Node* from = nullptr;
+  const Node* to = nullptr;
+  int input = 0, output = 0;
+  std::string control{};
+  Pt drop{};
+  const Edge* change = nullptr;
 };
 struct Intro {
   enum View { Lobby, Map, Example, Xor, Review };
@@ -33,11 +44,15 @@ struct Intro {
   float lock_since = 0;
   // Keep only the fading page's drawing data. The new page owns all input.
   std::vector<Control> departing;
+  View previous_view = Lobby;
   std::string previous_hot;
   float previous_ms = 0;
   float swap_ms = 0;
   void change_input(const Puzzle&, int direction, Uint64 now, bool reduced);
   bool skip_logo();
+  // Keep some ink on the paper while crossing between the board and its menus.
+  static float menu_fade(float ms) { return smooth(ms / 170); }
+  static float menu_reveal(float ms) { return menu_fade(ms - 54); }
   float handoff_delay() const { return std::max(0.f, swap_ms - previous_ms - 110); }
   float input_travel_ms() const { return view == Xor ? 460.f : 300.f + handoff_delay(); }
 };
@@ -48,6 +63,8 @@ struct Editor {
   std::optional<Intro> board_entry;
   Uint64 board_frame = 0;
   void open_intro(Intro::View, bool first_visit = false);
+  bool can_go_home() const;
+  void go_home();
   float intro_scale() const;
   void intro_button(Pt, float, float, std::string id, std::string label, bool enabled = true);
   bool intro_hot(const Control& c) const;
@@ -258,17 +275,20 @@ struct Editor {
   bool showing_hint = false;
   void switch_workspace(std::string id, int slot, OpenMode mode = OpenMode::Resume);
   void tutorial_controls();
+  TutorialCue tutorial_cue(const Trace&) const;
   Box check_tag() const;
   void draw_check_tag(Draw&, const std::string&, bool next) const;
   bool tutorial_check_at(Pt) const;
   int comparison_case() const;
-  void draw_tutorial(Draw&, const Trace&, Box keyboard_hint, Uint64 now, bool& suggest_compare);
-  void save(bool prefs = false);
+  bool draw_tutorial(Draw&, const Trace&, Box keyboard_hint, std::span<const Segment> wires, Uint64 now, float flow_ms);
+  std::string open_profile();
+  bool save(bool prefs = false);
   void say(std::string, bool undo = false);
   void sound(const std::string&);
   void reset_selection();
   void cancel();
   Box circuit_bounds(const Graph&) const;
+  void fit_restored_terminals();
   void fit(bool persist = true);
   void zoom(Pt, double);
   void apply(Graph, bool clear_fold = true);

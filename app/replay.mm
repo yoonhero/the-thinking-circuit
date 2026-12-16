@@ -134,6 +134,8 @@ void keyboard_journey(Editor& a, Draw& draw, const std::map<int, std::string>& s
   key(a, SDLK_TAB, SDL_KMOD_SHIFT);
   require(a.focus == "board", "Canvas missing from Tab order");
   key(a, SDLK_TAB);
+  require(a.focus == "lobby", "Main menu missing from Tab order");
+  key(a, SDLK_TAB);
   require(a.focus == "puzzles", "Canvas trapped Tab");
   auto place = [&](SDL_Keycode part, int dx, int dy) {
     key(a, part);
@@ -379,7 +381,8 @@ void trace_journey(Editor& a, Draw& draw, const std::map<int, std::string>& shot
       return c.id == id && c.label == label;
     });
   };
-  require(label_is("trace-rate", "재생 속도 2×  →  0.5×") && label_is("trace-seek", "단계 이동  1 / 4  ·  ← →"),
+  require(label_is("trace-rate", a.s.text("Speed 2×  →  0.5×", "재생 속도 2×  →  0.5×")) &&
+              label_is("trace-seek", a.s.text("Step  1 / 4  ·  ← →", "단계 이동  1 / 4  ·  ← →")),
           "Playback hints disagree with the selected layer or next rate");
   click(a, a.screen(anchor(*g.find(rb))));
   drag(a, {220, 160}, {250, 180});
@@ -466,6 +469,11 @@ int replay(const std::string& preset, const std::string& fixture_dir, int sample
       click_control(a, a.has_session ? "intro-back" : "open-1-1");
       require(a.intro && a.intro->view == (a.has_session ? Intro::Lobby : Intro::Example),
               "Wrong task preview or resume screen");
+      if (a.s.first_example) {
+        click_control(a, "intro-go");
+        require(a.intro && a.intro->first_visit && a.intro->sample == a.s.first_example,
+                "Lost the pending task preview");
+      }
       step(3);
       click_control(a, "intro-go");
       require(!a.intro && a.has_session, "Could not enter board");

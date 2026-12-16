@@ -9,14 +9,26 @@ using namespace nnc;
 
 namespace {
 constexpr CGFloat header = 64, footer = 90;
-NSArray<NSString*>* colors() { return @[ @"잉크", @"청록", @"황토", @"자주", @"올리브", @"청회" ]; }
-NSArray<NSString*>* shapes() { return @[ @"사각형", @"원형", @"마름모" ]; }
+NSArray<NSString*>* colors(Language language) {
+  return localized(language, @[ @"Ink", @"Teal", @"Ochre", @"Plum", @"Olive", @"Slate" ],
+                   @[ @"잉크", @"청록", @"황토", @"자주", @"올리브", @"청회" ]);
+}
+NSArray<NSString*>* shapes(Language language) {
+  return localized(language, @[ @"Square", @"Circle", @"Diamond" ], @[ @"사각형", @"원형", @"마름모" ]);
+}
+NSString* headingForPin(const Node& pin, Language language) {
+  return pin.kind == Kind::Input ? localized(language, @"Input", @"입력") : localized(language, @"Output", @"출력");
+}
+NSString* appearanceLabel(const Node& pin, Language language) {
+  return [NSString stringWithFormat:localized(language, @"%@ %@ shape and color", @"%@ %@ 모양과 색"),
+                                    headingForPin(pin, language), ns(pin.port_label())];
+}
 NSColor* portPaint(int i) { return rgb(kPortColors[std::clamp(i, 0, 5)]); }
 NSTextField* caption(NSString* text, NSRect frame, CGFloat size) {
   auto f = [NSTextField labelWithString:text];
   f.frame = frame;
   f.font = [NSFont systemFontOfSize:size];
-  f.textColor = rgb(0x686b65);
+  f.textColor = rgb(panelMuted);
   return f;
 }
 NSBezierPath* chipPath(NSRect r) {
@@ -46,7 +58,7 @@ NSBezierPath* symbolPath(NSRect r, NSInteger shape) {
 
 @implementation NNCPreview
 - (void)drawRect:(NSRect)dirty {
-  [rgb(0xe9ebe2) setFill];
+  [rgb(0xedece4) setFill];
   [[NSBezierPath bezierPathWithRoundedRect:self.bounds xRadius:7 yRadius:7] fill];
   if (graph.nodes.empty())
     return;
@@ -247,8 +259,8 @@ NSBezierPath* symbolPath(NSRect r, NSInteger shape) {
   [rgb(0x141519) setFill];
   [chipPath(self.body) fill];
   NSBezierPath* face = chipPath(NSInsetRect(self.body, 2, 2));
-  auto material = [[NSGradient alloc] initWithStartingColor:rgb(0x25272a) endingColor:rgb(0x17191c)];
-  [material drawInBezierPath:face angle:68];
+  [rgb(0x1f201d) setFill];
+  [face fill];
   [rgb(0x414347) setStroke];
   [chipPath(NSInsetRect(self.body, 5, 5)) stroke];
   draw_chip_engraving(_engraving);
@@ -300,6 +312,7 @@ NSBezierPath* symbolPath(NSRect r, NSInteger shape) {
 @implementation NNCComposer {
   CircuitDraft* _draft;
   CircuitDraft _original;
+  Language _language;
   void (^_action)(NSString*, NSString*);
   BOOL _editingDefinition, _circuitView, _discard;
   NSScrollView* _scroll;
@@ -316,21 +329,24 @@ NSBezierPath* symbolPath(NSRect r, NSInteger shape) {
 - (instancetype)initWithFrame:(NSRect)r
                         draft:(CircuitDraft&)draft
                       editing:(BOOL)editing
+                     language:(Language)language
                        action:(void (^)(NSString*, NSString*))action {
   if ((self = [super initWithFrame:r])) {
     _draft = &draft;
     _original = draft;
+    _language = language;
     _editingDefinition = editing;
     _action = [action copy];
     self.wantsLayer = YES;
-    self.layer.cornerRadius = 12;
+    self.layer.cornerRadius = 9;
     self.layer.masksToBounds = YES;
     self.layer.borderWidth = 1;
-    self.layer.borderColor = rgb(0xdbdcd5).CGColor;
+    self.layer.borderColor = rgb(panelLine).CGColor;
     self.appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
     [self setAccessibilityElement:YES];
     [self setAccessibilityRole:NSAccessibilityGroupRole];
-    [self setAccessibilityLabel:editing ? @"회로 이름·단자 편집" : @"회로 저장"];
+    [self setAccessibilityLabel:editing ? localized(language, @"Edit name and ports", @"회로 이름·단자 편집")
+                                        : localized(language, @"Save circuit", @"회로 저장")];
     [self build];
   }
   return self;
@@ -339,9 +355,9 @@ NSBezierPath* symbolPath(NSRect r, NSInteger shape) {
   return YES;
 }
 - (void)drawRect:(NSRect)dirty {
-  [rgb(0xfbfbf7) setFill];
+  [rgb(panelPaper) setFill];
   NSRectFill(dirty);
-  [rgb(0xdbdcd5) setFill];
+  [rgb(panelLine) setFill];
   NSRectFill(NSMakeRect(0, header - 1, NSWidth(self.bounds), 1));
   NSRectFill(NSMakeRect(0, NSHeight(self.bounds) - footer, NSWidth(self.bounds), 1));
 }
@@ -358,12 +374,12 @@ NSBezierPath* symbolPath(NSRect r, NSInteger shape) {
   BOOL save = [key isEqual:@"save"] || [key isEqual:@"discard"];
   b.wantsLayer = YES;
   b.layer.cornerRadius = 5;
-  b.layer.backgroundColor = rgb(primary ? (save ? 0x141519 : 0xe3e6da) : 0xf4f5ee).CGColor;
+  b.layer.backgroundColor = rgb(primary ? (save ? panelInk : 0xddeae3) : 0xedece4).CGColor;
   b.attributedTitle = [[NSAttributedString alloc]
       initWithString:title
           attributes:@{
             NSFontAttributeName : [NSFont systemFontOfSize:13 weight:NSFontWeightMedium],
-            NSForegroundColorAttributeName : rgb(primary && save ? 0xfbfbf7 : 0x373934)
+            NSForegroundColorAttributeName : rgb(primary ? (save ? panelPaper : panelTeal) : panelInk)
           }];
   [b setAccessibilityLabel:title];
   [parent addSubview:b];
@@ -430,11 +446,14 @@ NSBezierPath* symbolPath(NSRect r, NSInteger shape) {
   _choices = nil;
   _order = [NSMutableArray array];
   CGFloat w = NSWidth(self.bounds), h = NSHeight(self.bounds), stageH = h - header - footer;
-  auto title = caption(_editingDefinition ? @"회로 편집" : @"회로 저장", NSMakeRect(28, 20, 240, 28), 18);
-  title.textColor = rgb(0x141519);
+  auto word = [&](NSString* en, NSString* ko) { return localized(_language, en, ko); };
+  auto title = caption(_editingDefinition ? word(@"Edit circuit", @"회로 편집") : word(@"Save circuit", @"회로 저장"),
+                       NSMakeRect(28, 20, 240, 28), 18);
+  title.font = [NSFont systemFontOfSize:18 weight:NSFontWeightSemibold];
+  title.textColor = rgb(panelInk);
   [self addSubview:title];
   auto close = [self button:@"×" id:@"close" box:NSMakeRect(w - 60, 14, 35, 32) in:self primary:NO];
-  [close setAccessibilityLabel:@"닫기"];
+  [close setAccessibilityLabel:word(@"Close", @"닫기")];
   int ins = 0, outs = 0;
   for (const auto& p : _draft->graph.nodes) {
     ins += p.kind == Kind::Input;
@@ -460,7 +479,8 @@ NSBezierPath* symbolPath(NSRect r, NSInteger shape) {
     for (int side = 0; side < 2; ++side) {
       bool input = side == 0;
       CGFloat x = cx + (input ? -146 : 146);
-      auto heading = caption(input ? @"입력" : @"출력", NSMakeRect(x - 34, cy - bodyH / 2 - 36, 68, 21), 12);
+      auto heading = caption(input ? word(@"Input", @"입력") : word(@"Output", @"출력"),
+                             NSMakeRect(x - 34, cy - bodyH / 2 - 36, 68, 21), 12);
       heading.alignment = NSTextAlignmentCenter;
       [_paper addSubview:heading];
       int index = 0;
@@ -472,7 +492,7 @@ NSBezierPath* symbolPath(NSRect r, NSInteger shape) {
             symbol:NSMakeRect(x - 15, y - 15, 30, 30)
              shape:pin.shape
              color:pin.color
-             label:[NSString stringWithFormat:@"%@ %@ 모양과 색", heading.stringValue, ns(pin.port_label())]
+             label:appearanceLabel(pin, _language)
                 id:@"pin"
                tag:pin.id
             parent:_paper];
@@ -481,7 +501,7 @@ NSBezierPath* symbolPath(NSRect r, NSInteger shape) {
                 box:NSMakeRect(input ? x - 169 : x + 20, y - 12, 149, 25)
                  id:@"port-label"
                 tag:pin.id
-              label:[NSString stringWithFormat:@"%@ %d 라벨", heading.stringValue, index]
+              label:[NSString stringWithFormat:word(@"%@ %d label", @"%@ %d 라벨"), heading.stringValue, index]
               align:input ? NSTextAlignmentRight : NSTextAlignmentLeft
               color:portPaint(pin.color)];
       }
@@ -492,7 +512,7 @@ NSBezierPath* symbolPath(NSRect r, NSInteger shape) {
           box:(_circuitView ? NSMakeRect(cx - 104, 17, 208, 29) : chip_name_slot(_paper.body))
            id:@"circuit-name"
           tag:0
-        label:@"회로 이름"
+        label:word(@"Circuit name", @"회로 이름")
         align:NSTextAlignmentCenter
         color:rgb(_circuitView ? 0x141519 : 0xfbfbf7)];
   if (!_circuitView) {
@@ -501,23 +521,23 @@ NSBezierPath* symbolPath(NSRect r, NSInteger shape) {
     line.origin.y = NSMidY(_paper.body) - NSHeight(line) / 2;
     name.frame = line;
   }
-  [self button:@"조각"
+  [self button:word(@"Part", @"조각")
             id:@"chip-view"
-           box:NSMakeRect(w - 116, header + 8, 44, 28)
+           box:NSMakeRect(w - 153, header + 8, 59, 28)
             in:self
        primary:!_circuitView];
-  [self button:@"회로"
+  [self button:word(@"Circuit", @"회로")
             id:@"graph-view"
-           box:NSMakeRect(w - 70, header + 8, 44, 28)
+           box:NSMakeRect(w - 92, header + 8, 66, 28)
             in:self
        primary:_circuitView];
   if (!_editingDefinition && _draft->other_scope) {
-    [self button:@"선택"
+    [self button:word(@"Selection", @"선택")
               id:@"selection"
-             box:NSMakeRect(20, h - footer - 36, 44, 26)
+             box:NSMakeRect(20, h - footer - 36, 80, 26)
               in:self
          primary:!_draft->all];
-    [self button:@"전체" id:@"all" box:NSMakeRect(66, h - footer - 36, 44, 26) in:self primary:_draft->all];
+    [self button:word(@"All", @"전체") id:@"all" box:NSMakeRect(102, h - footer - 36, 48, 26) in:self primary:_draft->all];
   }
   _message = caption(@"", NSMakeRect(24, h - footer + 5, w - 48, 20), 12);
   _message.textColor = rgb(0xc94735);
@@ -527,25 +547,27 @@ NSBezierPath* symbolPath(NSRect r, NSInteger shape) {
   if (_discard) {
     for (NSControl* c in _order)
       c.enabled = NO;
-    [_tools addSubview:caption(@"변경 내용을 버릴까요?", NSMakeRect(24, 18, w - 270, 26), 15)];
-    [self button:@"계속 편집" id:@"keep" box:NSMakeRect(w - 224, 10, 100, 36) in:_tools primary:NO];
-    [self button:@"버리기" id:@"discard" box:NSMakeRect(w - 112, 10, 84, 36) in:_tools primary:YES];
+    [_tools addSubview:caption(word(@"Discard your changes?", @"변경 내용을 버릴까요?"),
+                               NSMakeRect(24, 18, w - 270, 26), 15)];
+    [self button:word(@"Keep editing", @"계속 편집") id:@"keep" box:NSMakeRect(w - 234, 10, 110, 36) in:_tools primary:NO];
+    [self button:word(@"Discard", @"버리기") id:@"discard" box:NSMakeRect(w - 112, 10, 84, 36) in:_tools primary:YES];
   } else {
     NSMutableArray* parts = [NSMutableArray array];
     for (auto [kind, count] : part_counts(_draft->graph))
       if (count)
-        [parts addObject:[NSString stringWithFormat:@"%@ × %d", ns(part_name(kind)), count]];
+        [parts addObject:[NSString stringWithFormat:@"%@ × %d", ns(part_name(kind, _language)), count]];
     [_tools addSubview:caption([parts componentsJoinedByString:@"　"], NSMakeRect(24, 0, w - 290, 20), 12)];
     if (!_editingDefinition) {
-      auto b = [self button:_draft->fold_after ? @"☑ 저장 후 접기" : @"☐ 저장 후 접기"
+      auto b = [self button:_draft->fold_after ? word(@"☑ Fold after saving", @"☑ 저장 후 접기")
+                                              : word(@"☐ Fold after saving", @"☐ 저장 후 접기")
                          id:@"fold-toggle"
-                        box:NSMakeRect(22, 24, 104, 25)
+                        box:NSMakeRect(22, 24, 152, 28)
                          in:_tools
                     primary:NO];
       b.font = [NSFont systemFontOfSize:12];
     }
-    [self button:@"취소" id:@"close" box:NSMakeRect(w - 198, 10, 70, 36) in:_tools primary:NO];
-    [self button:@"저장" id:@"save" box:NSMakeRect(w - 116, 10, 88, 36) in:_tools primary:YES];
+    [self button:word(@"Cancel", @"취소") id:@"close" box:NSMakeRect(w - 198, 10, 70, 36) in:_tools primary:NO];
+    [self button:word(@"Save", @"저장") id:@"save" box:NSMakeRect(w - 116, 10, 88, 36) in:_tools primary:YES];
   }
   // Keep consecutive text edits together, then visit the port pickers and actions.
   NSMutableArray<NSControl*>* ordered = [NSMutableArray array];
@@ -599,9 +621,7 @@ NSBezierPath* symbolPath(NSRect r, NSInteger shape) {
     for (NSControl* c in _order)
       if ([c.identifier isEqual:@"pin"] && c.tag == f.tag) {
         Node* p = [self port:f.tag];
-        [c setAccessibilityLabel:[NSString stringWithFormat:@"%@ %@ 모양과 색",
-                                                            p->kind == Kind::Input ? @"입력" : @"출력",
-                                                            f.stringValue]];
+        [c setAccessibilityLabel:appearanceLabel(*p, _language)];
       }
   }
 }
@@ -678,7 +698,7 @@ NSBezierPath* symbolPath(NSRect r, NSInteger shape) {
     y = NSMinY(r) - 92;
   auto pop = [[NNCFlipped alloc] initWithFrame:NSMakeRect(x, y, 186, 88)];
   pop.wantsLayer = YES;
-  pop.layer.backgroundColor = rgb(0xfbfbf7).CGColor;
+  pop.layer.backgroundColor = rgb(panelPaper).CGColor;
   pop.layer.cornerRadius = 7;
   pop.layer.borderColor = rgb(0xb5b8af).CGColor;
   pop.layer.borderWidth = 1;
@@ -687,7 +707,7 @@ NSBezierPath* symbolPath(NSRect r, NSInteger shape) {
     auto b = [self symbol:NSMakeRect(10 + 55 * i, 8, 52, 32)
                     shape:i
                     color:pin->color
-                    label:shapes()[i]
+                    label:shapes(_language)[i]
                        id:@"shape"
                       tag:i
                    parent:pop];
@@ -698,7 +718,7 @@ NSBezierPath* symbolPath(NSRect r, NSInteger shape) {
     auto b = [self symbol:NSMakeRect(9 + 28 * i, 46, 28, 32)
                     shape:1
                     color:i
-                    label:colors()[i]
+                    label:colors(_language)[i]
                        id:@"color"
                       tag:i
                    parent:pop];

@@ -28,6 +28,7 @@ struct PanelModel {
   std::string name, error;
   std::optional<NodeId> invalid_field;  // Composer field tags: 0 for name, node ID for a pin.
   Settings settings;
+  bool can_go_home = false;
   bool can_reuse = false;
   const Session* campaign = nullptr;
   const RevisionReview* revision = nullptr;
@@ -39,6 +40,7 @@ class Platform {
   using Action = std::function<void(std::string, std::string)>;
   static Platform* create(SDL_Window*, Action);
   virtual ~Platform() = default;
+  virtual void set_language(Language) {}
   virtual void panel(const PanelModel&) = 0;
   // 인라인 숫자 필드는 화면 숫자(Menlo 16 × 카메라 배율)와 같은 글꼴·배율로 그린다
   virtual void field(Box, const std::string&, float scale) = 0;

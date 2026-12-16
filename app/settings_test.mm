@@ -28,6 +28,16 @@ NSControl* control(NSView* root, NSString* id) {
 void press(NSControl* c) {
   check(c.enabled && [c sendAction:c.action to:c.target], "Settings target action");
 }
+void checkShortcutLabels(NSView* view) {
+  for (NSView* child in view.subviews) {
+    if ([child isKindOfClass:NSTextField.class]) {
+      auto* text = (NSTextField*)child;
+      check(text.intrinsicContentSize.width <= NSWidth(text.bounds) + 1,
+            [@"Shortcut too wide: " stringByAppendingString:text.stringValue].UTF8String);
+    }
+    checkShortcutLabels(child);
+  }
+}
 bool exposesText(id<NSAccessibility> element, NSString* value) {
   if ([element.accessibilityRole isEqual:NSAccessibilityStaticTextRole] &&
       [element.accessibilityValue isEqual:value])
@@ -91,6 +101,8 @@ int main(int argc, char** argv) {
       check(app.activationPolicy == NSApplicationActivationPolicyProhibited, "Background policy");
       check(SDL_Init(SDL_INIT_EVENTS) && TTF_Init(), "Input/font init");
       Editor a;
+      a.w = 1100;
+      a.h = 720;
       a.s.start(sort2(), a.w, a.h - kHeaderHeight);
       a.directory = tmp;
       auto original = a.graph();
@@ -109,11 +121,16 @@ int main(int argc, char** argv) {
       check(a.page == Page::Settings, "Open settings");
       auto pane = host.subviews.lastObject.subviews.lastObject;
       auto display = control(host, @"display"), sound = control(host, @"sound-page"),
-           controls = control(host, @"controls");
+           controls = control(host, @"controls"), language = control(host, @"language");
       check([pane isKindOfClass:NNCSettings.class] && NSWidth(pane.frame) == 580 &&
                 NSHeight(display.frame) == 78 && NSMinY(sound.frame) - NSMaxY(display.frame) == 12 &&
-                NSMinY(controls.frame) - NSMaxY(sound.frame) == 12,
+                NSMinY(controls.frame) - NSMaxY(sound.frame) == 12 &&
+                NSMinY(language.frame) - NSMaxY(controls.frame) == 12 &&
+                NSContainsRect(language.superview.bounds, language.frame) && NSContainsRect(host.bounds, pane.frame),
             "Category size and spacing");
+      check(a.s.settings.language == Language::English && [display.accessibilityLabel isEqual:@"Display"] &&
+                [control(host, @"lobby").accessibilityLabel isEqual:@"Main menu"] &&
+                [language.accessibilityLabel containsString:@"한국어"], "Missing English default or Korean action");
       control(host, @"close");
       control(host, @"back");
       check(a.backdrop_opacity(a.backdrop_started + 200) == 1, "Settings entrance endpoint");
@@ -121,9 +138,23 @@ int main(int argc, char** argv) {
       if (!shots.empty())
         SDL_Delay(201);
       capture(a, host, *draw, shots, "home");
-      press(display);
+      press(controls);
+      check(exposesText(pane, @"Edit constant") && exposesText(pane, @"Play / Pause") &&
+                exposesText(pane, @"Check all cases"), "English keyboard guide missing");
+      checkShortcutLabels(pane);
+      capture(a, host, *draw, shots, "controls");
+      press(control(host, @"back"));
+      press(control(host, @"language"));
+      check(a.s.settings.language == Language::Korean && [pane.accessibilityLabel isEqual:@"설정"] &&
+                [control(host, @"lobby").accessibilityLabel isEqual:@"시작 화면"] &&
+                [control(host, @"display").accessibilityLabel isEqual:@"화면"] &&
+                [control(host, @"language").accessibilityLabel containsString:@"English"] &&
+                ![pane.layer animationForKey:@"paper-entrance"] && a.graph() == original,
+            "Language change lost settings or mutated the board");
+      capture(a, host, *draw, shots, "home-ko");
+      press(control(host, @"display"));
       auto grid = control(host, @"grid"), motion = control(host, @"motion");
-      capture(a, host, *draw, shots, "display");
+      capture(a, host, *draw, shots, "display-ko");
       press(grid);
       check(!a.s.settings.grid && control(host, @"grid") == grid &&
                 host.subviews.lastObject.subviews.lastObject == pane,
@@ -145,11 +176,12 @@ int main(int argc, char** argv) {
       check(a.s.settings.volume == 70 && control(host, @"volume") == slider, "Slider lost tracking identity");
       press(sample);
       check(samples == 1, "Sound audition action");
-      capture(a, host, *draw, shots, "sound");
+      capture(a, host, *draw, shots, "sound-ko");
       Session reopened;
       std::string error;
       check(read_session(tmp, reopened, true, error) && reopened.settings.reduced &&
-                !reopened.settings.grid && reopened.settings.volume == 70 && reopened.settings.sound,
+                !reopened.settings.grid && reopened.settings.volume == 70 && reopened.settings.sound &&
+                reopened.settings.language == Language::Korean,
             "Live settings disk readback");
       press(control(host, @"defaults"));
       check(!a.s.settings.sound && a.s.settings.volume == 35 && !a.s.settings.grid && a.s.settings.reduced,
@@ -157,7 +189,8 @@ int main(int argc, char** argv) {
       press(control(host, @"back"));
       press(control(host, @"display"));
       press(control(host, @"defaults"));
-      check(a.s.settings.grid && a.s.settings.reduced == platform->reduce_motion(), "Display reset scope");
+      check(a.s.settings.grid && a.s.settings.reduced == platform->reduce_motion() &&
+                a.s.settings.language == Language::Korean, "Display reset scope");
       press(control(host, @"back"));
       press(control(host, @"controls"));
       check(exposesText(pane, @"상수 편집") && exposesText(pane, @"F2"),
@@ -165,12 +198,33 @@ int main(int argc, char** argv) {
       check(exposesText(pane, @"전체 검사") && exposesText(pane, @"계산 보기") &&
                 exposesText(pane, @"재생 / 일시정지") && exposesText(pane, @"Home / End") &&
                 exposesText(pane, @"조립으로 돌아가기"), "Missing replay controls in the keyboard guide");
-      capture(a, host, *draw, shots, "controls");
+      checkShortcutLabels(pane);
+      capture(a, host, *draw, shots, "controls-ko");
+      press(control(host, @"back"));
+      press(control(host, @"language"));
+      check(a.s.settings.language == Language::English && read_session(tmp, reopened, true, error) &&
+                reopened.settings.language == Language::English, "English selection not persisted");
+      press(control(host, @"display"));
+      check([control(host, @"grid").accessibilityValue isEqual:@"On"], "Grid state not translated");
+      capture(a, host, *draw, shots, "display");
+      press(control(host, @"back"));
+      press(control(host, @"sound-page"));
+      check([control(host, @"sound").accessibilityLabel isEqual:@"Sound effects"], "Sound label not translated");
+      capture(a, host, *draw, shots, "sound");
       press(control(host, @"close"));
       check(a.page == Page::None && a.focus == "settings" && host.subviews.count == 0,
             "Close and restore origin");
       check(a.backdrop_opacity(a.backdrop_started + 120) == 0 && a.graph() == original,
             "Exit endpoint and intact board");
+      a.key(SDLK_ESCAPE, SDL_KMOD_NONE);
+      press(control(host, @"lobby"));
+      check(a.page == Page::None && a.intro && a.intro->view == Intro::Lobby && !host.subviews.count,
+            "Main menu left settings in front of the title");
+      a.action("settings");
+      check(!find(host, @"lobby"), "The title offered a return to itself");
+      press(control(host, @"back"));
+      a.action("intro-go");
+      check(!a.intro && a.graph() == original && a.page == Page::None, "Resume failed after Esc / Main menu");
       for (NSWindow* w in app.windows)
         check(!w.visible && !w.keyWindow && !w.mainWindow, "Unexpected window");
       check(!NSRunningApplication.currentApplication.active && !SDL_WasInit(SDL_INIT_VIDEO),

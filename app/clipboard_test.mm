@@ -233,7 +233,7 @@ int main(int argc, char** argv) {
         failed.selection = {c};
         failed.node_id = c;
         cmd(failed, SDLK_X);
-        expect(!failed.graph().find(c) && failed.notice.starts_with("저장할 수 없어요"),
+        expect(!failed.graph().find(c) && failed.notice.starts_with("Can't save"),
                "Cut hid its autosave error");
         cmd(failed, SDLK_Z);
         expect(failed.graph() == original, "Cut after failed autosave was not reversible");
@@ -266,7 +266,7 @@ int main(int argc, char** argv) {
       a.s.puzzle.part_limit[Kind::MulConst] = 0;
       cmd(a, SDLK_V);
       key(a, SDLK_RETURN);
-      expect(a.paste && a.notice.find("2개 부족") != std::string::npos && a.graph() == original &&
+      expect(a.paste && a.notice.find("2 over limit") != std::string::npos && a.graph() == original &&
                  a.s.history.can_redo() && a.selection == std::set<NodeId>{c, chip},
              "Zero-stock nested family partially committed");
       key(a, SDLK_ESCAPE);
@@ -274,7 +274,7 @@ int main(int argc, char** argv) {
       a.s.puzzle.max_edges = wire_cost(original) + wire_cost(*saved) - 1;
       cmd(a, SDLK_D);
       key(a, SDLK_RETURN);
-      expect(a.paste && a.notice == "선 1개 부족" && a.graph() == original && !a.s.history.can_undo(),
+      expect(a.paste && a.notice == "Wires · 1 over limit" && a.graph() == original && !a.s.history.can_undo(),
              "Wire overage partially committed");
       key(a, SDLK_ESCAPE);
       a.s.puzzle.max_edges = 60;

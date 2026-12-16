@@ -105,8 +105,9 @@ std::string Session::lock_reason(const Puzzle& p, bool has_sorter) const {
   else
     for (const auto& previous : campaign())
       if (previous.next == p.id) prerequisite = &previous;
-  if (p.sorters && !has_sorter) return "두 칸 정렬기 저장 후";
-  if (prerequisite && !cleared(prerequisite->id)) return prerequisite->title + " 통과 후";
+  if (p.sorters && !has_sorter) return text("Save a sorter first", "두 칸 정렬기 저장 후");
+  if (prerequisite && !cleared(prerequisite->id))
+    return text("Finish ", "") + prerequisite->title(settings.language) + text(" first", " 통과 후");
   return {};
 }
 
@@ -281,6 +282,7 @@ static J encode_workspace(const Workspace& b) {
            {"camera", {b.camera.x, b.camera.y, b.camera.z}}, {"drawer", b.drawer},
            {"folded", b.folded}, {"traySorterId", b.tray_sorter_id}, {"guide", b.guide}};
   if (b.checked) out["checked"] = encode(*b.checked);
+  if (b.first_example) out["firstExample"] = *b.first_example;
   return out;
 }
 static Workspace decode_workspace(const J& j, const Puzzle& p) {
@@ -296,6 +298,8 @@ static Workspace decode_workspace(const J& j, const Puzzle& p) {
   }
   b.tray_sorter_id = j.at("traySorterId");
   b.sample = std::clamp(j.at("case").get<int>(), 0, int(p.cases.size()) - 1);
+  if (j.contains("firstExample"))
+    b.first_example = std::clamp(j.at("firstExample").get<int>(), 0, int(p.cases.size()) - 1);
   const auto& c = j.at("camera");
   b.camera = {c.at(0), c.at(1), std::clamp(c.at(2).get<double>(), .55, 1.8)};
   b.drawer = j.at("drawer");
@@ -313,7 +317,8 @@ bool write_session(const std::filesystem::path& dir, const Session& s, bool pref
       j = {{"grid", s.settings.grid},
            {"reduced", s.settings.reduced},
            {"sound", s.settings.sound},
-           {"volume", s.settings.volume}};
+           {"volume", s.settings.volume},
+           {"language", s.text("en", "ko")}};
     else {
       J lib = J::array();
       for (const auto& c : s.library)
@@ -355,6 +360,9 @@ bool read_session(const std::filesystem::path& dir, Session& s, bool prefs, std:
     if (prefs) {
       Settings settings{j.at("grid"), j.at("reduced"), j.at("sound"), j.at("volume")};
       settings.volume = std::clamp(settings.volume, 0, 100);
+      auto language = j.value("language", "en");
+      if (language != "en" && language != "ko") throw std::runtime_error("Unknown interface language");
+      settings.language = language == "ko" ? Language::Korean : Language::English;
       s.settings = settings;
       return true;
     }

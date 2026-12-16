@@ -50,11 +50,11 @@ void punch(Draw& d, Pt origin, float ms, unsigned seed, int count, float bias, f
 
 }  // namespace
 
-const char* verdict_label(const Verdict& v) {
-  if (v.pass) return "모두 통과";
-  if (!v.limit_errors.empty()) return "제한 초과";
-  if (!v.first_counterexample) return "연결 대기";
-  return v.passed ? "부분 통과" : "검사 실패";
+const char* verdict_label(const Verdict& v, Language language) {
+  if (v.pass) return localized(language, "All passed", "모두 통과");
+  if (!v.limit_errors.empty()) return localized(language, "Over limit", "제한 초과");
+  if (!v.first_counterexample) return localized(language, "Not wired", "연결 대기");
+  return v.passed ? localized(language, "Partial", "부분 통과") : localized(language, "Failed", "검사 실패");
 }
 
 void Editor::verdict_sound() {
@@ -80,13 +80,13 @@ void Editor::draw_case_total(Draw& d, Pt center) const {
   Color ink = v.pass ? kTeal : kRed;
   if (!v.limit_errors.empty()) {
     const auto [error, kind] = v.limit_errors.front();
-    text = error == LimitError::TooManyEdges ? "배선" : kind == Kind::Circuit ? "회로" : part_name(kind);
-    text += error == LimitError::ForbiddenPart ? " 불가" : " 초과";
+    text = error == LimitError::TooManyEdges ? s.text("Wires", "배선") : kind == Kind::Circuit ? s.text("Circuit", "회로") : part_name(kind, s.settings.language);
+    text += error == LimitError::ForbiddenPart ? s.text(" blocked", " 불가") : s.text(" over limit", " 초과");
   } else if (!v.passed) {
-    text = verdict_label(v);
+    text = verdict_label(v, s.settings.language);
     if (!v.first_counterexample) ink = kMute;
   } else {
-    text = std::to_string(v.passed) + "/" + std::to_string(v.cases.size()) + " 통과";
+    text = std::to_string(v.passed) + "/" + std::to_string(v.cases.size()) + s.text(" passed", " 통과");
   }
   const float width = d.text_width(text, Font::Body);
   d.rect(center.x - width / 2 - 4, center.y - 9, width + 8, 18, kBoard);
