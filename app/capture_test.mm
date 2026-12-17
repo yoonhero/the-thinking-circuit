@@ -105,6 +105,19 @@ void backing_scale_test(const fs::path& dir) {
     check(differences(actual.get(), expected.get(), 0, 0, actual->w, actual->h) == 0,
           "Display change kept glyphs rasterized at the old scale");
   }
+#ifdef _WIN32
+  // A 2x export must not inherit rounding from the window's intermediate pixel grid.
+  auto file = dir / u8"배율 검사.png";
+  for (float density : {.75f, 1.f, 1.25f, 1.5f, 1.75f, 2.f}) {
+    transitioned->resize_target(int(480 * density), int(300 * density), density);
+    check(transitioned->acquire(), "Missing fractional-scale target");
+    transitioned->capture_board(utf8_path(file), 12, 22, 402, 210);
+    transitioned->present({});
+    check(transitioned->capture_written(), "Could not export fractional-scale crop");
+    auto crop = load(file);
+    check(crop->w == 804 && crop->h == 420, "Display scale changed exported PNG dimensions");
+  }
+#endif
 }
 void grid_test(const fs::path& dir) {
   Editor e;

@@ -401,6 +401,7 @@ class WindowsPlatform final : public AudioPlatform {
   bool handle(const SDL_Event& event, Draw& draw) override {
     const bool modal = model.page != Page::None;
     if (auto request = accessible.take(event); !request.empty()) {
+      if (!composition.empty()) return true;
       if (!modal) {
         if (editing == Field::None) action("accessible", request);
       } else {
@@ -420,7 +421,12 @@ class WindowsPlatform final : public AudioPlatform {
       selecting = false;
       composition.clear();
     }
-    if (editing != Field::None && composition.empty()) {
+    // SDL_StopTextInput cancels the Win32 IME's preedit. Keep focus on the field
+    // until the IME commits or cancels it, including when the user clicks Save.
+    if (!composition.empty() &&
+        (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP))
+      return true;
+    if (editing != Field::None) {
       if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT &&
           field_box.has({event.button.x, event.button.y})) {
         selecting = true;
@@ -444,6 +450,10 @@ class WindowsPlatform final : public AudioPlatform {
     }
     if (event.type == SDL_EVENT_TEXT_EDITING && editing != Field::None) {
       composition = event.edit.text ? event.edit.text : "";
+      if (!composition.empty()) {
+        pressed.clear();
+        selecting = false;
+      }
       return true;
     }
     if (event.type == SDL_EVENT_TEXT_INPUT && editing != Field::None) {

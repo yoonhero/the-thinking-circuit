@@ -480,16 +480,18 @@ class WindowsDraw final : public Draw {
   }
   void capture_board(const std::string& file, float x, float y, float w, float h) override {
     written = false;
-    SDL_Rect region{px(x * density), px(y * density), px(w * density), px(h * density)};
-    SDL_Rect bounds{0, 0, target->w, target->h}, crop;
-    if (!SDL_GetRectIntersection(&region, &bounds, &crop)) return;
-    Surface out(SDL_CreateSurface(crop.w, crop.h, SDL_PIXELFORMAT_ARGB8888));
-    if (!out || !SDL_BlitSurface(target.get(), &crop, out.get(), nullptr)) return;
-    // Match the Mac export contract of two output pixels per logical point.
-    if (density != 2)
-      out.reset(SDL_ScaleSurface(out.get(), px(crop.w * 2 / density), px(crop.h * 2 / density),
-                                 SDL_SCALEMODE_LINEAR));
-    written = out && SDL_SavePNG(out.get(), file.c_str());
+    // Derive the 2x file size from logical points. Rounding the screen pixels
+    // first would change the exported dimensions at fractional display scales.
+    SDL_FRect bounds{0, 0, std::round(target->w / density), std::round(target->h / density)};
+    SDL_FRect requested{x, y, w, h}, crop;
+    if (!SDL_GetRectIntersectionFloat(&requested, &bounds, &crop)) return;
+    SDL_Rect pixels{px(crop.x * density), px(crop.y * density), px(crop.w * density), px(crop.h * density)};
+    pixels.w = std::min(pixels.w, target->w - pixels.x);
+    pixels.h = std::min(pixels.h, target->h - pixels.y);
+    if (pixels.w < 1 || pixels.h < 1) return;
+    Surface out(SDL_CreateSurface(px(crop.w * 2), px(crop.h * 2), SDL_PIXELFORMAT_ARGB8888));
+    written = out && SDL_BlitSurfaceScaled(target.get(), &pixels, out.get(), nullptr, SDL_SCALEMODE_LINEAR) &&
+              SDL_SavePNG(out.get(), file.c_str());
   }
   bool capture_written() const override { return written; }
   void thumbnail(const std::string& file, uint64_t version, float x, float y, float w, float h,

@@ -103,6 +103,12 @@ void run(const std::filesystem::path& root, const std::string& shots) {
   require(host->handle(ev, *d) && e.composer->name == original, "IME preedit mutated the draft");
   key(SDLK_RETURN);
   require(e.page == Page::Name, "IME confirmation saved prematurely");
+  click(915, 609);  // Save while the last syllable is still being composed.
+  require(e.page == Page::Name && e.composer && e.composer->name == original && e.s.library.empty(),
+          "Save discarded the active IME composition");
+  const auto before = e.composer->graph;
+  click(380, 266);  // Change the first input's shape.
+  require(e.composer->graph == before, "pin picker interrupted composition");
   input("  가ABC👩‍💻");
   key(SDLK_BACKSPACE);
   frame("name");
