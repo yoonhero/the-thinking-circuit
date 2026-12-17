@@ -1,6 +1,10 @@
 #include "editor.hpp"
 #include "capture.hpp"
+#ifdef _WIN32
+#include "windows/unicode.hpp"
+#else
 #include <CoreFoundation/CoreFoundation.h>
+#endif
 #include <algorithm>
 #include <charconv>
 #include <cmath>
@@ -600,6 +604,10 @@ struct NameText {
   size_t length = 0;
 };
 NameText name_text(const std::string& value) {
+#ifdef _WIN32
+  auto text = trimmed_name(value);
+  return {text, boundaries(text).size() - 1};
+#else
   auto input = CFStringCreateWithBytes(nullptr, reinterpret_cast<const UInt8*>(value.data()),
                                        value.size(), kCFStringEncodingUTF8, false);
   if (!input) return {};
@@ -618,6 +626,7 @@ NameText name_text(const std::string& value) {
   result.value.resize(bytes);
   CFRelease(text);
   return result;
+#endif
 }
 }  // namespace
 void Editor::open_composer(bool all) {

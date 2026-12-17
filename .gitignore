@@ -10,3 +10,4 @@ __pycache__/
 .env
 .env.*
 /docs/research/sources/**/*.pdf
+/build-win/

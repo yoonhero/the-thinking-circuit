@@ -6,14 +6,15 @@
 
 | 문서 | 다루는 질문 | 상태 |
 | --- | --- | --- |
-| [게임 소개](../README.ko.md) · [English](../README.md) | 어떤 회로를 만들고 어떻게 플레이하나? | 2026-12-16 · 같은 회로에서 두 입력을 뒤집어 보는 예시와 Mac 데모 빌드 |
+| [게임 소개](../README.ko.md) · [English](../README.md) | 어떤 회로를 만들고 어떻게 플레이하나? | 2026-12-17 · 입력을 뒤집어 보는 예시와 Windows·Mac 데모 실행 안내 |
+| [빌드와 테스트](development.md) | 실행용 ZIP이나 앱을 만들고 다른 컴퓨터에서 이어 하려면? | 2026-12-17 · [Windows x64](development.md#windows-x64-데모) · [Mac](development.md#튜토리얼-데모) · [저장본 옮기기](development.md#저장본-옮기기) |
+| [Windows 이식 조사](research/windows-port.md) | 어떤 Objective-C++ 코드를 공유하고 무엇을 다시 구현했나? | 2026-12-17 · [교차 빌드와 Wine 검사](research/windows-port.md#2026-12-17--빌드와-재현-결과) · [실기기에서 확인할 항목](research/windows-port.md#공개-전-확인할-항목) |
 | [데모 영상과 작업대](media/README.md) | 실제 플레이와 모션 그래픽은 어디서 볼 수 있나? | 2026-12-16 · [플레이 영상](media/README.md#gameplay), [세로판](media/README.md#one-move), [작업대](media/README.md#the-workbench) |
 | [영상과 음악 소스](../film/README.md) | 게임 장면을 다시 녹화하고 음악과 함께 출력하려면? | 2026-12-16 · SDL 입력, Metal 녹화, 벡터 그래픽, 게임 효과음과 편곡 파일을 같은 시간축에서 검증 |
 | [튜토리얼 데모 출시 준비](local/tutorial-release-2026-12-16.md) | 테스터에게 무엇을 보내며, 공개 전에 남은 검사는 무엇인가? | 2026-12-16 · [입력 비교와 이어하기](local/tutorial-release-2026-12-16.md#입력-비교와-이어하기), [기본 영어와 한국어 선택](local/tutorial-release-2026-12-16.md#화면과-언어), [두 아키텍처 빌드](development.md#출시-후보-만들기), [Steam 등록 자료](../app/release/steam/README.md), [데모 홍보 영상](local/tutorial-release-2026-12-16.md#데모-홍보-영상), [테스터 안내](../app/release/first-play.txt), [개발용 소스](../app/release/source-build.ko.md). 공증·Steam 심사 전 |
 | [검사 전후의 작업대](local/impact-2026-12-15.md) | 신호가 도착할 때 숫자와 조작 위치를 지키면서 통과를 어떻게 표시하나? | 2026-12-15 · 전후 비교, 다섯 문제의 검사·오답 수정과 성공음 검증 |
 | [작업대의 판정 표시](local/verdict-2026-12-15.md) | 신호를 따라가면서 전체 통과와 고쳐야 할 출력을 어떻게 구별하나? | 2026-12-15 · 배선과 출력, 효과음, 사례별 판정과 무창 시연 |
 | [시작 화면에서 XOR까지](local/tutorial-lobby-2026-12-14.md) | ReLU의 출력을 어떻게 다시 쓰고, 잘못 꽂은 선을 어떻게 고치나? | 2026-12-15 · [ReLU와 정렬기](local/tutorial-lobby-2026-12-14.md#relu와-정렬기), [배선 힌트와 이어하기](local/tutorial-lobby-2026-12-14.md#배선-힌트와-이어하기), [숫자 교환과 다시 보기](local/tutorial-lobby-2026-12-14.md#입력을-바꿔-다시-보기), [첫 플레이 점검](local/tutorial-lobby-2026-12-14.md#첫-플레이-점검), [단계 잠금과 선택 연습](local/tutorial-lobby-2026-12-14.md#과제-지도) |
-| [튜토리얼 데모](development.md#튜토리얼-데모) | 앱과 ZIP을 어떻게 만들고 데모 저장본을 어디에 보관하나? | 2026-12-15 · macOS 패키징, 첫 실행과 저장본 복원 검증 |
 | [The Thinking Circuit · 07 Trace](design/brand/thinking-circuit/type/README.md) | The를 가로로 읽으면서 네 점을 정렬하려면? | 2026-12-14 · [표지](design/brand/thinking-circuit/cover.png)와 [앱 아이콘](../app/art/icon.svg) 적용 |
 | [The Thinking Circuit](design/brand/thinking-circuit/README.md) | XOR을 표시등, 글자와 기하에 어떻게 담을까? | 2026-12-15 · 07 Trace, 과제 지도와 XOR 전환, 초기 시안과 표지 비교 |
 | [생각하는 기계의 이름](design/brand/studies/README.md) | 고전 전자기기의 이름과 표식을 게임에 어떻게 가져올까? | 2026-12-14 · 새 이름과 로고 다섯 안, 금속 명판과 표지 비교 |
@@ -111,6 +112,7 @@
 
 | 질문 | 다음 행동 |
 | --- | --- |
+| Windows 10·11에서 두벌식 조합, 화면 배율 전환, 파일 선택과 소리 재생이 정상인가? | [실기기 점검 순서](research/windows-port.md#공개-전-확인할-항목)에 따라 확인. 공용 코드 변경 후 [Mac에서도 다시 빌드](development.md#macos-작업대) |
 | 세 회로 게임의 효과음과 침묵 | 사용자 직접 플레이 또는 해설 없는 영상 |
 | 『Perceptrons』 패리티·연결성 정리의 쪽 | 책 확보 |
 | Steam 설문의 macOS 버전·Apple Silicon 비율 | Steam 설문 페이지 직접 확인 |

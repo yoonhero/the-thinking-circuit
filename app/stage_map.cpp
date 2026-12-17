@@ -189,7 +189,8 @@ void Editor::stage_key(SDL_Keycode key) {
 void Editor::stage_controls() {
   const bool sorter = saved_sorter().has_value();
   for (const auto& c : stages) {
-    const auto& p = puzzle_for(c.id);
+    const std::string stage_id = c.id;
+    const auto& p = puzzle_for(stage_id);
     auto reason = s.lock_reason(p, sorter);
     auto label = p.title(s.settings.language);
     if (p.id == "2-2" && intro->save_slot >= 0)
@@ -200,8 +201,8 @@ void Editor::stage_controls() {
       label += stage_action(s, *intro, p);
       if (intro->resume)
         label += std::string(s.text(" · Draft ", " · 작업본 ")) + char('A' + s.last_slot(p.id));
-    } else if (s.cleared(c.id)) label += s.text(" · Passed", " · 통과");
-    else if (s.books.contains(c.id)) label += s.text(" · Continue", " · 이어하기");
+    } else if (s.cleared(stage_id)) label += s.text(" · Passed", " · 통과");
+    else if (s.books.contains(stage_id)) label += s.text(" · Continue", " · 이어하기");
     intro_button({c.x(), c.y() + (c.side ? 28 : -55)}, 170, c.side ? 120 : 174,
                  "open-" + p.id, label, reason.empty());
   }
@@ -257,8 +258,9 @@ void Editor::draw_stage_map(Draw& d, Intro& scene, float ms, float opacity, cons
   for (size_t i = 0; i < std::size(stages); ++i) {
     const auto& c = stages[i];
     const auto& ctl = buttons[i];
-    const auto& task = puzzle_for(c.id);
-    const bool done = s.cleared(c.id);
+    const std::string stage_id = c.id;
+    const auto& task = puzzle_for(stage_id);
+    const bool done = s.cleared(stage_id);
     const bool over = live ? intro_hot(ctl) : scene.previous_hot == ctl.id;
     const bool suggested = scene.suggested == task.id;
     const bool selected = ctl.enabled && over;

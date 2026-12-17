@@ -1,4 +1,6 @@
+#include "paths.hpp"
 #include "editor.hpp"
+#include "shortcuts.hpp"
 #include "capture.hpp"
 #include "motion.hpp"
 #include <algorithm>
@@ -314,8 +316,8 @@ void Editor::board_controls(Uint64 now_ns) {
   for (int i = 0; i < 3; ++i)
     add({float(w - 142 + i * 42), kHeaderCenter - 19, 38, 38}, ids[i],
         i == 1 && win && (SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN) ? s.text("Exit full screen", "전체화면 나가기") : labels[i]);
-  add({28, float(h - 66), 34, 34}, "undo", s.text("Undo · ⌘Z", "실행 취소 · ⌘Z"), s.history.can_undo());
-  add({67, float(h - 66), 34, 34}, "redo", s.text("Redo · ⇧⌘Z", "다시 실행 · ⇧⌘Z"), s.history.can_redo());
+  add({28, float(h - 66), 34, 34}, "undo", s.text("Undo · " NNC_COMMAND "Z", "실행 취소 · " NNC_COMMAND "Z"), s.history.can_undo());
+  add({67, float(h - 66), 34, 34}, "redo", s.text("Redo · " NNC_SHIFT_COMMAND "Z", "다시 실행 · " NNC_SHIFT_COMMAND "Z"), s.history.can_redo());
   if (!definition_edit && s.puzzle.id != "1-1")
     add({110, float(h - 70), 42, 42}, "cost",
         s.text("Wires ", "선 ") + std::to_string(wire_cost(graph())) + " / " + std::to_string(s.puzzle.max_edges));
@@ -360,7 +362,7 @@ void Editor::board_controls(Uint64 now_ns) {
       add({tray.x + tray.w - kLibraryPitch + 8, tray.y + 14, kLibraryPitch - 12, 68}, "dock",
           dock_motion.open ? s.text("Hide library", "내 회로 접기") : s.text("Show library", "내 회로 펼치기"));
     if (s.drawer && !armed && !paste && !definition_edit) {
-      if (const auto search = library_search_box(); search.w) add(search, "search", s.text("Search library · ⌘F", "내 회로 검색 · ⌘F"));
+      if (const auto search = library_search_box(); search.w) add(search, "search", s.text("Search library · " NNC_COMMAND "F", "내 회로 검색 · " NNC_COMMAND "F"));
       auto matches = library_matches();
       size_t end = std::min(matches.size(), library_first + 3);
       bool page_visible = library_first < end;
@@ -402,7 +404,7 @@ void Editor::board_controls(Uint64 now_ns) {
   if (!definition_edit && passed && (s.puzzle.id != "2-2" || saved_sorter(true)))
     add(check_tag(), "next-puzzle", s.puzzle.next.empty() ? s.text("Map", "과제 지도") : s.text("Next stage", "다음 과제 선택"));
   if (!armed && !paste && can_restore && !notice.empty() && now_ms < notice_end)
-    add(restore_button(*this), "restore", s.text("Undo · ⌘Z", "되돌리기 · ⌘Z"));
+    add(restore_button(*this), "restore", s.text("Undo · " NNC_COMMAND "Z", "되돌리기 · " NNC_COMMAND "Z"));
   capture_controls(*this, now_ms);
   if (node_id && selection.size() <= 1 && gesture == Gesture::None && !armed && !paste && !draft &&
       s.folded.empty()) {
@@ -880,7 +882,7 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
   }
   if (crop_save && crop) {
     // 범위 안만 PNG로. 조작 UI는 capturing=true 동안 그려지지 않았다.
-    d.capture_board(capture_file.string(), crop->x, crop->y, crop->w, crop->h);
+    d.capture_board(utf8_path(capture_file), crop->x, crop->y, crop->w, crop->h);
     crop_save = false;
     show_capture = true;  // 저장 성공 처리(파일 선택창)는 present 뒤 workbench에서
   }
@@ -930,7 +932,7 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
     }
     const float content_top = b.y + 38, content_bottom = tray.y;
     if (content_bottom - content_top >= 26 && library_matches().empty()) {
-      auto text = library_query.empty() ? s.text("Select parts and press ⌘G to save a circuit", "조각을 선택하고 ⌘G로 회로를 보관하세요") : s.text("No circuits found", "검색 결과가 없습니다");
+      auto text = library_query.empty() ? s.text("Select parts and press " NNC_COMMAND "G to save a circuit", "조각을 선택하고 " NNC_COMMAND "G로 회로를 보관하세요") : s.text("No circuits found", "검색 결과가 없습니다");
       d.centered(text, {w / 2.f, (content_top + content_bottom) / 2}, Font::Body, ink);
     }
   }

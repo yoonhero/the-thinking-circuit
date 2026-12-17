@@ -6,6 +6,7 @@
 <p align="center">
   <a href="#예고편">예고편</a> ·
   <a href="docs/media/README.md#gameplay">플레이&nbsp;영상</a> ·
+  <a href="#windows에서-시작하기">Windows&nbsp;데모</a> ·
   <a href="#mac에서-시작하기">Mac&nbsp;데모</a> ·
   <a href="README.md" lang="en">English</a>
 </p>
@@ -35,6 +36,8 @@
 
 작업대에서 **동그라미**를 잡고 **네모**까지 선을 끕니다. <kbd>Space</kbd>를 누르면 모든 입력을 한꺼번에 검사합니다. 틀린 사례를 골라 **계산 보기**를 열고 <kbd>←</kbd>와 <kbd>→</kbd>로 한 단계씩 오가며 어느 선에서 값이 달라졌는지 살펴보세요.
 
+전선 한 가닥으로 시작해 XOR까지 다섯 문제를 풉니다. [과제 지도](app/results/release-0.1.17/map-ko.png) 아래쪽의 연습 문제 두 개는 원할 때 풀면 됩니다. 문제마다 세 가지 풀이를 따로 보관할 수 있습니다. 왼쪽 위 집 아이콘을 누르면 현재 회로를 저장하고 시작 화면으로 돌아갑니다. **이어하기**를 누르면 마지막으로 보던 입력까지 그대로 열립니다. [조작 영상 · 9초 MP4](app/results/release-0.1.17/navigation-ko.mp4?raw=1)
+
 ## 예고편
 
 처음 들리는 네 음을 기억해 보세요. 16초에 정렬기가 이 음들을 두 개씩 짝지어 낮은 음부터 다시 연주합니다.
@@ -43,11 +46,24 @@ https://github.com/user-attachments/assets/2af16a62-0262-4786-8c1e-fe8db3d8d4f8
 
 [예고편&nbsp;·&nbsp;32초&nbsp;MP4](docs/media/trailer.mp4?raw=1) · [플레이&nbsp;·&nbsp;46초](docs/media/README.md#gameplay) · [세로판&nbsp;·&nbsp;10초](docs/media/README.md#one-move)
 
+## Windows에서 시작하기
+
+**실행용 ZIP이 있다면** `The-Thinking-Circuit-Windows-x64.zip`을 모두 풀고 `art` 폴더 옆의 **The Thinking Circuit Demo.exe**를 여세요. **Settings**의 **Language** 항목에서 **한국어로 전환**을 누른 뒤 **튜토리얼 시작 → 전선 한 가닥 → 작업대로**를 선택합니다.
+
+Ctrl + Z로 편집을 취소하고 Ctrl + G로 다음 문제에서도 쓸 회로를 보관함에 넣습니다. 진행 기록과 설정은 `%APPDATA%\The Thinking Circuit\Demo`에 저장됩니다. [Windows 플레이 화면](app/results/windows-0.1.17/sort-ko.png) · [Mac과 Windows 사이에 저장본 옮기기](docs/development.md#저장본-옮기기)
+
+**소스에서 빌드하려면** GitHub의 **Code → Download ZIP**으로 소스를 받아 압축을 푸세요. [MSYS2 UCRT64에서 빌드 도구를 준비](docs/development.md#소스-빌드)한 뒤 `app`과 `core`가 보이는 폴더에서 실행합니다.
+
+```sh
+cmake -S app -B build-win -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build-win --target demo --parallel 4
+```
+
+처음 구성할 때 라이브러리와 글꼴을 내려받습니다. 완성된 실행용 ZIP은 `build-win/`에 있습니다. Windows 실행 파일은 서명하지 않았습니다. Linux에서 교차 빌드하고 Wine 10에서 실행했으며 Windows 실기기 빌드와 동작은 아직 확인하지 못했습니다. [빌드와 조작법](docs/development.md#windows-x64-데모) · [이식 조사와 검증 기록](docs/research/windows-port.md)
+
 ## Mac에서 시작하기
 
-전선 한 가닥으로 시작해 XOR까지 다섯 문제를 풉니다. [과제 지도](app/results/release-0.1.17/map-ko.png) 아래쪽의 연습 문제 두 개는 원할 때 풀면 됩니다. 문제마다 세 가지 풀이를 따로 보관할 수 있습니다. 왼쪽 위 집 아이콘을 누르면 현재 회로를 저장하고 시작 화면으로 돌아갑니다. **이어하기**를 누르면 마지막으로 보던 입력까지 그대로 열립니다. [조작 영상 · 9초 MP4](app/results/release-0.1.17/navigation-ko.mp4?raw=1)
-
-튜토리얼 데모는 소스에서 빌드해 플레이할 수 있습니다. Metal을 지원하는 macOS 13 이상 환경에 Xcode, Git, Python 3, CMake 3.24 이상, nlohmann_json 3.10 이상이 필요합니다. Homebrew를 쓴다면 `brew install cmake nlohmann-json`으로 마지막 두 가지를 설치할 수 있습니다. 처음 빌드할 때 CMake가 SDL3와 SDL3_ttf를 내려받습니다.
+Metal을 지원하는 macOS 13 이상 환경에 Xcode, Git, Python 3, CMake 3.24 이상이 필요합니다. 처음 구성할 때 CMake가 SDL3와 SDL3_ttf를 내려받습니다. nlohmann_json 3.10 이상이 설치돼 있으면 사용하고, 없으면 3.11.3을 내려받습니다. Homebrew에서는 `brew install cmake nlohmann-json`으로 두 패키지를 미리 설치할 수 있습니다.
 
 ```sh
 git clone https://github.com/yoonhero/the-thinking-circuit.git
@@ -57,6 +73,6 @@ cmake -S app -B app/build -DCMAKE_BUILD_TYPE=Release
 cmake --build app/build --target demo --parallel 8
 ```
 
-`app/build/`에서 **The Thinking Circuit Demo.app**을 여세요. 처음에는 영어로 열립니다. [**Settings → Language → 한국어로 전환**](app/results/release-0.1.17/settings-en.png)을 누르고 **튜토리얼 시작 → 전선 한 가닥 → 작업대로** 순서로 들어가세요.
+`app/build/`에서 **The Thinking Circuit Demo.app**을 여세요. [**Settings → Language → 한국어로 전환**](app/results/release-0.1.17/settings-en.png)을 누르고 **튜토리얼 시작 → 전선 한 가닥 → 작업대로** 순서로 들어가세요. 저장 위치는 `~/Library/Application Support/The Thinking Circuit/Demo/`입니다.
 
 [빌드와 테스트](docs/development.md) · [영상과 음악 소스](film/README.md) · [설계와 실험 기록](docs/README.md)

@@ -2,7 +2,8 @@
 #include "editor.hpp"
 #include <stdexcept>
 #include <cstdio>
-#include <unistd.h>
+#include "test_directory.hpp"
+#include <fstream>
 using namespace nnc;
 #define REQUIRE(x)                                                                         \
   do {                                                                                     \
@@ -275,8 +276,7 @@ int main() {
   a.action("check");
   a.action("save", "중첩");   // 기본 저장(접기 없음): 작업대 원본 유지, 보관함에 추가
   REQUIRE(a.s.folded.empty() && a.graph() == current && a.s.library.back().name == "중첩");
-  char tmp[] = "/tmp/nnc-editor-test.XXXXXX";
-  a.directory = mkdtemp(tmp);
+  a.directory = test_directory();
   a.save();
   a.s.settings.sound = true;
   a.save(true);
@@ -441,8 +441,7 @@ int main() {
   REQUIRE(!pc.s.passed());  // 통과하지 않은 상태
   pc.selection = {psub, prelu};
   pc.node_id = psub;
-  char tmp2[] = "/tmp/nnc-editor-test2.XXXXXX";
-  pc.directory = mkdtemp(tmp2);
+  pc.directory = test_directory();
   auto board_before = pc.graph();
   pc.action("save-circuit");
   REQUIRE(pc.page == Page::Name);       // 통과 전에도 부분 저장 화면이 열린다
@@ -504,8 +503,7 @@ int main() {
   }
   auto board_pre_fold = fo.graph();
   int edges_pre = fo.graph().edges.size();
-  char tmp3[] = "/tmp/nnc-editor-test3.XXXXXX";
-  fo.directory = mkdtemp(tmp3);
+  fo.directory = test_directory();
   fo.selection = {frelu};  // ReLU만 선택
   fo.node_id = frelu;
   fo.action("save-circuit");
@@ -574,10 +572,9 @@ int main() {
     sf.apply(std::move(g));
   }
   // 쓰기 실패 유도: directory를 일반 파일로 만들어 create_directories 실패
-  char tmp4[] = "/tmp/nnc-editor-test4.XXXXXX";
-  int fd = mkstemp(tmp4);
-  if (fd >= 0) ::close(fd);
-  sf.directory = std::string(tmp4) + "/sub";  // 파일 하위 경로 → 쓰기 실패
+  auto tmp4 = test_directory() / "file";
+  std::ofstream(tmp4).put('x');
+  sf.directory = tmp4 / "sub";  // 파일 하위 경로 → 쓰기 실패
   sf.selection = {s4relu};
   sf.node_id = s4relu;
   sf.action("save-circuit");
@@ -591,7 +588,7 @@ int main() {
   REQUIRE(!sf.graph().find(s4relu) && sf.notice.starts_with("Can't save"));
   sf.action("undo");
   REQUIRE(sf.graph() == before_delete && sf.notice.starts_with("Can't save"));
-  std::filesystem::remove(tmp4);
+  std::filesystem::remove_all(tmp4.parent_path());
 
   {
     Editor selects;

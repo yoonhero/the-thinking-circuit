@@ -1,4 +1,5 @@
 #include "editor.hpp"
+#include "shortcuts.hpp"
 #include <algorithm>
 
 namespace nnc {
@@ -310,7 +311,7 @@ std::string prompt(const TutorialCue& cue, const Editor& e, const Trace& tr, Dra
         calculation = value(source(g, plus, 1)) + " + (" + value(sub) + ") = " + value(plus) +
                       s.text("   Target ", "   목표 ") + number(cs.target.at("hi"));
         return edge->id == e.plugged && s.history.can_undo()
-                   ? s.text("⌘Z to undo the wire", "⌘Z로 선 되돌리기")
+                   ? s.text(NNC_COMMAND "Z to undo the wire", NNC_COMMAND "Z로 선 되돌리기")
                    : s.text("Select the wire and press Delete", "선 선택 후 Delete");
       }
       if (id == "2-2" && result.outputs.at("hi").pass && last && last->kind == Kind::Input)
@@ -592,7 +593,8 @@ bool Editor::draw_tutorial(Draw& d, const Trace& tr, Box keyboard_hint, std::spa
     }
     return false;
   }
-  const auto path = id == "2-1" || id == "2-2" ? increase(g) : std::nullopt;
+  std::optional<Increase> path;
+  if (id == "2-1" || id == "2-2") path = increase(g);
   if (id == "2-2" && !path) return false;
   // Follow the split through both outputs, then leave the finished sorter
   // clean for saving and export. Reduced motion goes straight to settled ink.

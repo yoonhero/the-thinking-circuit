@@ -1,4 +1,4 @@
-// 작업대가 쓰는 그리기 인터페이스. 좌표는 모두 창 포인트(pt). 구현은 draw_metal.mm (CAMetalLayer 직접 사용).
+// 공통 작업대 그리기. 논리 좌표(pt)를 macOS에서는 draw_metal.mm, Windows에서는 windows/draw.cpp가 그린다.
 #pragma once
 #include <cstdint>
 #include <functional>
@@ -39,7 +39,7 @@ class Draw {
  public:
   // drawables: CAMetalLayer.maximumDrawableCount (실측으로 2를 기본으로 정함)
   static Draw* create(SDL_Window* window, int drawables);
-  // GPU texture in physical pixels = logical dimensions × density. Creates no window.
+  // Physical pixels = logical dimensions × density. Creates no window.
   static Draw* offscreen(int width, int height, int density);
   virtual ~Draw() = default;
 
@@ -47,7 +47,7 @@ class Draw {
   virtual bool acquire() = 0;
   // Resize between frames. Dimensions are backing pixels, density is pixels per logical point.
   virtual void resize_target(int pixel_width, int pixel_height, float density) = 0;
-  // 실제 drawable의 표시 시각(SDL_GetTicksNS 기준 ns). Metal이 표시하지 않은 경우 0.
+  // 실제 표시 시각(SDL_GetTicksNS 기준 ns). 표시 시각을 알 수 없으면 0.
   virtual void present(std::function<void(uint64_t presented_ns)> on_presented) = 0;
 
   // 다음 present 때 그린 화면을 BMP로 저장한다 (검증용 스크린샷, 창이 가려져도 동작)

@@ -1,3 +1,4 @@
+#include "paths.hpp"
 #include "capture.hpp"
 #include <algorithm>
 #include <cmath>
@@ -103,7 +104,7 @@ void present_capture(Editor& e, Draw& d) {
   if (!e.show_capture) return;
   e.show_capture = false;
   if (d.capture_written())
-    e.platform->export_png(e.capture_file.string());
+    e.platform->export_png(utf8_path(e.capture_file));
   else
     e.action("capture-failed", e.s.text("Couldn't capture the image.", "캡처 이미지를 만들지 못했어요."));
 }
@@ -166,7 +167,7 @@ void capture_action(Editor& e, const std::string& id, const std::string& value) 
     if (has_thumb(e, SDL_GetTicks()) && e.platform) {
       e.notice.clear();
       e.export_busy = true;
-      e.platform->export_png(e.thumbnail_file.string());
+      e.platform->export_png(utf8_path(e.thumbnail_file));
     }
     return;
   }
@@ -368,7 +369,7 @@ void draw_thumbnail(Editor& e, Draw& d, Uint64 now) {
   // A solid ink backing shows through the paper when both layers fade in.
   d.round_rect(b.x, b.y, b.w, b.h, 6, paper);
   d.frame(b.x, b.y, b.w, b.h, 1, ink, 6);
-  d.thumbnail(e.thumbnail_file.string(), e.thumbnail_version, b.x + 5, b.y + 5, b.w - 10, b.h - 10, alpha);
+  d.thumbnail(utf8_path(e.thumbnail_file), e.thumbnail_version, b.x + 5, b.y + 5, b.w - 10, b.h - 10, alpha);
   focus_frame(e, d, *it);
   auto close = std::find_if(e.controls.begin(), e.controls.end(),
                             [](auto& c) { return c.id == "capture-thumbnail-close"; });

@@ -12,10 +12,12 @@ tmp=$(mktemp -d "$out/.source.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 src="$tmp/$name"
 brand=docs/design/brand/thinking-circuit/type
-mkdir -p "$src/app/art" "$src/app/scripts" "$src/app/licenses" "$src/app/release" "$src/core" "$src/$brand"
+mkdir -p "$src/app/windows" "$src/app/art" "$src/app/scripts" "$src/app/licenses" "$src/app/release" "$src/core" "$src/$brand"
 cp app/CMakeLists.txt app/DemoInfo.plist.in app/*.cpp app/*.hpp app/*.mm "$src/app/"
 cp app/art/*.svg app/art/relu.svg.in app/art/icon.png "$src/app/art/"
-cp app/licenses/nlohmann-json.txt "$src/app/licenses/"
+cp app/licenses/*.txt "$src/app/licenses/"
+cp app/windows/*.cpp app/windows/*.hpp app/windows/*.cmake app/windows/*.rc.in app/windows/*.manifest.in app/windows/icon.ico \
+  app/windows/Play.txt app/windows/*.py "$src/app/windows/"
 cp app/scripts/package_demo.sh app/scripts/summarize_latency.py app/scripts/test_summarize_latency.py "$src/app/scripts/"
 cp app/release/prepare.py app/release/test_prepare.py app/release/steam-entitlements.plist app/release/first-play.txt "$src/app/release/"
 cp core/CMakeLists.txt core/*.cpp core/*.hpp "$src/core/"

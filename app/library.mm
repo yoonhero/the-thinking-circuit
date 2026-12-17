@@ -1,4 +1,8 @@
+#ifdef _WIN32
+#include "windows/unicode.hpp"
+#else
 #import <Foundation/Foundation.h>
+#endif
 #include "editor.hpp"
 #include "motion.hpp"
 #include <algorithm>
@@ -99,6 +103,12 @@ std::span<const size_t> Editor::library_matches() const {
   if (refresh_definitions) certified_sorters.clear();
   auto& matches = filtered_library;
   matches.clear();
+#ifdef _WIN32
+  {
+    auto query = normalized(library_query, true);
+    auto contains = [&](const std::string& text) { return normalized(text, true).find(query) != std::string::npos; };
+    bool empty = query.empty();
+#else
   @autoreleasepool {
     auto query = [@(library_query.c_str()) precomposedStringWithCanonicalMapping];
     auto contains = [&](const std::string& text) {
@@ -106,12 +116,14 @@ std::span<const size_t> Editor::library_matches() const {
                                                                             options:NSCaseInsensitiveSearch]
                  .location != NSNotFound;
     };
+    bool empty = !query.length;
+#endif
     for (size_t i = 0; i < s.library.size(); ++i) {
       const auto& entry = s.library[i];
       // Whole, inspected saves retain the puzzle's immutable I/O bindings. Extracted selections
       // have their own public slots (in1/out1), and user-facing aliases never change the bindings.
       if (refresh_definitions && entry.is_sorter()) certified_sorters.push_back(i);
-      if (!query.length || contains(entry.name) ||
+      if (empty || contains(entry.name) ||
           std::any_of(entry.graph.nodes.begin(), entry.graph.nodes.end(), [&](const Node& n) {
             return (n.kind == Kind::Input || n.kind == Kind::Output) && contains(n.port_label());
           }))
@@ -149,7 +161,8 @@ void Editor::draw_library_cards(Draw& d, Uint64 now) {
   const bool returning_card = returning && returning->shelf;
   if (!saved_at && dock_motion.opacity <= 0 && !returning_card) return;
   auto hits = library_matches();
-  const auto sorter = s.puzzle.id == "2-2" ? saved_sorter(true) : std::nullopt;
+  std::optional<size_t> sorter;
+  if (s.puzzle.id == "2-2") sorter = saved_sorter(true);
   Node flying;
   Pt destination{};
   float arrival_scale = 0;
