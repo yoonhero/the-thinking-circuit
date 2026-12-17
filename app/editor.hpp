@@ -19,7 +19,7 @@ struct Draft {
 // A cue references the board being drawn. When changing a wire, start at its
 // existing input instead of pulling another wire from the same output.
 struct TutorialCue {
-  std::string action;
+  std::string action{};
   const Node* from = nullptr;
   const Node* to = nullptr;
   int input = 0, output = 0;

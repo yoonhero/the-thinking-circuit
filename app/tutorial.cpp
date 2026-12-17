@@ -593,7 +593,8 @@ bool Editor::draw_tutorial(Draw& d, const Trace& tr, Box keyboard_hint, std::spa
     }
     return false;
   }
-  const auto path = id == "2-1" || id == "2-2" ? increase(g) : std::nullopt;
+  std::optional<Increase> path;
+  if (id == "2-1" || id == "2-2") path = increase(g);
   if (id == "2-2" && !path) return false;
   // Follow the split through both outputs, then leave the finished sorter
   // clean for saving and export. Reduced motion goes straight to settled ink.

@@ -161,7 +161,8 @@ void Editor::draw_library_cards(Draw& d, Uint64 now) {
   const bool returning_card = returning && returning->shelf;
   if (!saved_at && dock_motion.opacity <= 0 && !returning_card) return;
   auto hits = library_matches();
-  const auto sorter = s.puzzle.id == "2-2" ? saved_sorter(true) : std::nullopt;
+  std::optional<size_t> sorter;
+  if (s.puzzle.id == "2-2") sorter = saved_sorter(true);
   Node flying;
   Pt destination{};
   float arrival_scale = 0;
