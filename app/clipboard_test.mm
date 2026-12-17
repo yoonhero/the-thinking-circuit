@@ -1,8 +1,13 @@
-// Private NSPasteboard round trips and application-local SDL key events. The general pasteboard is never
-// used.
+// Private clipboard round trips and application-local SDL key events. Never use the player's clipboard.
+#ifdef _WIN32
+#include <SDL3/SDL_main.h>
+#else
 #import "platform_cocoa.hpp"
 #import "edit_menu.hpp"
+#endif
 #include "editor.hpp"
+#include "paths.hpp"
+#include "test_directory.hpp"
 #include <SDL3_ttf/SDL_ttf.h>
 #include <algorithm>
 #include <cstdio>
@@ -15,10 +20,33 @@ void expect(bool x, const char* why) {
 }
 class ClipboardHost final : public Platform {
  public:
-  NSPasteboard* const board = [NSPasteboard pasteboardWithUniqueName];
   int reads = 0, writes = 0;
   bool fail_write = false;
+#ifdef _WIN32
+  // Win32 has one clipboard per interactive session. Exercise the real serializer
+  // here and reserve OpenClipboard for the isolated windows_window_test.
+  std::string board;
+  auto snapshot() const { return board; }
+  void set_text() { board = "텍스트"; }
+  bool copy_selection(const Graph& g, const std::string& origin) override {
+    ++writes;
+    if (fail_write) return false;
+    board = encode_selection(g, origin);
+    return true;
+  }
+  std::optional<CopiedSelection> paste_selection() override {
+    ++reads;
+    return decode_selection(board);
+  }
+#else
+  NSPasteboard* const board = [NSPasteboard pasteboardWithUniqueName];
+  ClipboardHost() { expect(board != nil, "No private pasteboard"); }
   ~ClipboardHost() override { [board releaseGlobally]; }
+  auto snapshot() const { return board.changeCount; }
+  void set_text() {
+    [board clearContents];
+    [board setString:@"텍스트" forType:NSPasteboardTypeString];
+  }
   bool copy_selection(const Graph& g, const std::string& origin) override {
     ++writes;
     return !fail_write && write_selection(board, g, origin);
@@ -27,6 +55,7 @@ class ClipboardHost final : public Platform {
     ++reads;
     return read_selection(board);
   }
+#endif
   void panel(const PanelModel&) override {}
   void field(Box, const std::string&, float) override {}
   void move_field(Box, float) override {}
@@ -54,7 +83,13 @@ void key(Editor& a, SDL_Keycode code, SDL_Keymod mods = SDL_KMOD_NONE) {
   e.key.mod = mods;
   deliver(a, e);
 }
-void cmd(Editor& a, SDL_Keycode k) { key(a, k, SDL_KMOD_GUI); }
+void cmd(Editor& a, SDL_Keycode k) {
+#ifdef _WIN32
+  key(a, k, SDL_KMOD_CTRL);
+#else
+  key(a, k, SDL_KMOD_GUI);
+#endif
+}
 void right_click(Editor& a) {
   SDL_Event e{};
   e.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
@@ -82,27 +117,29 @@ void screenshot(Editor& a, const std::filesystem::path& path) {
   if (path.empty())
     return;
   auto draw = std::unique_ptr<Draw>(Draw::offscreen(a.w, a.h, 2));
-  auto bmp = path.string() + ".tmp.bmp";
-  expect(draw->acquire(), "No Metal target");
+  auto bmp = utf8_path(path) + ".tmp.bmp";
+  expect(draw->acquire(), "No offscreen target");
   a.render(*draw);
   draw->save_next(bmp);
   draw->present({});
   auto* loaded = SDL_LoadBMP(bmp.c_str());
   expect(loaded, "Snapshot not readable");
-  bool saved = SDL_SavePNG(loaded, path.c_str());
+  bool saved = SDL_SavePNG(loaded, utf8_path(path).c_str());
   SDL_DestroySurface(loaded);
-  std::filesystem::remove(bmp);
+  std::filesystem::remove(native_path(bmp));
   expect(saved, "PNG write failed");
 }
 }  // namespace
 int main(int argc, char** argv) {
-  @autoreleasepool {
+#ifndef _WIN32
+  @autoreleasepool
+#endif
+  {
     if (argc != 1 && (argc != 3 || std::string(argv[1]) != "--shot"))
       return 2;
     try {
       expect(SDL_Init(SDL_INIT_EVENTS) && TTF_Init(), "SDL/font initialization");
       ClipboardHost host;
-      expect(host.board != nil, "No private pasteboard");
       Editor a;
       a.platform = &host;
       a.workspace_writable = a.prefs_writable = false;
@@ -145,9 +182,7 @@ int main(int argc, char** argv) {
       a.s.history = History(original);
       a.selection = {x, c, chip, y};
       a.node_id = c;
-      char temp_dir[] = "/tmp/nnc-clipboard.XXXXXX";
-      expect(mkdtemp(temp_dir), "No temporary clipboard fixture directory");
-      a.directory = temp_dir;
+      a.directory = test_directory();
       a.workspace_writable = true;
       cmd(a, SDLK_C);
       Session reopened;
@@ -157,7 +192,7 @@ int main(int argc, char** argv) {
              "Copy did not persist the library origin across a restart");
       a.workspace_writable = false;
 
-      auto payload = read_selection(host.board);
+      auto payload = host.paste_selection();
       expect(payload && !payload->source.empty() && payload->source == a.s.library_id, "Library origin missing");
       const Graph* saved = &payload->graph;
       expect(host.writes == 1 && saved && saved->nodes.size() == 2 && saved->edges.size() == 1,
@@ -200,11 +235,11 @@ int main(int argc, char** argv) {
       key(a, SDLK_DOWN, SDL_KMOD_SHIFT);
       Pt delta{a.paste->at.x - a.paste->origin.x, a.paste->at.y - a.paste->origin.y};
       expect(a.paste->at.x == start.x + 10 && a.paste->at.y == start.y + 11, "Keyboard preview coordinates");
-      const std::filesystem::path preview = argc == 3 ? std::filesystem::path(argv[2]) : a.directory / "preview.png";
+      const auto preview = argc == 3 ? native_path(argv[2]) : a.directory / "preview.png";
       screenshot(a, preview);
       // This neuron produces a long fractional output at the right edge of the workspace.
       using Surface = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>;
-      Surface raw(SDL_LoadPNG(preview.c_str()), SDL_DestroySurface);
+      Surface raw(SDL_LoadPNG(utf8_path(preview).c_str()), SDL_DestroySurface);
       expect(bool(raw), "Cannot read the rendered output terminal");
       Surface rgba(SDL_ConvertSurface(raw.get(), SDL_PIXELFORMAT_RGBA32), SDL_DestroySurface);
       expect(bool(rgba), "Cannot inspect the output pixels");
@@ -278,11 +313,11 @@ int main(int argc, char** argv) {
              "Wire overage partially committed");
       key(a, SDLK_ESCAPE);
       a.s.puzzle.max_edges = 60;
-      int pasteboardVersion = host.board.changeCount;
+      const auto pasteboardVersion = host.snapshot();
       host.fail_write = true;
       for (auto code : {SDLK_C, SDLK_X}) {
         cmd(a, code);
-        expect(host.board.changeCount == pasteboardVersion && a.graph() == original &&
+        expect(host.snapshot() == pasteboardVersion && a.graph() == original &&
                    a.selection == std::set<NodeId>{c, chip} && !a.s.history.can_undo(),
                "Failed write cut or cleared source");
       }
@@ -348,10 +383,11 @@ int main(int argc, char** argv) {
               a.paste->fragment.find(chip)->circuit->find(nested)->circuit->find(lm)->constant == 1.23456789,
           "Unknown library binding lost semantic snapshot");
       key(a, SDLK_ESCAPE);
-      [host.board clearContents];
-      [host.board setString:@"텍스트" forType:NSPasteboardTypeString];
+      host.set_text();
       cmd(a, SDLK_V);
       expect(!a.paste && a.graph() == original && !a.s.history.can_undo(), "Text paste changed circuit");
+      expect(!SDL_WasInit(SDL_INIT_VIDEO), "Clipboard test initialized video");
+#ifndef _WIN32
       auto menu = [NSMenu new];
       __block int invocations = 0;
       auto native = [[NNCEditMenu alloc] initWithWindow:nil
@@ -367,10 +403,10 @@ int main(int argc, char** argv) {
           expect(![native validateMenuItem:item], "Inactive workbench menu intercepted text command");
       [native uninstall];
       expect(!menu.itemArray.count && invocations == 0, "Menu did not release ownership");
-      expect(!NSRunningApplication.currentApplication.active && !SDL_WasInit(SDL_INIT_VIDEO),
-             "Clipboard test took focus");
+      expect(!NSRunningApplication.currentApplication.active, "Clipboard test took focus");
       for (NSWindow* w in NSApp.windows)
         expect(!w.visible && !w.keyWindow, "Clipboard test opened window");
+#endif
       TTF_Quit();
       SDL_Quit();
       puts("clipboard_test: private pasteboard, copy/cut/paste/duplicate, nested metadata, budgets, undo, "
