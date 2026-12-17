@@ -1,10 +1,12 @@
 # Windows에서 같은 회로를 풀려면?
 
-2026-12-16 시작 · 기준 [5f78af8](https://github.com/yoonhero/the-thinking-circuit/tree/5f78af8) · [최초 기술 선택](tech-stack.md)
+2026-12-16 시작 · 데모 0.1.17 (빌드 20) · [이식 전 코드](https://github.com/yoonhero/the-thinking-circuit/tree/5f78af81224a8261be3a005fef5bccc755f7ff4d) · [Windows 이식 PR #1](https://github.com/yoonhero/the-thinking-circuit/pull/1) · [최초 기술 선택](tech-stack.md)
+
+**[문서·소스]** Mac에서 이름을 붙여 둔 정렬기를 Windows의 다음 문제에서도 꺼내 쓰려면 무엇이 같아야 할까? 회로 정의, 배치본과 정의 사이의 연결, 퍼즐 판정, 저장 형식을 공유했다. 창에 그리는 일과 운영체제에 입력을 요청하는 일은 플랫폼별로 나눴다. [실행과 빌드](../development.md#windows-x64-데모) · [저장본 이동](../development.md#저장본-옮기기) · [실기기에서 남은 확인](#공개-전-확인할-항목)
 
 ## Objective-C++는 어디까지 가져갈 수 있나?
 
-- **[문서·소스]** [기존 빌드](../../app/CMakeLists.txt)에서 `core`의 판정, `workbench_model`의 진행·소리, `editor.cpp`의 편집은 이미 C++다. 반대로 .mm에도 C++가 많다. [library.mm](../../app/library.mm)의 정렬기 인증과 [replay.mm](../../app/replay.mm)의 입력 시나리오가 예다.
+- **[문서·소스]** [이식 전 빌드](https://github.com/yoonhero/the-thinking-circuit/blob/5f78af81224a8261be3a005fef5bccc755f7ff4d/app/CMakeLists.txt)에서 `core`의 판정, `workbench_model`의 진행·소리, `editor.cpp`의 편집은 이미 C++였다. Objective-C++ 파일에도 C++가 많다. [library.mm](../../app/library.mm)의 정렬기 인증과 [replay.mm](../../app/replay.mm)의 입력 시나리오가 예다.
 - **[문서·소스]** [GNUstep on Windows](https://www.gnustep.org/windows/index.html)는 MinGW에서 Objective-C 앱을 구동하는 경로와 네이티브 컨트롤, Unix API 차이를 설명한다. [Apple Metal](https://developer.apple.com/metal/)과 [원래 렌더러](../../app/draw_metal.mm)를 대조했다. 셰이더 외에도 CAMetalLayer, MPS blur, NSImage에 의존한다.
   - **[설계자 해석]** 컴파일러가 .mm를 읽으면 화면도 돌아올까? GNUstep을 붙여도 Metal을 대신할 렌더러와 SDL 창 위의 입력 처리 검증이 남는다. **공유할 단위는 파일 확장자보다 상태 전이**다. 복사 -> 붙여넣기 미리 보기 -> 확정에서 운영체제에 요청해야 하는 것은 클립보드 전송과 ID 생성뿐이다.
   - **[문서·소스]** [CMake enable_language](https://cmake.org/cmake/help/latest/command/enable_language.html)를 따라 Apple 빌드에서만 OBJCXX를 켜고, Windows에서는 공통 소스를 C++로 컴파일한다. 두 경로가 같은 Editor와 JSON을 사용한다.
@@ -88,6 +90,13 @@
 - **[문서·소스] 실측(Wine 10 / Xvfb)** 별도 시험 프로그램에서 게임의 `export_png`를 호출하고 같은 프로세스의 저장 대화상자에만 명령을 보냈다. 취소, 한글·공백 경로 저장, 덮어쓰기 거절과 승인, 확장자 자동 추가를 확인했다. 덮어쓰기 거절 시 기존 파일이 유지됐고 승인 시 원본 PNG와 저장한 바이트가 같았다. 이 검사는 CTest에 포함하지 않는다.
 - **[문서·소스] 실측(Wine 10)** 테스트 실행 파일에서만 SDL 시각을 고정 간격으로 진행해 최초 이식본과 이번 수정본을 같은 시점에 비교했다. 영어와 한국어에서 각각 마우스 100장, 키보드 124장으로 총 PNG 448쌍의 SHA-256이 일치했다. 배포 EXE는 실제 SDL 시계를 사용한다.
 - **[문서·소스] 실측(MinGW-w64 GCC 14)** 한글과 공백을 포함한 새 빌드 폴더에서 게임과 테스트의 C++ 컴파일에 `-Wall -Wextra -Werror -D_GLIBCXX_ASSERTIONS`를 적용했다. 18개 검사가 모두 통과했다. SDL_ttf가 가져온 HarfBuzz 8.5.0에서는 서식 특성 제안 2건과 Uniscribe 배열 경계 경고 1건이 남았다. `HB_SHAPER_LIST=uniscribe`로 우선순위를 바꿔 보관함·Windows 입력·로비 검사 3개를 통과했다. 외부 라이브러리의 경고는 숨기지 않았다.
+  - **[문서·소스] 실측(Wine 10)** 실제로 어떤 경로가 글자를 배치했을까? [HarfBuzz의 처리 순서](https://github.com/libsdl-org/harfbuzz/blob/564bf9818a18709776856533829c0c04950773d6/src/hb-shaper-list.hh#L46-L52)를 보고 배포 빌드의 SDL_ttf와 `art/Korean.ttf`를 사용한 별도 프로그램에서 `hb_shape_plan_get_shaper`를 확인했다. 기본값은 OpenType(`ot`)이었다. 기본 경로와 `uniscribe`를 명시한 경로에 각각 한글 완성형 11,172자(U+AC00∼U+D7A3)를 넣었다. 두 경로 모두 누락이 없고 글리프 번호가 FreeType 문자표와 일치했다. 조합 중인 입력이나 경고의 원인까지 검증한 것은 아니다.
+
+### 병합 전 재검사
+
+- **[문서·소스] 실측(Linux x86-64 / Wine 10)** [검사한 소스 b2a1abc](https://github.com/yoonhero/the-thinking-circuit/tree/b2a1abcde8283ffe266b66d7fa231425dd560381)를 별도 폴더에 풀어 고정된 태그의 라이브러리로 다시 빌드했다. CTest 18개를 각각 세 번 실행했다. ZIP을 푼 뒤 자동 플레이와 PNG 저장을 확인했고, 전용 세션에서 접근성·조합 설정·클립보드 검사를 통과했다.
+  - **[문서·소스] 실측** 이전에 검증한 ZIP과 새 ZIP의 파일 18개를 비교했다. 실행 파일 외 17개는 바이트가 일치했다. 두 EXE의 [PE 헤더](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format)에서 빌드 시각과 체크섬만 달랐다. 코드, 데이터, 리소스를 포함한 모든 섹션의 SHA-256이 같았다.
+  - **[문서·소스] 실측** 기존 한국어 진행 기록을 보통 크기의 창에서 열고 닫자 설정과 진행 기록의 모든 JSON 값이 같았다. 창 크기를 네 번 바꾸면 현재 작업본의 카메라 값만 바뀌었다. 이전 Windows 빌드도 같은 크기에서 같은 값으로 바뀌었다. [창이 작아질 때 회로를 맞추는 조건](../../app/input.cpp)과 대조했다.
 
 ## 공개 전 확인할 항목
 

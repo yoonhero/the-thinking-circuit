@@ -36,6 +36,8 @@ Now the difference is −2. The ReLU turns it into 0, and the lower wire already
 
 To wire two parts together, drag from a **circle** to a **square**. Press <kbd>Space</kbd> to check every input case. If one fails, select it and choose **Inspect**. Step through the calculation with <kbd>←</kbd> and <kbd>→</kbd> to see where the numbers went wrong.
 
+The [tutorial map](app/results/release-0.1.17/map-en.png) has five puzzles and two optional branches. Keep up to three drafts per puzzle. Click the house to save and return to the title. **Continue** reopens the same circuit and input. [See how it works (9s MP4)](app/results/release-0.1.17/navigation-en.mp4?raw=1)
+
 ## Trailer
 
 Listen for the four opening notes. At 0:16 the sorter plays them back in pairs, lower note first.
@@ -46,22 +48,20 @@ https://github.com/user-attachments/assets/2af16a62-0262-4786-8c1e-fe8db3d8d4f8
 
 ## Play on Windows
 
-This repository contains the source for the Windows x64 demo. If you already have the ZIP, extract it and run **The Thinking Circuit Demo.exe** beside the `art` folder. Choose **Start tutorial → One Wire → Build circuit**. Use Ctrl + G to save a circuit and Ctrl + Z to undo. Your progress is stored in `%APPDATA%\The Thinking Circuit\Demo`.
+**Have `The-Thinking-Circuit-Windows-x64.zip`?** Extract the entire archive and run **The Thinking Circuit Demo.exe** next to the `art` folder. Choose **Start tutorial → One Wire → Build circuit**. Use Ctrl + Z to undo and Ctrl + G to keep a circuit in your library for later puzzles. Your drafts and settings are in `%APPDATA%\The Thinking Circuit\Demo`.
 
-To build the ZIP, open the repository root in an MSYS2 UCRT64 shell with x86-64 GCC, CMake 3.24+, Ninja, Git and Python 3.
+**Building from source?** GitHub’s **Code → Download ZIP** contains the source. Open the extracted project folder in [MSYS2 UCRT64](https://www.msys2.org/docs/environments/) with the x86-64 GCC toolchain, CMake 3.24+, Ninja, Git and Python 3. The first configuration downloads libraries and fonts.
 
 ```sh
 cmake -S app -B build-win -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build-win --target demo --parallel 4
 ```
 
-The first build downloads dependencies. Extract `build-win/The-Thinking-Circuit-Windows-x64.zip` to play. The build has been tested by cross-compiling on Linux and running the Windows executable under Wine. See the [build notes](docs/development.md#windows-x64-데모) and [porting research](docs/research/windows-port.md) in Korean.
+The game ZIP is in `build-win/`. The Windows executable is unsigned. We cross-compiled it on Linux and tested it under Wine 10. Native Windows builds and hardware tests are still pending. [Build and test notes](docs/development.md#windows-x64-데모) · [Moving saves between Windows and macOS](docs/development.md#저장본-옮기기) · [Porting research](docs/research/windows-port.md) (in Korean)
 
 ## Play on macOS
 
-The demo is a single-player circuit puzzle game. The [tutorial map](app/results/release-0.1.17/map-en.png) has five puzzles and two optional branches. Keep up to three drafts per puzzle. Click the house to save and return to the title. **Continue** reopens the same circuit and input. [See how it works (9s MP4)](app/results/release-0.1.17/navigation-en.mp4?raw=1)
-
-To build from source, you need macOS 13 or later with Metal, Xcode, Git, Python 3, CMake 3.24+ and nlohmann_json 3.10+. Homebrew users can install the last two with `brew install cmake nlohmann-json`. The first build downloads SDL3 and SDL3_ttf.
+To build from source, you need macOS 13 or later with Metal, Xcode, Git, Python 3 and CMake 3.24+. The first build downloads SDL3 and SDL3_ttf. CMake uses a local nlohmann_json 3.10+ if available and fetches 3.11.3 otherwise. Homebrew users can install both tools with `brew install cmake nlohmann-json`.
 
 ```sh
 git clone https://github.com/yoonhero/the-thinking-circuit.git
@@ -71,6 +71,6 @@ cmake -S app -B app/build -DCMAKE_BUILD_TYPE=Release
 cmake --build app/build --target demo --parallel 8
 ```
 
-Open **The Thinking Circuit Demo.app** in `app/build/`. Choose **Start tutorial → One Wire → Build circuit**. The game starts in English. To play in Korean, choose [**Settings → Language → 한국어로 전환**](app/results/release-0.1.17/settings-en.png).
+Open **The Thinking Circuit Demo.app** in `app/build/`. Choose **Start tutorial → One Wire → Build circuit**. To play in Korean, choose [**Settings → Language → 한국어로 전환**](app/results/release-0.1.17/settings-en.png). The demo saves to `~/Library/Application Support/The Thinking Circuit/Demo/`.
 
 [Build and test notes](docs/development.md) · [Film and music source](film/README.md) · [Design notebook](docs/README.md)

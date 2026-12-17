@@ -6,7 +6,7 @@
 
 | 단계 | 작업 | 상태 |
 | --- | --- | --- |
-| The Thinking Circuit | Windows x64 데모 | 2026-12-17 · **[문서·소스]** [같은 C++ 회로와 캠페인을 사용하는 Windows판](../docs/research/windows-port.md)을 빌드했다. 한글 입력·캡처와 손상된 저장본 처리를 고쳤다. 실측(Linux / Wine 10) 보관함과 파일 잠금을 포함해 18개 검사 각 3회 통과. [실행과 빌드](../docs/development.md#windows-x64-데모) |
+| The Thinking Circuit | Windows x64 데모 | 2026-12-17 · **[문서·소스]** 데모 0.1.17 (빌드 20)에 Windows 대상을 추가했다. 한글 입력·캡처와 손상된 저장본 처리를 고쳤다. 실측(Linux / Wine 10) 보관함과 파일 잠금을 포함해 18개 검사 각 3회 통과. [PR #1](https://github.com/yoonhero/the-thinking-circuit/pull/1) · [빌드와 조작법](../docs/development.md#windows-x64-데모) · [저장본 이동](../docs/development.md#저장본-옮기기) · [검증 기록](../docs/research/windows-port.md#병합-전-재검사) |
 | The Thinking Circuit | 저장소 소개와 영상 | 2026-12-16 · **[문서·소스]** [영어](../README.md)와 [한국어](../README.ko.md) 소개에서 같은 회로의 입력을 바꿔 볼 수 있다. [웹용 영상](../docs/media/README.md)과 [녹화·편곡·렌더링 소스](../film/README.md)를 분리했다. |
 | The Thinking Circuit | 데모 0.1.17 | 2026-12-16 · **[문서·소스]** [입력 비교와 이어하기](../docs/local/tutorial-release-2026-12-16.md#입력-비교와-이어하기)를 구현했다. 캠페인과 작업대 전환을 영어와 한국어로 확인했다. [영상 음악](../docs/local/tutorial-release-2026-12-16.md#데모-홍보-영상)은 입력과 판정 시점에 맞춰 다시 편곡했다. |
 | The Thinking Circuit | 데모 0.1.16 | 2026-12-16 · **[문서·소스]** [기본 영어와 한국어 전환](../docs/local/tutorial-release-2026-12-16.md#화면과-언어)을 적용했다. 두 언어의 캠페인과 설정 유지, Mac 테스트 ZIP 및 소스 빌드를 확인했다. |
@@ -244,6 +244,7 @@ UI `ver0.1`은 사용자 승인·문서화가 끝났다. [확정 명세](../docs
 
 | 날짜 | 결정 | 이유 | 재검토 조건 |
 | --- | --- | --- | --- |
+| 2026-12-17 | **[설계자 해석]** Windows와 macOS 데모를 같은 소스 트리에서 관리한다. 실행용 ZIP과 개발용 소스의 안내를 분리한다. | **[문서·소스]** 두 데모가 [회로와 저장 형식](../docs/research/windows-port.md)을 공유한다. GitHub의 소스 ZIP에는 실행 파일이 없고 [플랫폼별 빌드 결과](../docs/development.md)는 다르다. | Windows 서명본이나 별도 다운로드를 제공할 때 첫 실행 안내를 갱신한다. |
 | 2026-12-17 | **[설계자 해석]** 저장본의 배열·좌표·정수를 확인한 뒤 교체하고 SDL에 조합 표시를 요청한다. | **[문서·소스]** [추가 검토](../docs/research/windows-port.md#2026-12-17--추가-검토와-재현)에서 격자 그리기 중 정지와 조합 이벤트 설정 누락을 확인했다. | 구형 저장본의 호환성이나 실기기 두벌식 입력에 차이가 있을 때 |
 | 2026-12-17 | **[설계자 해석]** Windows에서 이름 조합이 끝날 때까지 필드에 포커스를 유지하고, PNG 크기는 논리 좌표에서 구한다. | **[문서·소스]** [저장 버튼과 배율별 캡처를 재현한 기록](../docs/research/windows-port.md#2026-12-17--코드-검토에서-재현한-두-가지-오류) | 실기기에서 한글 조합 확정이나 모니터 전환 시 영역이 달라질 때 |
 | 2026-12-17 | **[설계자 해석]** CMake로 Apple의 AppKit·Metal과 Windows의 SDL·Win32 구현을 선택한다. | **[문서·소스]** 회로 판정·편집과 Objective-C++ 안의 상당 부분이 이미 C++다. [공유한 코드와 교체한 의존성](../docs/research/windows-port.md)을 구분해 같은 회로와 저장 형식을 유지한다. | Windows 실기기에서 그리기 비용 또는 OS 입력 문제가 확인되면 해당 어댑터를 다시 검토한다. |

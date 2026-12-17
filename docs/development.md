@@ -1,6 +1,14 @@
 # 빌드와 테스트
 
-**[문서·소스]** [회로 코어](../core/CMakeLists.txt)는 C++20으로 회로를 평가하고 입력 사례별로 결과를 판정한다. [macOS 앱](../app/CMakeLists.txt)은 이 코어를 포함하며 SDL3, Metal, AppKit을 사용한다. 모든 명령은 저장소 루트에서 실행한다.
+**[문서·소스]** Windows와 macOS에서 같은 회로를 열면 [공용 C++20 코어](../core/CMakeLists.txt)가 입력별로 같은 규칙을 적용한다. [앱 빌드](../app/CMakeLists.txt)는 Windows에서 SDL3·Win32를, Mac에서 SDL3·Metal·AppKit을 선택한다. 아래 명령은 `app`과 `core`가 있는 저장소 루트에서 실행한다.
+
+| 하려는 일 | 시작할 곳 |
+| --- | --- |
+| Windows에서 첫 문제 풀기 | [실행과 단축키](#플레이) |
+| Windows x64 실행용 ZIP 만들기 | [MSYS2 UCRT64](#소스-빌드) · [Linux 교차 빌드](#linux에서-windows용으로-빌드) |
+| Mac에서 앱을 만들거나 검사하기 | [튜토리얼 데모](#튜토리얼-데모) · [전체 테스트](#macos-작업대) |
+| 다른 컴퓨터에서 이어 하기 | [저장본 옮기기](#저장본-옮기기) |
+| 화면 없이 회로 계산과 판정만 검사하기 | [회로 코어](#회로-코어) |
 
 ## 회로 코어
 
@@ -20,7 +28,7 @@ ctest --test-dir core/build --output-on-failure
 
 ### 플레이
 
-1. `The-Thinking-Circuit-Windows-x64.zip`을 폴더째 푼다. `art`와 `The Thinking Circuit Demo.exe`를 같은 위치에 둔다.
+1. `The-Thinking-Circuit-Windows-x64.zip`을 폴더째 푼다. `art`와 `The Thinking Circuit Demo.exe`를 같은 위치에 둔다. 압축을 푼 폴더에 `app`과 `core`가 보이면 [소스 빌드](#소스-빌드)부터 진행한다.
 2. EXE를 실행한다. **Settings → Language → 한국어로 전환**을 선택한다.
 3. **튜토리얼 시작 → 전선 한 가닥 → 작업대로**를 누른다. 동그라미에서 네모까지 선을 끌고 Space로 검사한다.
 4. 집 아이콘으로 돌아가서 **이어하기**를 선택하면 이전 작업본이 열린다.
@@ -35,13 +43,20 @@ ctest --test-dir core/build --output-on-failure
 | 이름·상수 확정 / 필드 이동 | Enter / Tab 또는 Shift + Tab |
 | 취소 / 뒤로 | Esc |
 
-**[문서·소스]** 데모는 `%APPDATA%\The Thinking Circuit\Demo\`에 `campaign.json`과 `settings.json`을 저장한다. 개발용 `workbench.exe`는 `%APPDATA%\NN Complete\Workbench\`를 사용한다. 두 OS의 저장 형식은 같다. 다른 컴퓨터로 옮길 때는 양쪽 게임을 종료하고 도착지의 두 파일을 먼저 백업한다. 두 저장본을 자동으로 병합하는 기능은 없다.
+**[문서·소스]** Ctrl + G로 이름을 붙인 회로는 다른 문제에서도 꺼내 쓸 수 있다. 작업본과 보관함은 [같은 진행 파일](#저장본-옮기기)에 들어간다. 실행용 ZIP에 동봉된 [Play.txt](../app/windows/Play.txt)에서도 조작법을 확인할 수 있다.
 
 ### 소스 빌드
 
-**[문서·소스]** Windows에서는 [MSYS2 UCRT64](https://www.msys2.org/docs/environments/)의 x86-64 GCC, CMake 3.24 이상, Ninja, Git, Python 3을 사용한다. Visual Studio 솔루션은 제공하지 않는다. 첫 구성 시 CMake가 SDL3, SDL3_ttf, FreeType, HarfBuzz, LunaSVG, PlutoVG, utf8proc과 글꼴을 받는다. nlohmann_json 3.10 이상을 찾지 못하면 3.11.3 소스를 받는다. 네트워크 연결과 GitHub 접근이 필요하다.
+**[문서·소스]** GitHub의 **Code → Download ZIP**으로 받은 소스를 푼 뒤 [MSYS2 UCRT64](https://www.msys2.org/docs/environments/) 셸에서 연다. [패키지 관리자](https://www.msys2.org/docs/package-management/)로 아래 도구를 준비한다. 각 링크의 **Installation** 항목에 설치 명령이 있다.
 
-MSYS2 UCRT64 셸에서 저장소 루트를 연다. `gcc`, `g++`, `windres`, `cmake`, `ninja`, `python`은 같은 UCRT64 환경의 도구를 사용한다. 아래 명령의 대상은 Windows다. 여기서 검증한 빌드 호스트는 Linux이며 MSYS2에서의 로컬 실행은 미확인이다.
+| 도구 | MSYS2 패키지 |
+| --- | --- |
+| C++20 컴파일러와 리소스 컴파일러 `windres` | [mingw-w64-ucrt-x86_64-toolchain](https://packages.msys2.org/groups/mingw-w64-ucrt-x86_64-toolchain) |
+| CMake 3.24 이상과 Ninja | [mingw-w64-ucrt-x86_64-cmake](https://packages.msys2.org/packages/mingw-w64-ucrt-x86_64-cmake) · [mingw-w64-ucrt-x86_64-ninja](https://packages.msys2.org/packages/mingw-w64-ucrt-x86_64-ninja) |
+| 테스트와 ZIP 생성 | [mingw-w64-ucrt-x86_64-python](https://packages.msys2.org/packages/mingw-w64-ucrt-x86_64-python) |
+| 외부 소스 다운로드 | [git](https://packages.msys2.org/packages/git) |
+
+**[문서·소스]** 첫 구성에서 CMake가 GitHub에서 SDL3, SDL3_ttf, FreeType, HarfBuzz, LunaSVG, PlutoVG, utf8proc과 글꼴을 받는다. 두 OS 모두 nlohmann_json 3.10 이상을 찾지 못하면 3.11.3 소스를 받는다. `gcc`, `g++`, `windres`, `cmake`, `ninja`, `python`은 UCRT64 도구를 사용한다. 아래 순서는 Windows용이다. 실제 빌드와 검사는 Linux에서 진행했으며 Windows에서의 직접 빌드는 미확인이다.
 
 ```sh
 cmake -S app -B build-win -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -50,9 +65,11 @@ ctest --test-dir build-win --output-on-failure
 cmake --build build-win --target demo
 ```
 
-실행용 ZIP만 필요하면 첫 명령과 마지막 명령을 사용한다. 전체 빌드는 CTest용 실행 파일도 만든다.
+실행용 ZIP만 필요하면 첫 명령과 마지막 명령을 사용한다. CTest를 실행하려면 두 번째 명령으로 테스트용 실행 파일까지 빌드해야 한다.
 
-**[문서·소스]** Linux에서 교차 빌드하려면 POSIX 스레드 모델의 MinGW-w64 GCC와 windres를 사용한다. [툴체인 파일](../app/windows/mingw-x64.cmake)이 `wine64` 또는 `wine`을 찾으면 CTest와 패키지 검증에서 Windows 실행 파일을 구동한다.
+### Linux에서 Windows용으로 빌드
+
+**[문서·소스]** CMake 3.24 이상, Ninja, Git, Python 3과 POSIX 스레드 모델의 MinGW-w64 GCC가 필요하다. [툴체인 파일](../app/windows/mingw-x64.cmake)은 `x86_64-w64-mingw32-gcc-posix`, `x86_64-w64-mingw32-g++-posix`, `x86_64-w64-mingw32-windres`를 사용한다. 첫 구성 전에 `wine64` 또는 `wine`을 설치하면 CTest와 ZIP 검사에서 EXE를 실행한다. 다른 운영체제나 컴파일러로 구성한 빌드 폴더는 재사용하지 않는다.
 
 ```sh
 cmake -S app -B build-win -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE="$PWD/app/windows/mingw-x64.cmake"
@@ -61,13 +78,37 @@ ctest --test-dir build-win --output-on-failure
 cmake --build build-win --target demo
 ```
 
-**[문서·소스]** 완성품은 `build-win/The-Thinking-Circuit-Windows-x64.zip`이다. [패키지 생성기](../app/windows/package.py)는 x64 GUI 실행 파일인지와 ZIP의 CRC를 확인한다. Windows 또는 Wine이 있는 환경에서는 한글·공백이 든 임시 폴더로 다시 풀어 제목 화면, 키보드 자동 플레이와 한글 파일명의 PNG 캡처를 검사한다. Wine이 없는 교차 빌드에서는 실행 검사가 생략된다. 실기기에서 확인할 항목은 [검증 기록](research/windows-port.md)에 따로 적었다.
+Wine이 없다면 위 순서에서 `ctest`를 건너뛴다. ZIP 생성은 가능하지만 EXE 실행 검사는 생략된다.
 
-**[문서·소스]** 전용 Windows 테스트 세션에서만 `windows_window_test`를 별도로 빌드한다. 이 대상은 화면에 보이지 않는 창에서 OS 접근성 API와 클립보드를 사용하므로 개인 데스크톱이나 기존 클립보드에 데이터가 있는 환경에서 실행하지 않는다. [분리한 검사와 확인 결과](research/windows-port.md#2026-12-17--빌드와-재현-결과)
+### Windows 빌드 결과 확인
+
+**[문서·소스]** `demo` 대상은 `build-win/The-Thinking-Circuit-Windows-x64.zip`을 만든다. [패키지 생성기](../app/windows/package.py)는 x64 GUI 실행 파일인지와 ZIP의 CRC를 확인한다. Windows 또는 Wine에서는 한글·공백이 있는 경로에 다시 풀어 제목 화면 진입, 키보드로 오답 수정(4/6 → 6/6), 한글 파일명으로 PNG 생성(800 × 420)을 검사한다. [실측 결과](research/windows-port.md#2026-12-17--빌드와-재현-결과)와 [실기기에서 남은 확인](research/windows-port.md#공개-전-확인할-항목)을 구분한다. 이 과정에 Windows 코드 서명이나 Steam 업로드는 포함되지 않는다.
+
+**[문서·소스]** [windows_window_test](../app/windows/window_test.cpp)는 숨긴 창에서 접근성 API와 실제 클립보드를 사용한다. 기본 빌드와 CTest에서 제외했다. **클립보드가 비어 있는 전용 세션에서만** 실행한다. 아래는 전용 Xvfb와 Wine 10을 사용한 예다.
+
+```sh
+cmake --build build-win --target windows_window_test --parallel 4
+wine64 build-win/windows_window_test.exe --isolated
+```
+
+## 저장본 옮기기
+
+**[문서·소스]** [데모와 개발용 작업대](../app/workbench.cpp)는 같은 컴퓨터에서도 별도 폴더를 쓴다. Windows는 파일 탐색기 주소 표시줄에, Mac은 Finder의 **이동 → 폴더로 이동**에 아래 경로를 넣는다. 새 컴퓨터에 폴더가 없으면 해당 프로그램을 한 번 열었다가 종료한다.
+
+| 실행한 프로그램 | Windows | macOS |
+| --- | --- | --- |
+| The Thinking Circuit Demo | `%APPDATA%\The Thinking Circuit\Demo` | `~/Library/Application Support/The Thinking Circuit/Demo/` |
+| 개발용 workbench | `%APPDATA%\NN Complete\Workbench` | `~/Library/Application Support/NN Complete/Workbench/` |
+
+1. 양쪽 컴퓨터에서 게임을 종료한다. 옮길 곳의 기존 저장 폴더를 먼저 백업한다. 두 진행 기록이 자동으로 합쳐지지 않는다.
+2. 원래 컴퓨터에서 문제별 작업본과 보관함이 든 `campaign.json`을 복사한다. 언어·음량 등 설정도 옮기려면 `settings.json`이 있을 때 함께 복사한다.
+3. 대상 컴퓨터에서 같은 프로그램의 폴더에 넣고 **이어하기**를 누른다. 마지막 문제와 보관함을 확인할 때까지 원본과 백업을 보관한다.
+
+**[문서·소스]** [저장본을 읽을 때](../app/editor.cpp) 진행 파일에 오류가 있으면 게임 시작을 중단한다. 설정 파일에만 오류가 있으면 게임을 계속할 수 있지만 이번 실행에서는 설정을 저장하지 않는다. 원본을 보존한 채 폴더 권한과 백업을 확인한다. 저장에 실패하면 디스크 여유 공간과 파일을 잠근 프로그램이 있는지도 확인한다.
 
 ## macOS 작업대
 
-**[문서·소스]** [튜토리얼 데모](../README.ko.md#mac에서-시작하기)는 실행용 앱만 빌드한다. 전체 검사를 실행할 때는 테스트 대상도 함께 빌드한다. 아래 명령을 저장소 루트에서 실행한다.
+**[문서·소스]** [튜토리얼 데모](../README.ko.md#mac에서-시작하기)의 `demo` 대상은 실행용 앱과 ZIP을 만든다. 전체 검사를 실행하려면 테스트 대상도 함께 빌드한다. 아래 명령을 저장소 루트에서 실행한다.
 
 ```sh
 export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
@@ -90,7 +131,7 @@ cmake --build app/build --target demo --parallel 10
 
 [패키징 스크립트](../app/scripts/package_demo.sh)는 `app/build/The Thinking Circuit Demo.app`에 아이콘과 라이브러리 고지를 넣고 로컬용 임시 서명을 한다. ZIP을 임시 폴더에 다시 풀어 서명을 확인하고 시작 화면과 Metal 무창 키보드 검사를 통과하면 `app/build/The Thinking Circuit Demo.zip`을 남긴다. Developer ID 서명과 공증은 포함하지 않는다.
 
-**[문서·소스]** [실행 진입점](../app/workbench.cpp)에서 데모는 `~/Library/Application Support/The Thinking Circuit/Demo/`, 일반 작업대는 `~/Library/Application Support/NN Complete/Workbench/`를 사용한다. 문제별 작업본과 보관함은 `campaign.json`, 환경 설정은 `settings.json`에 기록한다.
+**[문서·소스]** Mac에서 쓰던 작업본을 Windows에서도 이어 하려면 [저장본 옮기기](#저장본-옮기기)를 참고한다.
 
 **[문서·소스]** 기본 실행은 [시작 화면과 과제 지도](local/tutorial-lobby-2026-12-14.md)에서 시작한다. `--script lobby`는 표지, 지도, 잠금 안내, 첫 과제 예시, 작업대, 복귀한 표지를 기록한다. 저장본이 있으면 지도를 열고 키보드로 초점을 옮긴 뒤 표지에서 마지막 작업을 이어 연다. 첫 예시가 남아 있으면 3번에서 그 예시, 4번에서 같은 입력의 작업대를 기록한다. 일반 `--shot`은 작업대를 직접 캡처한다.
 
@@ -132,7 +173,7 @@ printf '%s\n' "$release"
 ## 코드와 기록
 
 - [회로 계산](../core/graph.cpp)과 [판정](../core/judge.cpp)
-- [과제 지도](../app/stage_map.cpp), [시작 화면과 과제 예시](../app/intro.cpp)
-- [시작 화면과 이어하기](../app/intro.cpp), [문제별 작업본과 저장](../app/session.cpp), [튜토리얼](../app/tutorial.cpp), [계산 재생](../app/playback.cpp)
+- [과제 지도](../app/stage_map.cpp), [시작 화면과 이어하기](../app/intro.cpp), [문제별 작업본과 저장](../app/session.cpp), [튜토리얼](../app/tutorial.cpp), [계산 재생](../app/playback.cpp)
+- [Windows의 그리기와 입력](../app/windows/) · [Mac의 Metal 렌더러](../app/draw_metal.mm) · [공유한 코드와 검증 기록](research/windows-port.md)
 - [공개 영상과 UI](media/README.md), [네이티브 녹화·모션 그래픽·음악 빌드](../film/README.md)
 - [진행 상태와 다음 작업](../plans/redesign.md#다음-작업), [설계·검증 기록](README.md)
