@@ -136,6 +136,10 @@ target_include_directories(gates_test PRIVATE ../core)
 target_link_libraries(gates_test PRIVATE workbench_model)
 add_test(NAME gates_test COMMAND gates_test)
 
+add_executable(session_test session_test.cpp)
+target_link_libraries(session_test PRIVATE workbench_model nlohmann_json::nlohmann_json)
+add_test(NAME session_test COMMAND session_test)
+
 add_executable(editor_test editor_test.cpp)
 target_link_libraries(editor_test PRIVATE workbench_native)
 add_test(NAME editor_test COMMAND editor_test)

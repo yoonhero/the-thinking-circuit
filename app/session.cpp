@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <set>
 #include <cmath>
+#include <limits>
+#include <utility>
 #include <unistd.h>
 using J = nlohmann::json;
 namespace nnc {
@@ -202,42 +204,66 @@ static J encode(const Graph& g) {
   }
   return {{"nodes", n}, {"edges", e}, {"next", {g.next_node, g.next_edge}}};
 }
+// JSON's implicit numeric conversions can truncate fractions or wrap a negative ID.
+template <class T = int>
+static T integer(const J& v) {
+  if (v.is_number_unsigned()) {
+    auto n = v.get<std::uint64_t>();
+    if (std::in_range<T>(n)) return static_cast<T>(n);
+  } else if (v.is_number_integer()) {
+    auto n = v.get<std::int64_t>();
+    if (std::in_range<T>(n)) return static_cast<T>(n);
+  }
+  throw std::runtime_error("잘못된 정수");
+}
+static std::uint32_t next_id(const J& v) {
+  auto id = integer<std::uint32_t>(v);
+  if (!id || id == UINT32_MAX) throw std::runtime_error("잘못된 다음 번호");
+  return id;
+}
+static double coordinate(const J& v) {
+  // The renderer uses float points. Beyond this range even adjacent whole points
+  // can coincide, and stepping through a grid may no longer advance at all.
+  constexpr double limit = 1u << std::numeric_limits<float>::digits;
+  auto x = v.get<double>();
+  if (!std::isfinite(x) || std::abs(x) >= limit) throw std::runtime_error("잘못된 좌표");
+  return x;
+}
 static Graph decode(const J& j, int depth = 0) {
   if (depth > 64)
     throw std::runtime_error("회로 중첩이 너무 깊습니다");
   Graph g;
   std::set<NodeId> ids;
   std::set<EdgeId> edge_ids;
-  for (const auto& v : j.at("nodes")) {
-    Node n{v.at(0), v.at(1), v.at(2), v.at(3), v.at(4), v.at(5)};
-    n.color = v.at(6);
-    n.shape = v.at(7);
+  for (const auto& v : j.at("nodes").get_ref<const J::array_t&>()) {
+    Node n{integer<NodeId>(v.at(0)), Kind(integer(v.at(1))), v.at(2),
+           coordinate(v.at(3)), coordinate(v.at(4)), v.at(5)};
+    n.color = integer(v.at(6));
+    n.shape = integer(v.at(7));
     if (v.size() == 9 && (n.kind == Kind::Input || n.kind == Kind::Output))
       n.label = v.at(8).get<std::string>();
     if (n.id == 0 || !ids.insert(n.id).second || n.kind < Kind::Input || n.kind > Kind::Circuit ||
-        !std::isfinite(n.x) || !std::isfinite(n.y) || !std::isfinite(n.constant))
+        !std::isfinite(n.constant))
       throw std::runtime_error("잘못된 조각");
     if (n.kind == Kind::Circuit) {
       n.circuit = std::make_shared<Graph>(decode(v.at(8), depth + 1));
-      n.definition = v.at(9).get<std::uint32_t>();
-      n.revision = v.at(10).get<std::uint32_t>();
+      n.definition = integer<std::uint32_t>(v.at(9));
+      n.revision = integer<std::uint32_t>(v.at(10));
     }
     g.nodes.push_back(n);
   }
-  for (const auto& v : j.at("edges")) {
-    Edge e{v.at(0), {v.at(1), Side::Out, v.at(2)}, {v.at(3), Side::In, v.at(4)}};
+  for (const auto& v : j.at("edges").get_ref<const J::array_t&>()) {
+    Edge e{integer<EdgeId>(v.at(0)), {integer<NodeId>(v.at(1)), Side::Out, integer(v.at(2))},
+           {integer<NodeId>(v.at(3)), Side::In, integer(v.at(4))}};
     if (!e.id || !edge_ids.insert(e.id).second || check_connect(g, e.from, e.to) != Error::None)
       throw std::runtime_error("잘못된 연결");
     e.axis = v.at(5);
-    for (const auto& b : v.at(6)) {
-      Bend bend{b.at(0),b.at(1),b.at(2)};
-      if(!std::isfinite(bend.x) || !std::isfinite(bend.y)) throw std::runtime_error("잘못된 경유점");
-      e.bends.push_back(bend);
-    }
+    for (const auto& b : v.at(6).get_ref<const J::array_t&>())
+      e.bends.push_back({coordinate(b.at(0)), coordinate(b.at(1)), b.at(2)});
     g.edges.push_back(e);
   }
-  g.next_node = j.at("next").at(0);
-  g.next_edge = j.at("next").at(1);
+  g.next_node = next_id(j.at("next").at(0));
+  g.next_edge = next_id(j.at("next").at(1));
   if ((!ids.empty() && *ids.rbegin() >= g.next_node) ||
       (!edge_ids.empty() && *edge_ids.rbegin() >= g.next_edge))
     throw std::runtime_error("잘못된 회로 번호");
@@ -296,12 +322,12 @@ static Workspace decode_workspace(const J& j, const Puzzle& p) {
     validate_board(*b.checked, p);
     b.verdict = check(*b.checked, p);
   }
-  b.tray_sorter_id = j.at("traySorterId");
-  b.sample = std::clamp(j.at("case").get<int>(), 0, int(p.cases.size()) - 1);
+  b.tray_sorter_id = integer<std::uint32_t>(j.at("traySorterId"));
+  b.sample = std::clamp(integer(j.at("case")), 0, int(p.cases.size()) - 1);
   if (j.contains("firstExample"))
-    b.first_example = std::clamp(j.at("firstExample").get<int>(), 0, int(p.cases.size()) - 1);
+    b.first_example = std::clamp(integer(j.at("firstExample")), 0, int(p.cases.size()) - 1);
   const auto& c = j.at("camera");
-  b.camera = {c.at(0), c.at(1), std::clamp(c.at(2).get<double>(), .55, 1.8)};
+  b.camera = {coordinate(c.at(0)), coordinate(c.at(1)), std::clamp(c.at(2).get<double>(), .55, 1.8)};
   b.drawer = j.at("drawer");
   b.guide = j.at("guide");
   if (b.passed()) b.folded = j.at("folded");
@@ -310,6 +336,8 @@ static Workspace decode_workspace(const J& j, const Puzzle& p) {
 bool write_session(const std::filesystem::path& dir, const Session& s, bool prefs, std::string& error) {
   if (dir.empty())
     return true;
+  std::filesystem::path temp;
+  bool opened = false;
   try {
     std::filesystem::create_directories(dir);
     J j;
@@ -337,16 +365,21 @@ bool write_session(const std::filesystem::path& dir, const Session& s, bool pref
            {"nextDefinition", s.next_definition}, {"libraryId", s.library_id}};
     }
     auto path = dir / (prefs ? "settings.json" : "campaign.json");
-    auto temp = path;
+    temp = path;
     temp += "." + std::to_string(getpid()) + ".tmp";
     std::ofstream f;
     f.exceptions(std::ios::failbit | std::ios::badbit);
-    f.open(temp);
+    f.open(temp, std::ios::binary);
+    opened = true;
     f << j.dump();
     f.close();
     std::filesystem::rename(temp, path);
     return true;
   } catch (const std::exception& ex) {
+    if (opened) {
+      std::error_code ignored;
+      std::filesystem::remove(temp, ignored);
+    }
     error = ex.what();
     return false;
   }
@@ -356,10 +389,10 @@ bool read_session(const std::filesystem::path& dir, Session& s, bool prefs, std:
     auto path = dir / (prefs ? "settings.json" : "campaign.json");
     if (dir.empty() || !std::filesystem::exists(path))
       return true;
-    std::ifstream f(path);
+    std::ifstream f(path, std::ios::binary);
     J j = J::parse(f);
     if (prefs) {
-      Settings settings{j.at("grid"), j.at("reduced"), j.at("sound"), j.at("volume")};
+      Settings settings{j.at("grid"), j.at("reduced"), j.at("sound"), integer(j.at("volume"))};
       settings.volume = std::clamp(settings.volume, 0, 100);
       auto language = j.value("language", "en");
       if (language != "en" && language != "ko") throw std::runtime_error("Unknown interface language");
@@ -371,11 +404,11 @@ bool read_session(const std::filesystem::path& dir, Session& s, bool prefs, std:
     next.settings = s.settings;
     next.library_id = j.at("libraryId");
     const auto active = j.at("puzzle").get<std::string>();
-    for (const auto& [id, data] : j.at("books").items()) {
+    for (const auto& [id, data] : j.at("books").get_ref<const J::object_t&>()) {
       auto p = puzzle_for(id);
       auto& book = next.books[id];
       book.cleared = data.value("cleared", false);
-      book.last = data.at("last");
+      book.last = integer(data.at("last"));
       const auto& slots = data.at("slots");
       if (!slots.is_array() || slots.size() != kSlots || book.last < 0 || book.last >= kSlots ||
           slots.at(book.last).is_null()) throw std::runtime_error("잘못된 작업본");
@@ -389,10 +422,11 @@ bool read_session(const std::filesystem::path& dir, Session& s, bool prefs, std:
       }
     }
     if (!next.books.contains(active)) throw std::runtime_error("현재 작업본이 없습니다");
-    next.next_definition = j.at("nextDefinition");
+    next.next_definition = next_id(j.at("nextDefinition"));
     std::set<std::uint32_t> ids;
-    for (const auto& v : j.at("library")) {
-      Saved entry{v.at(0), v.at(1), decode(v.at(2)), v.at(3), v.at(4)};
+    for (const auto& v : j.at("library").get_ref<const J::array_t&>()) {
+      Saved entry{v.at(0), v.at(1), decode(v.at(2)), integer<std::uint32_t>(v.at(3)),
+                  integer<std::uint32_t>(v.at(4))};
       validate_circuit(entry.graph);
       if (!entry.id || !entry.revision || entry.id >= next.next_definition || !ids.insert(entry.id).second)
         throw std::runtime_error("잘못된 보관 회로 번호");
