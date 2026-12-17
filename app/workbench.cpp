@@ -1,5 +1,9 @@
 // Native workbench. Acquire the drawable before sampling input for this frame.
 #include <SDL3/SDL_main.h>
+#include "paths.hpp"
+#ifdef _WIN32
+#include "windows/display.hpp"
+#endif
 #include <SDL3_ttf/SDL_ttf.h>
 #include "editor.hpp"
 #include "capture.hpp"
@@ -137,13 +141,36 @@ int main(int argc, char** argv) try {
   SDL_Rect usable{};
   SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &usable);
   Editor a;
+#ifdef _WIN32
+  const float system_scale = std::max(1.f, SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay()));
+  a.w = std::min(std::max(800, usable.w - 24), int(1440 * system_scale));
+  a.h = std::min(std::max(520, usable.h - 48), int(900 * system_scale));
+#else
   a.w = std::clamp(usable.w, 1100, 1440);
   a.h = std::clamp(usable.h - 40, 720, 900);
+#endif
   a.win = SDL_CreateWindow(name, a.w, a.h,
-                           SDL_WINDOW_METAL | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE);
+#ifdef __APPLE__
+                           SDL_WINDOW_METAL |
+#endif
+                           SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE);
   if (!a.win) throw std::runtime_error(SDL_GetError());
+#ifdef _WIN32
+  SDL_SetWindowMinimumSize(a.win, 800, 520);
+  if (auto* base = SDL_GetBasePath()) {
+    if (auto* icon = SDL_LoadPNG((std::string(base) + "art/icon.png").c_str())) {
+      SDL_SetWindowIcon(a.win, icon);
+      SDL_DestroySurface(icon);
+    }
+  }
+  SDL_GetWindowSize(a.win, &a.w, &a.h);
+  float density = display_scale(a.win, a.w, a.h);
+  a.w = std::lround(a.w / density);
+  a.h = std::lround(a.h / density);
+#else
   SDL_SetWindowMinimumSize(a.win, 1100, 720);
   SDL_GetWindowSize(a.win, &a.w, &a.h);
+#endif
   SDL_RaiseWindow(a.win);
   std::unique_ptr<Draw> draw(Draw::create(a.win, 2));
   draw->clear(kBoard);
@@ -152,18 +179,18 @@ int main(int argc, char** argv) try {
   a.s.settings.reduced = platform->reduce_motion();
   a.s.start(preset.empty() ? campaign().front() : sort2(), a.w, a.h - kHeaderHeight);
   if (!dir.empty())
-    a.directory = dir;
+    a.directory = native_path(dir);
   else if (preset.empty() && csv.empty()) {
     char* pref = SDL_GetPrefPath(org, profile);
     if (pref) {
-      a.directory = pref;
+      a.directory = native_path(pref);
       SDL_free(pref);
     }
   }
   if (preset.empty() && (csv.empty() || !a.directory.empty())) {
     auto problem = a.open_profile();
     if (!problem.empty()) {
-      if (!a.directory.empty()) problem += a.s.text("\n\nSave folder\n", "\n\n저장 폴더\n") + a.directory.string();
+      if (!a.directory.empty()) problem += a.s.text("\n\nSave folder\n", "\n\n저장 폴더\n") + utf8_path(a.directory);
       SDL_ShowSimpleMessageBox(a.workspace_writable ? SDL_MESSAGEBOX_WARNING : SDL_MESSAGEBOX_ERROR,
                                name, problem.c_str(), a.win);
       if (!a.workspace_writable) return 1;
@@ -176,7 +203,8 @@ int main(int argc, char** argv) try {
   platform->set_language(a.s.settings.language);
   a.capture_file =
       std::filesystem::temp_directory_path() / ("thinking-circuit-" + std::to_string(getpid()) + ".png");
-  a.thumbnail_file = a.capture_file.string() + ".last.png";
+  a.thumbnail_file = a.capture_file;
+  a.thumbnail_file += ".last.png";
   if (preset.empty() && csv.empty() && seconds == 0 && sample < 0 && !check)
     a.open_intro(Intro::Lobby);
   else {
@@ -197,8 +225,18 @@ int main(int argc, char** argv) try {
     while (SDL_PollEvent(&e)) {
       if (e.type == SDL_EVENT_WINDOW_MOVED || e.type == SDL_EVENT_WINDOW_RESIZED)
         accessible.clear();  // AppKit exposes button frames in screen coordinates.
-      backing_changed |= e.type==SDL_EVENT_WINDOW_RESIZED || e.type==SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED ||
-                         e.type==SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED;
+      backing_changed |= e.type == SDL_EVENT_WINDOW_RESIZED || e.type==SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED ||
+                         e.type == SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED;
+#ifdef _WIN32
+      if (e.type == SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED) {
+        e.type = SDL_EVENT_WINDOW_RESIZED;
+        SDL_GetWindowSize(a.win, &e.window.data1, &e.window.data2);
+      }
+      if (e.type == SDL_EVENT_WINDOW_RESIZED && e.window.data1 > 0 && e.window.data2 > 0)
+        density = display_scale(a.win, e.window.data1, e.window.data2);
+      logical_input(e, density);
+#endif
+      if (platform->handle(e, *draw)) continue;
       const auto mods = SDL_GetModState();
       if (!(recording ? timing.dispatch(a, e, mods) : dispatch_input(a, e, mods)))
         quit = true;
@@ -227,7 +265,7 @@ int main(int argc, char** argv) try {
     if (defer_crop) a.crop_save=false;
     a.render(*draw);
     if (hand) {
-      if (a.pointing_at_intro()) {
+      if (a.page==Page::None && a.pointing_at_intro()) {
         if (SDL_GetCursor() != hand) SDL_SetCursor(hand);
       } else if (SDL_GetCursor() == hand) SDL_SetCursor(SDL_GetDefaultCursor());
     }
@@ -241,18 +279,19 @@ int main(int argc, char** argv) try {
       auto slot = recording->submit(timing.submitted(a, begin, SDL_GetWindowFlags(a.win)));
       callback = [recording, slot](Uint64 ns) { recording->complete(slot, ns); };
     }
-    draw->present(callback);
-    present_capture(a, *draw);
     if (a.page == Page::None && !a.editing && accessible != a.controls) {
       accessible = a.controls;
       platform->accessibility(accessible);
     }
+    platform->overlay(*draw, a.w, a.h, a.keyboard_focus ? a.focus : "");
+    draw->present(callback);
+    present_capture(a, *draw);
   }
   bool recorded = true;
   if (recording) {
     recorded = recording->drain(std::chrono::seconds(2));
     if (!recorded) SDL_Log("Timed out waiting for Metal presentation callbacks; missing timestamps remain zero");
-    std::ofstream f(csv);
+    std::ofstream f(native_path(csv));
     recording->write(f);
     f.close();
     if (!f) {

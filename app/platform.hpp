@@ -3,6 +3,7 @@
 #include "gates.hpp"
 #include <functional>
 struct SDL_Window;
+union SDL_Event;
 namespace nnc {
 inline constexpr int kHeaderHeight = 64;
 inline constexpr float kHeaderCenter = kHeaderHeight / 2.f;
@@ -34,12 +35,15 @@ struct PanelModel {
   const RevisionReview* revision = nullptr;
   CircuitDraft* draft = nullptr;  // Owned by Editor until the sheet is dismissed.
 };
-// AppKit owns text composition, focus traversal and the system file chooser.
+// Platform adapters own text composition, focus traversal and the system file chooser.
 class Platform {
  public:
   using Action = std::function<void(std::string, std::string)>;
   static Platform* create(SDL_Window*, Action);
   virtual ~Platform() = default;
+  // Native Cocoa views receive input directly. SDL overlays consume events before the board.
+  virtual bool handle(const SDL_Event&, Draw&) { return false; }
+  virtual void overlay(Draw&, int, int, const std::string& = {}) {}
   virtual void set_language(Language) {}
   virtual void panel(const PanelModel&) = 0;
   // 인라인 숫자 필드는 화면 숫자(Menlo 16 × 카메라 배율)와 같은 글꼴·배율로 그린다

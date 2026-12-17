@@ -6,6 +6,7 @@
 <p align="center">
   <a href="#trailer">Trailer</a> ·
   <a href="docs/media/README.md#gameplay">Gameplay</a> ·
+  <a href="#play-on-windows">Windows&nbsp;demo</a> ·
   <a href="#play-on-macos">Mac&nbsp;demo</a> ·
   <a href="README.ko.md" lang="ko">한국어</a>
 </p>
@@ -43,9 +44,15 @@ https://github.com/user-attachments/assets/2af16a62-0262-4786-8c1e-fe8db3d8d4f8
 
 [Trailer&nbsp;·&nbsp;32s&nbsp;MP4](docs/media/trailer.mp4?raw=1) · [Gameplay&nbsp;·&nbsp;46s](docs/media/README.md#gameplay) · [One&nbsp;move&nbsp;·&nbsp;10s](docs/media/README.md#one-move)
 
+## Play on Windows
+
+Extract the entire Windows x64 ZIP and run **The Thinking Circuit Demo.exe** beside the `art` folder. Choose **Start tutorial → One Wire → Build circuit**. Use Ctrl + G to save a circuit and Ctrl + Z to undo. Your progress is stored in `%APPDATA%\The Thinking Circuit\Demo`.
+
+To build from the repository root, use an MSYS2 UCRT64 shell with x86-64 GCC, CMake 3.24+, Ninja, Git and Python 3. Configure the `app` directory as a Release build with Ninja and build the `demo` target. The build directory will contain `The-Thinking-Circuit-Windows-x64.zip`. See the [Windows build notes](docs/development.md#windows-x64-데모) and [porting research](docs/research/windows-port.md) in Korean.
+
 ## Play on macOS
 
-The demo is a single-player circuit puzzle game for Mac. The [tutorial map](app/results/release-0.1.17/map-en.png) has five puzzles and two optional branches. Keep up to three drafts per puzzle. Click the house to save and return to the title. **Continue** reopens the same circuit and input. [See how it works (9s MP4)](app/results/release-0.1.17/navigation-en.mp4?raw=1)
+The demo is a single-player circuit puzzle game. The [tutorial map](app/results/release-0.1.17/map-en.png) has five puzzles and two optional branches. Keep up to three drafts per puzzle. Click the house to save and return to the title. **Continue** reopens the same circuit and input. [See how it works (9s MP4)](app/results/release-0.1.17/navigation-en.mp4?raw=1)
 
 To build from source, you need macOS 13 or later with Metal, Xcode, Git, Python 3, CMake 3.24+ and nlohmann_json 3.10+. Homebrew users can install the last two with `brew install cmake nlohmann-json`. The first build downloads SDL3 and SDL3_ttf.
 

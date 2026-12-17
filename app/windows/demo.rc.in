@@ -1,0 +1,31 @@
+#include <winver.h>
+
+1 ICON "icon.ico"
+1 24 "demo.manifest"
+
+1 VERSIONINFO
+ FILEVERSION @demo_version_numbers@,@demo_build@
+ PRODUCTVERSION @demo_version_numbers@,@demo_build@
+ FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+ FILEFLAGS 0
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+ FILESUBTYPE 0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", "The Thinking Circuit Demo"
+      VALUE "FileVersion", "@demo_version@.@demo_build@"
+      VALUE "InternalName", "The Thinking Circuit Demo"
+      VALUE "OriginalFilename", "The Thinking Circuit Demo.exe"
+      VALUE "ProductName", "The Thinking Circuit"
+      VALUE "ProductVersion", "@demo_version@"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 1200
+  END
+END

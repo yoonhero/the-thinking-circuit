@@ -1,4 +1,5 @@
 #include "editor.hpp"
+#include "shortcuts.hpp"
 #include <algorithm>
 
 namespace nnc {
@@ -310,7 +311,7 @@ std::string prompt(const TutorialCue& cue, const Editor& e, const Trace& tr, Dra
         calculation = value(source(g, plus, 1)) + " + (" + value(sub) + ") = " + value(plus) +
                       s.text("   Target ", "   목표 ") + number(cs.target.at("hi"));
         return edge->id == e.plugged && s.history.can_undo()
-                   ? s.text("⌘Z to undo the wire", "⌘Z로 선 되돌리기")
+                   ? s.text(NNC_COMMAND "Z to undo the wire", NNC_COMMAND "Z로 선 되돌리기")
                    : s.text("Select the wire and press Delete", "선 선택 후 Delete");
       }
       if (id == "2-2" && result.outputs.at("hi").pass && last && last->kind == Kind::Input)

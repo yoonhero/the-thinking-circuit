@@ -337,7 +337,8 @@ bool write_session(const std::filesystem::path& dir, const Session& s, bool pref
            {"nextDefinition", s.next_definition}, {"libraryId", s.library_id}};
     }
     auto path = dir / (prefs ? "settings.json" : "campaign.json");
-    auto temp = path.string() + "." + std::to_string(getpid()) + ".tmp";
+    auto temp = path;
+    temp += "." + std::to_string(getpid()) + ".tmp";
     std::ofstream f;
     f.exceptions(std::ios::failbit | std::ios::badbit);
     f.open(temp);

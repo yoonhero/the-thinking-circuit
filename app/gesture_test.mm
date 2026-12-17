@@ -1,5 +1,11 @@
-// Local SDL pointer events and Metal snapshots. This executable never creates a window.
+// Local SDL pointer events and offscreen snapshots. This executable never creates a window.
+#ifdef _WIN32
+#include <SDL3/SDL_main.h>  // UTF-8 argv for --shots paths.
+#else
 #import <AppKit/AppKit.h>
+#endif
+#include "paths.hpp"
+#include "test_directory.hpp"
 #include <SDL3_ttf/SDL_ttf.h>
 #include "editor.hpp"
 #include <algorithm>
@@ -376,16 +382,16 @@ void capture_handles() {
 
 using Surface = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>;
 Surface read_frame(const fs::path& file) {
-  Surface png(SDL_LoadPNG(file.c_str()), SDL_DestroySurface);
+  Surface png(SDL_LoadPNG(utf8_path(file).c_str()), SDL_DestroySurface);
   check(bool(png), "Cannot decode Metal frame");
   Surface pixels(SDL_ConvertSurface(png.get(), SDL_PIXELFORMAT_RGBA32), SDL_DestroySurface);
   check(bool(pixels), "Cannot convert Metal frame to RGBA");
   return pixels;
 }
 Surface frame_at(Editor& e, Draw& draw, fs::path file, Pt center, Uint64 now) {
-  check(draw.acquire(), "No Metal target");
+  check(draw.acquire(), "No offscreen render target");
   e.render(draw, now);
-  draw.capture_board(file.string(), center.x - 218, center.y - 90, 436, 180);
+  draw.capture_board(utf8_path(file), center.x - 218, center.y - 90, 436, 180);
   draw.present({});
   check(draw.capture_written(), "Failed to capture Metal frame");
   return read_frame(file);
@@ -522,7 +528,7 @@ void moving_cable(const fs::path& out, bool film) {
   auto render = [&](int tick, const fs::path& file = {}) {
     check(draw->acquire(), "No Metal cable target");
     e.render(*draw, start + Uint64(tick) * 1000000000 / 60);
-    if (!file.empty()) draw->capture_board(file.string(), crop.x, crop.y, crop.w, crop.h);
+    if (!file.empty()) draw->capture_board(utf8_path(file), crop.x, crop.y, crop.w, crop.h);
     draw->present({});
     if (!file.empty()) check(draw->capture_written(), "Failed to export cable motion");
   };
@@ -1125,7 +1131,7 @@ void toolbar_ink(const fs::path& out) {
     draw->fixed_label("예시", {24, 24}, Font::Body, kInk);
     draw->fixed_label("예시", {72.125f, 24.125f}, Font::Body, kInk);
     const auto file = out / ("guide-label-" + std::to_string(density) + ".png");
-    draw->capture_board(file.string(), 0, 0, 96, 48);
+    draw->capture_board(utf8_path(file), 0, 0, 96, 48);
     draw->present({});
     check(draw->capture_written(), "Missing guide labels");
     const auto labels = read_frame(file);
@@ -1696,7 +1702,7 @@ void signal_motion(const fs::path& out) {
   // Compare the first and next activation on a fresh renderer without image writes.
   // Offscreen presentation waits for Metal. These are diagnostics, not display latency.
   auto render_ms = [&] {
-    check(draw->acquire(), "No Metal target for ReLU activation");
+    check(draw->acquire(), "No offscreen render target for ReLU activation");
     const auto t = SDL_GetTicksNS();
     e.render(*draw, t);
     draw->present({});
@@ -2358,7 +2364,7 @@ void placement(const fs::path& out) {
   auto shot = [&](const char* name) {
     check(draw->acquire(), "Placement frame");
     e.render(*draw);
-    draw->save_next((out / name).string());
+    draw->save_next(utf8_path(out / name));
     draw->present({});
   };
   auto cursor = e.screen({404.6f, 244.7f});
@@ -2589,13 +2595,15 @@ void shadows(const fs::path& out) {
 }  // namespace
 
 int main(int argc, char** argv) {
-  @autoreleasepool {
+#ifndef _WIN32
+  @autoreleasepool
+#endif
+  {
     if (argc != 1 && (argc != 3 || std::string(argv[1]) != "--shots")) return 2;
-    char tmp[] = "/tmp/nnc-gesture.XXXXXX";
-    if (!mkdtemp(tmp)) return 1;
+    auto tmp = test_directory();
     try {
       check(SDL_Init(SDL_INIT_EVENTS) && TTF_Init(), SDL_GetError());
-      fs::path out = argc == 3 ? argv[2] : tmp;
+      fs::path out = argc == 3 ? native_path(argv[2]) : tmp;
       fs::create_directories(out);
       selected_gate_close(out);
       inspection_during_edit();
@@ -2629,16 +2637,18 @@ int main(int argc, char** argv) {
       mixed_input(out);
       pin_focus(out);
       shadows(out);
-      check(!SDL_WasInit(SDL_INIT_VIDEO) && !NSRunningApplication.currentApplication.active &&
-                !NSApp.windows.count,
+      check(!SDL_WasInit(SDL_INIT_VIDEO), "Gesture test initialized SDL video");
+#ifndef _WIN32
+      check(!NSRunningApplication.currentApplication.active && !NSApp.windows.count,
             "Gesture test activated desktop");
+#endif
       TTF_Quit();
       SDL_Quit();
       fs::remove_all(tmp);
       puts("Gestures: routing, group edits, capture handles, lift shadows and saved-circuit engraving passed.");
       return 0;
     } catch (const std::exception& ex) {
-      fprintf(stderr, "%s (fixture %s)\n", ex.what(), tmp);
+      fprintf(stderr, "%s (fixture %s)\n", ex.what(), utf8_path(tmp).c_str());
       return 1;
     }
   }

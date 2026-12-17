@@ -4,7 +4,7 @@
 
 ## 회로 코어
 
-CMake 3.24 이상과 C++20 및 UndefinedBehaviorSanitizer를 지원하는 컴파일러가 필요하다. macOS에서 여러 SDK가 설치돼 있다면 먼저 `export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"`로 Xcode의 SDK를 선택한다.
+CMake 3.24 이상과 C++20 컴파일러가 필요하다. macOS와 Linux의 코어 테스트는 UndefinedBehaviorSanitizer를 사용한다. macOS에서 여러 SDK가 설치돼 있다면 먼저 `export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"`로 Xcode의 SDK를 선택한다.
 
 ```sh
 cmake -S core -B core/build -DCMAKE_BUILD_TYPE=Debug
@@ -13,6 +13,57 @@ ctest --test-dir core/build --output-on-failure
 ```
 
 **[문서·소스]** `graph_test`는 그래프의 연결과 계산을, `judge_test`는 퍼즐 판정을 검사한다. Linux에서 코어만 다룰 때도 이 경로를 사용한다. 작업대 렌더링과 입력은 이 검사 범위에 포함되지 않는다.
+
+## Windows x64 데모
+
+**[문서·소스]** [Windows 이식 조사와 검증 기록](research/windows-port.md). 튜토리얼, 작업본, 회로 이름과 단자, 검사·재생을 macOS판과 같은 C++ 코드로 처리한다. Windows판은 [SDL 화면](../app/windows/draw.cpp)과 [입력·패널](../app/windows/platform.cpp)을 사용한다.
+
+### 플레이
+
+1. `The-Thinking-Circuit-Windows-x64.zip`을 폴더째 푼다. `art`와 `The Thinking Circuit Demo.exe`를 같은 위치에 둔다.
+2. EXE를 실행한다. **Settings → Language → 한국어로 전환**을 선택한다.
+3. **튜토리얼 시작 → 전선 한 가닥 → 작업대로**를 누른다. 동그라미에서 네모까지 선을 끌고 Space로 검사한다.
+4. 집 아이콘으로 돌아가서 **이어하기**를 선택하면 이전 작업본이 열린다.
+
+| 동작 | Windows |
+| --- | --- |
+| 가로·세로 배선 | Shift를 누르고 연결 |
+| 확대·축소 / 화면 맞춤 | Ctrl + 휠 / F |
+| 실행 취소 / 다시 실행 | Ctrl + Z / Ctrl + Y 또는 Ctrl + Shift + Z |
+| 잘라내기 / 복사 / 붙여넣기 / 복제 | Ctrl + X / C / V / D |
+| 회로 보관 / 보관함 검색 | Ctrl + G / Ctrl + F |
+| 이름·상수 확정 / 필드 이동 | Enter / Tab 또는 Shift + Tab |
+| 취소 / 뒤로 | Esc |
+
+**[문서·소스]** 데모는 `%APPDATA%\The Thinking Circuit\Demo\`에 `campaign.json`과 `settings.json`을 저장한다. 개발용 `workbench.exe`는 `%APPDATA%\NN Complete\Workbench\`를 사용한다. 두 OS의 저장 형식은 같다. 다른 컴퓨터로 옮길 때는 양쪽 게임을 종료하고 도착지의 두 파일을 먼저 백업한다. 두 저장본을 자동으로 병합하는 기능은 없다.
+
+### 소스 빌드
+
+**[문서·소스]** Windows에서는 [MSYS2 UCRT64](https://www.msys2.org/docs/environments/)의 x86-64 GCC, CMake 3.24 이상, Ninja, Git, Python 3을 사용한다. Visual Studio 솔루션은 제공하지 않는다. 첫 구성 시 CMake가 SDL3, SDL3_ttf, FreeType, HarfBuzz, LunaSVG, PlutoVG, utf8proc과 글꼴을 받는다. nlohmann_json 3.10 이상을 찾지 못하면 3.11.3 소스를 받는다. 네트워크 연결과 GitHub 접근이 필요하다.
+
+MSYS2 UCRT64 셸에서 저장소 루트를 연다. `gcc`, `g++`, `windres`, `cmake`, `ninja`, `python`은 같은 UCRT64 환경의 도구를 사용한다. 아래 명령의 대상은 Windows다. 여기서 검증한 빌드 호스트는 Linux이며 MSYS2에서의 로컬 실행은 미확인이다.
+
+```sh
+cmake -S app -B build-win -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build-win --parallel 4
+ctest --test-dir build-win --output-on-failure
+cmake --build build-win --target demo
+```
+
+실행용 ZIP만 필요하면 첫 명령과 마지막 명령을 사용한다. 전체 빌드는 CTest용 실행 파일도 만든다.
+
+**[문서·소스]** Linux에서 교차 빌드하려면 POSIX 스레드 모델의 MinGW-w64 GCC와 windres를 사용한다. [툴체인 파일](../app/windows/mingw-x64.cmake)이 `wine64` 또는 `wine`을 찾으면 CTest와 패키지 검증에서 Windows 실행 파일을 구동한다.
+
+```sh
+cmake -S app -B build-win -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE="$PWD/app/windows/mingw-x64.cmake"
+cmake --build build-win --parallel 4
+ctest --test-dir build-win --output-on-failure
+cmake --build build-win --target demo
+```
+
+**[문서·소스]** 완성품은 `build-win/The-Thinking-Circuit-Windows-x64.zip`이다. [패키지 생성기](../app/windows/package.py)는 x64 GUI 실행 파일인지와 ZIP의 CRC를 확인한다. Windows 또는 Wine이 있는 환경에서는 한글·공백이 든 임시 폴더로 다시 풀어 제목 화면, 키보드 자동 플레이와 한글 파일명의 PNG 캡처를 검사한다. Wine이 없는 교차 빌드에서는 실행 검사가 생략된다. 실기기에서 확인할 항목은 [검증 기록](research/windows-port.md)에 따로 적었다.
+
+**[문서·소스]** 전용 Windows 테스트 세션에서만 `windows_window_test`를 별도로 빌드한다. 이 대상은 화면에 보이지 않는 창에서 OS 접근성 API와 클립보드를 사용하므로 개인 데스크톱이나 기존 클립보드에 데이터가 있는 환경에서 실행하지 않는다. [분리한 검사와 확인 결과](research/windows-port.md#2026-12-17--빌드와-재현-결과)
 
 ## macOS 작업대
 

@@ -1,0 +1,22 @@
+The Thinking Circuit Demo   /   Windows x64
+
+압축 파일을 모두 풀고 art 폴더 옆의 The Thinking Circuit Demo.exe를 실행하세요.
+Settings → Language에서 한국어로 전환할 수 있습니다.
+튜토리얼 시작 → 전선 한 가닥 → 작업대로를 누르세요.
+작은 원에서 네모까지 선을 끌고 Space로 검사하세요.
+설정의 조작법에서 단축키를 볼 수 있습니다. 집 아이콘을 누르면 저장하고 시작 화면으로 돌아갑니다.
+진행 기록은 %APPDATA%\The Thinking Circuit\Demo 에 있습니다.
+
+Extract the whole ZIP. Keep the art folder next to The Thinking Circuit Demo.exe.
+Open the EXE. Choose Start tutorial → One Wire → Build circuit.
+Drag from the circle to the square. Press Space to check every example.
+Settings → Controls lists keyboard shortcuts. The house saves and returns to the title.
+Progress and preferences are under %APPDATA%\The Thinking Circuit\Demo.
+
+Ctrl+Z           실행 취소 / Undo
+Ctrl+Y           다시 실행 / Redo
+Ctrl+G           회로 보관 / Save circuit
+Ctrl+F           보관함 검색 / Search library
+Ctrl+Wheel       확대 및 축소 / Zoom
+F                화면 맞춤 / Fit board
+Esc              취소 또는 뒤로 / Cancel or go back

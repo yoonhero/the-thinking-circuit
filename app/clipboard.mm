@@ -1,11 +1,17 @@
+#ifdef _WIN32
+#include <objbase.h>
+#else
 #import "platform_cocoa.hpp"
+#endif
 #include "editor.hpp"
 #include <algorithm>
 #include <cmath>
 
 namespace nnc {
 namespace {
+#ifndef _WIN32
 NSString* const type = @"org.nncomplete.circuit-selection";
+#endif
 Graph copy_group(const Editor& e) {
   Graph result;
   const auto& g = e.s.history.now();
@@ -53,6 +59,7 @@ Pt center(const Graph& g) {
   return {float(x / g.nodes.size()), float(y / g.nodes.size())};
 }
 }  // namespace
+#ifndef _WIN32
 bool write_selection(NSPasteboard* board, const Graph& g, const std::string& source) {
   auto data = encode_selection(g, source);
   NSPasteboardItem* item = [NSPasteboardItem new];
@@ -67,6 +74,7 @@ std::optional<CopiedSelection> read_selection(NSPasteboard* board) {
     return {};
   return decode_selection(std::string(static_cast<const char*>(bytes.bytes), bytes.length));
 }
+#endif
 bool Editor::clipboard_key(SDL_Keycode k, SDL_Keymod mod) {
   if (paste) {
     if (k == SDLK_ESCAPE || k == SDLK_BACKSPACE || k == SDLK_DELETE ||
@@ -103,7 +111,18 @@ bool Editor::clipboard_key(SDL_Keycode k, SDL_Keymod mod) {
       if (s.library_id.empty() && contains_binding(fragment)) {
         // Both the puzzle and its internal definition editor share a single library.
         auto& owner = definition_edit ? definition_edit->puzzle : s;
+#ifdef _WIN32
+        GUID id{};
+        if (FAILED(CoCreateGuid(&id))) {
+          say(s.text("Couldn't create a library ID", "보관함 ID를 만들 수 없어요"));
+          return true;
+        }
+        wchar_t uuid[39];
+        StringFromGUID2(id, uuid, 39);
+        owner.library_id.assign(uuid + 1, uuid + 37);
+#else
         owner.library_id = NSUUID.UUID.UUIDString.UTF8String;
+#endif
         std::string error;
         if (workspace_writable && !write_session(directory, owner, false, error)) {
           owner.library_id.clear();
@@ -244,6 +263,7 @@ void Editor::draw_paste(Draw& d) const {
 }
 }  // namespace nnc
 
+#ifndef _WIN32
 #import "edit_menu.hpp"
 @implementation NNCEditMenu {
   __weak NSWindow* _window;
@@ -334,3 +354,4 @@ void Editor::draw_paste(Draw& d) const {
   }
 }
 @end
+#endif

@@ -1,5 +1,8 @@
+#include "paths.hpp"
 // Automated entry point. No SDL video, Cocoa platform, user preferences or system input.
+#ifndef _WIN32
 #import <AppKit/AppKit.h>
+#endif
 #include <SDL3_ttf/SDL_ttf.h>
 #include "editor.hpp"
 #include "cues.hpp"
@@ -15,9 +18,13 @@ void require(bool condition, const std::string& message) {
 }
 
 void check_background() {
+#ifdef _WIN32
+  require(!SDL_WasInit(SDL_INIT_VIDEO), "Replay initialized SDL video");
+#else
   require(!SDL_WasInit(SDL_INIT_VIDEO) && NSApp.windows.count == 0 &&
               !NSRunningApplication.currentApplication.active,
           "Replay created a window, initialized SDL video or took focus");
+#endif
 }
 
 void deliver(Editor& a, SDL_Event event) {
@@ -78,7 +85,10 @@ void click_control(Editor& a, const std::string& id) {
 }
 
 void frame(Editor& a, Draw& draw, const std::string& bmp = {}) {
-  @autoreleasepool {
+#ifndef _WIN32
+  @autoreleasepool
+#endif
+  {
     require(draw.acquire(), "Could not acquire offscreen target");
     a.render(draw);
     if (!bmp.empty())
@@ -419,7 +429,10 @@ void trace_journey(Editor& a, Draw& draw, const std::map<int, std::string>& shot
 int replay(const std::string& preset, const std::string& fixture_dir, int sample, bool check,
            const std::string& script, const std::string& shot, const std::map<int, std::string>& shots,
            const std::string& crop_png) {
-  @autoreleasepool {
+#ifndef _WIN32
+  @autoreleasepool
+#endif
+  {
     check_background();
     if (!SDL_Init(SDL_INIT_EVENTS) || !TTF_Init())
       throw std::runtime_error(SDL_GetError());
@@ -432,8 +445,8 @@ int replay(const std::string& preset, const std::string& fixture_dir, int sample
     a.s.start(campaign_board ? campaign().front() : sort2(), a.w, a.h - kHeaderHeight);
     std::string err;
     if (!fixture_dir.empty()) {
-      if (!read_session(fixture_dir, a.s, true, err) ||
-          (campaign_board && !read_session(fixture_dir, a.s, false, err)))
+      if (!read_session(native_path(fixture_dir), a.s, true, err) ||
+          (campaign_board && !read_session(native_path(fixture_dir), a.s, false, err)))
         throw std::runtime_error("Fixture: " + err);
     }
     require(script != "fix" || preset.empty() || preset == "wrong", "fix requires the wrong preset");
@@ -447,7 +460,7 @@ int replay(const std::string& preset, const std::string& fixture_dir, int sample
     if (check)
       key(a, SDLK_SPACE);
     if (script == "lobby") {
-      a.has_session = !fixture_dir.empty() && std::filesystem::exists(std::filesystem::path(fixture_dir) / "campaign.json");
+      a.has_session = !fixture_dir.empty() && std::filesystem::exists(native_path(fixture_dir) / "campaign.json");
       a.open_intro(Intro::Lobby);
     }
     frame(a, *draw, shot);
@@ -496,13 +509,17 @@ int replay(const std::string& preset, const std::string& fixture_dir, int sample
       drag(a,{a.crop->x+a.crop->w,a.crop->y+a.crop->h},{520,390});
       require(a.crop && a.crop->x == 120 && a.crop->y == 180 && a.crop->w == 400 && a.crop->h == 210,
               "Drag did not set the expected crop");
-      a.capture_file = crop_png;
+      a.capture_file = native_path(crop_png);
       click_control(a, "capture-save");
       require(a.crop_save, "Save button did not request PNG");
       frame(a, *draw);
       require(a.show_capture && draw->capture_written(), "PNG was not ready for export");
     }
+#ifdef _WIN32
+    printf("[offscreen] %dx%d pt @2x - SDL video off\n", a.w, a.h);
+#else
     printf("[offscreen] %dx%d pt @2x · SDL video off · AppKit windows 0 · process inactive\n", a.w, a.h);
+#endif
     return 0;
   }
 }

@@ -6,6 +6,7 @@
 <p align="center">
   <a href="#예고편">예고편</a> ·
   <a href="docs/media/README.md#gameplay">플레이&nbsp;영상</a> ·
+  <a href="#windows에서-시작하기">Windows&nbsp;데모</a> ·
   <a href="#mac에서-시작하기">Mac&nbsp;데모</a> ·
   <a href="README.md" lang="en">English</a>
 </p>
@@ -42,6 +43,12 @@
 https://github.com/user-attachments/assets/2af16a62-0262-4786-8c1e-fe8db3d8d4f8
 
 [예고편&nbsp;·&nbsp;32초&nbsp;MP4](docs/media/trailer.mp4?raw=1) · [플레이&nbsp;·&nbsp;46초](docs/media/README.md#gameplay) · [세로판&nbsp;·&nbsp;10초](docs/media/README.md#one-move)
+
+## Windows에서 시작하기
+
+[Windows 플레이 화면](app/results/windows-0.1.17/sort-ko.png) · [Windows x64 빌드와 조작법](docs/development.md#windows-x64-데모) · [이식 조사와 검증 기록](docs/research/windows-port.md)
+
+Windows용 ZIP을 모두 풀고 **The Thinking Circuit Demo.exe**를 실행하세요. `art` 폴더는 실행 파일 옆에 두세요. **Settings → Language → 한국어로 전환**을 누르면 한국어로 진행할 수 있습니다. 회로 보관은 Ctrl + G, 실행 취소는 Ctrl + Z입니다.
 
 ## Mac에서 시작하기
 

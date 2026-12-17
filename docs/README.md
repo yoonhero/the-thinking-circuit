@@ -6,6 +6,7 @@
 
 | 문서 | 다루는 질문 | 상태 |
 | --- | --- | --- |
+| [Windows 이식 조사](research/windows-port.md) | 어떤 Objective-C++ 코드를 공유하고 Windows에서 어떻게 검증하나? | 2026-12-17 · Windows x64 교차 빌드와 Wine 검증, 실기기 미확인 |
 | [게임 소개](../README.ko.md) · [English](../README.md) | 어떤 회로를 만들고 어떻게 플레이하나? | 2026-12-16 · 같은 회로에서 두 입력을 뒤집어 보는 예시와 Mac 데모 빌드 |
 | [데모 영상과 작업대](media/README.md) | 실제 플레이와 모션 그래픽은 어디서 볼 수 있나? | 2026-12-16 · [플레이 영상](media/README.md#gameplay), [세로판](media/README.md#one-move), [작업대](media/README.md#the-workbench) |
 | [영상과 음악 소스](../film/README.md) | 게임 장면을 다시 녹화하고 음악과 함께 출력하려면? | 2026-12-16 · SDL 입력, Metal 녹화, 벡터 그래픽, 게임 효과음과 편곡 파일을 같은 시간축에서 검증 |

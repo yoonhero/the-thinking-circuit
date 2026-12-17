@@ -1,4 +1,10 @@
+#ifdef _WIN32
+#include <SDL3/SDL_main.h>  // UTF-8 argv for --shots paths.
+#else
 #import <AppKit/AppKit.h>
+#endif
+#include "paths.hpp"
+#include "test_directory.hpp"
 #include "editor.hpp"
 #include <SDL3_ttf/SDL_ttf.h>
 #include <algorithm>
@@ -207,7 +213,7 @@ void slots(const fs::path& root) {
   e.action("open-1-3");
   require(e.intro && e.intro->view == Intro::Map && e.s.puzzle.id == "2-2" && e.graph() == add.graph &&
               e.notice.find("save") != std::string::npos && e.notice.find("permissions") != std::string::npos &&
-              e.notice.find(root.string()) == std::string::npos && e.notice_end >= clicked + 5000,
+              e.notice.find(utf8_path(root)) == std::string::npos && e.notice_end >= clicked + 5000,
           "failed map save lost the board or hid the recovery instructions");
   e.directory = root;
   e.action("open-1-3");
@@ -392,7 +398,7 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard, Language
     }
     if (!shots.empty()) {
       auto file = shots / ((keyboard ? "keys-" : "") + name + ".png");
-      draw->capture_board(file.string(), 0, 0, e.w, e.h);
+      draw->capture_board(utf8_path(file), 0, 0, e.w, e.h);
     }
     draw->present({});
     if (!shots.empty()) require(draw->capture_written(), "frame missing");
@@ -1329,13 +1335,16 @@ void journey(const fs::path& dir, const fs::path& shots, bool keyboard, Language
 }
 }  // namespace
 int main(int argc, char** argv) {
-  @autoreleasepool {
+#ifndef _WIN32
+  @autoreleasepool
+#endif
+  {
     try {
-      fs::path root = fs::temp_directory_path() / NSUUID.UUID.UUIDString.UTF8String;
-      fs::path shots = argc == 3 && std::string(argv[1]) == "--shots" ? argv[2] : "";
+      fs::path root = test_directory();
+      fs::path shots = argc == 3 && std::string(argv[1]) == "--shots" ? native_path(argv[2]) : fs::path{};
       if (!shots.empty()) fs::create_directories(shots);
       require(SDL_Init(SDL_INIT_EVENTS) && TTF_Init(), "SDL init");
-      player_profile(root / "한글 저장 폴더");
+      player_profile(root / u8"한글 저장 폴더");
       resume_in_smaller_window(root / "narrow");
       progression(root / "progress");
       slots(root);
@@ -1347,9 +1356,11 @@ int main(int argc, char** argv) {
         journey(root / locale / "mouse", pictures, false, language);
         journey(root / locale / "keys", pictures, true, language);
       }
-      require(
-          !SDL_WasInit(SDL_INIT_VIDEO) && !NSApp.windows.count && !NSRunningApplication.currentApplication.active,
-          "unwanted UI");
+      require(!SDL_WasInit(SDL_INIT_VIDEO), "Campaign test initialized SDL video");
+#ifndef _WIN32
+      require(!NSRunningApplication.currentApplication.active && !NSApp.windows.count,
+            "Campaign test activated desktop");
+#endif
       TTF_Quit();
       SDL_Quit();
       fs::remove_all(root);

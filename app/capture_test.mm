@@ -1,5 +1,11 @@
-// Windowless Metal pixels and editor input; the OS save sheet's result is supplied by the test.
+// Windowless rendered pixels and editor input; the OS save sheet's result is supplied by the test.
+#ifdef _WIN32
+#include <SDL3/SDL_main.h>  // UTF-8 argv for --shots paths.
+#else
 #import <AppKit/AppKit.h>
+#endif
+#include "paths.hpp"
+#include "test_directory.hpp"
 #include <SDL3_ttf/SDL_ttf.h>
 #include "capture.hpp"
 #include <cmath>
@@ -25,7 +31,7 @@ class SaveSheet final : public Platform {
   void export_png(const std::string& file) override {
     ++calls;
     lastSource = file;
-    if (result == "capture-saved") fs::copy_file(file, destination, fs::copy_options::overwrite_existing);
+    if (result == "capture-saved") fs::copy_file(native_path(file), destination, fs::copy_options::overwrite_existing);
     editor.action(result, result == "capture-failed" ? "테스트 쓰기 실패" : "");
   }
   void panel(const PanelModel&) override {}
@@ -39,7 +45,7 @@ class SaveSheet final : public Platform {
 };
 using Surface = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>;
 Surface load(const fs::path& file) {
-  Surface raw(file.extension() == ".bmp" ? SDL_LoadBMP(file.c_str()) : SDL_LoadPNG(file.c_str()),
+  Surface raw(file.extension() == ".bmp" ? SDL_LoadBMP(utf8_path(file).c_str()) : SDL_LoadPNG(utf8_path(file).c_str()),
               SDL_DestroySurface);
   check(bool(raw), "Missing rendered image");
   Surface result(SDL_ConvertSurface(raw.get(), SDL_PIXELFORMAT_RGBA32), SDL_DestroySurface);
@@ -87,7 +93,7 @@ void backing_scale_test(const fs::path& dir) {
     d.transform(0, 0, 1);
     d.text("−12.5", 24, 37, Font::Constant, kInk);
     d.text("한글", 180, 44, Font::Body, kInk);
-    d.save_next(file.string());
+    d.save_next(utf8_path(file));
     d.present({});
     return load(file);
   };
@@ -116,7 +122,7 @@ void grid_test(const fs::path& dir) {
     check(std::abs(world.x - 210) < .001 && std::abs(world.y - 170) < .001, "Zoom moved the pointer anchor");
     check(draw->acquire(), "No board target");
     e.render(*draw);
-    draw->save_next((dir / "grid.bmp").string());
+    draw->save_next(utf8_path(dir / "grid.bmp"));
     draw->present({});
     auto board = load(dir / "grid.bmp");
     e.action("capture");
@@ -140,7 +146,7 @@ void grid_test(const fs::path& dir) {
     reopened.s.settings.reduced = true;
     check(draw->acquire(), "No restored camera target");
     reopened.render(*draw);
-    draw->save_next((dir / "restored-grid.bmp").string());
+    draw->save_next(utf8_path(dir / "restored-grid.bmp"));
     draw->present({});
     auto restored = load(dir / "restored-grid.bmp");
     check(!differences(board.get(), restored.get(), 580, 740, 120, 120), "Restart changed grid phase");
@@ -171,9 +177,9 @@ void test(const fs::path& dir, const fs::path& evidence) {
   std::unique_ptr<Draw> draw(Draw::offscreen(e.w, e.h, 2));
   draw->clear(kBoard);
   auto frame = [&](const fs::path& shot = {}, Uint64 now = SDL_GetTicksNS()) {
-    check(draw->acquire(), "No Metal target");
+    check(draw->acquire(), "No offscreen render target");
     e.render(*draw, now);
-    if (!shot.empty()) draw->save_next(shot.string());
+    if (!shot.empty()) draw->save_next(utf8_path(shot));
     draw->present({});
     present_capture(e, *draw);
   };
@@ -484,7 +490,7 @@ void test(const fs::path& dir, const fs::path& evidence) {
   e.up(replay_button);
   e.up(replay_button);
   check(sheet.calls == calls_before_thumbnail + 1, "Thumbnail click opened an incorrect number of sheets");
-  check(!e.thumbnail_until && sheet.lastSource == e.thumbnail_file.string() && e.focus == "capture",
+  check(!e.thumbnail_until && sheet.lastSource == utf8_path(e.thumbnail_file) && e.focus == "capture",
         "Re-save used staging file or left focus on the removed thumbnail");
   auto again = load(sheet.destination);
   check(differences(exported.get(), again.get(), 0, 0, again->w, again->h) == 0, "Re-save changed pixels");
@@ -541,19 +547,23 @@ void test(const fs::path& dir, const fs::path& evidence) {
       check(!box.overlaps({p.x - 54, p.y - 61, 108, 122}), "Thumbnail covered an output label or value");
     }
   }
-  check(!SDL_WasInit(SDL_INIT_VIDEO) && NSApp.windows.count == 0 &&
-            !NSRunningApplication.currentApplication.active,
-        "Capture test touched desktop");
+  check(!SDL_WasInit(SDL_INIT_VIDEO), "Capture test initialized SDL video");
+#ifndef _WIN32
+  check(!NSRunningApplication.currentApplication.active && !NSApp.windows.count,
+        "Capture test activated desktop");
+#endif
 }
 }  // namespace
 int main(int argc, char** argv) {
-  @autoreleasepool {
+#ifndef _WIN32
+  @autoreleasepool
+#endif
+  {
     if (argc != 1 && (argc != 3 || std::string(argv[1]) != "--shots")) return 2;
-    char path[] = "/tmp/nnc-capture.XXXXXX";
-    if (!mkdtemp(path)) return 1;
+    auto path = test_directory();
     try {
       if (!SDL_Init(SDL_INIT_EVENTS) || !TTF_Init()) throw std::runtime_error(SDL_GetError());
-      fs::path evidence = argc == 3 ? argv[2] : "";
+      fs::path evidence = argc == 3 ? native_path(argv[2]) : fs::path{};
       if (!evidence.empty()) fs::create_directories(evidence);
       test(path, evidence);
       TTF_Quit();
@@ -563,7 +573,7 @@ int main(int argc, char** argv) {
            "passed.");
       return 0;
     } catch (const std::exception& e) {
-      fprintf(stderr, "%s (fixture %s)\n", e.what(), path);
+      fprintf(stderr, "%s (fixture %s)\n", e.what(), utf8_path(path).c_str());
       return 1;
     }
   }

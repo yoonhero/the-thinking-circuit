@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "cable_motion.hpp"
 #include "gates.hpp"
 #include "session.hpp"
