@@ -51,11 +51,12 @@
   - **[문서·소스]** `objdump -p`에서 PE32+와 Windows GUI 서브시스템, 아이콘·버전·manifest, Windows 기본 DLL만 참조하는 것을 확인했다. MinGW 런타임과 SDL DLL을 옆에 따로 설치하지 않았다. ZIP은 서명하지 않았다.
   - **[문서·소스] 실측(Wine 10 / Xvfb)** 내부 검사를 통과한 ZIP을 한글과 공백이 있는 다른 경로에 풀었다. 원본 소스나 빌드 폴더를 작업 경로로 쓰지 않고 배포 EXE의 작업대 창(1440 × 900)을 띄웠다. `--state-dir`로 분리한 경로에 campaign.json을 생성하고 종료했다. 무창 검사와 구분한다.
 
-**[문서·소스] 실측(Wine 10에서 Windows 실행 검사 15개 + Linux 호스트의 Python 집계 1개)** CTest 16/16 통과. 코드 검토 후 `--repeat until-fail:3 -j 3`으로 각 항목을 세 번씩 실행해 총 48회 통과했다. SDL 화면을 검사하는 무창 테스트는 `SDL_VIDEO_DRIVER=no-video-allowed`를 사용한다.
+**[문서·소스] 실측(Wine 10에서 Windows 실행 검사 17개 + Linux 호스트의 Python 집계 1개)** CTest 18/18 통과. 저장·보관함 검사까지 포함해 `--repeat until-fail:3 -j 3`으로 각 항목을 세 번씩 실행해 총 54회 통과했다. SDL 화면을 검사하는 무창 테스트는 `SDL_VIDEO_DRIVER=no-video-allowed`를 사용한다.
 
 | 항목 | 결과 | 근거 |
 | --- | --- | --- |
 | 코어와 편집 | 5/5 | graph_test, judge_test, gates_test, editor_test, [clipboard_test](../../app/clipboard_test.mm) |
+| 저장과 보관함 | 2/2 | [session_test](../../app/session_test.cpp), [library_test](../../app/library_test.mm). 손상 파일, 잠금과 재시도, 한글 검색, 수정본과 정렬기 재사용 |
 | 화면과 진행 | 5/5 | [campaign_test](../../app/campaign_test.mm), [gesture_test](../../app/gesture_test.mm), [capture_test](../../app/capture_test.mm), [gate_art_test](../../app/gate_art_test.mm), [windows_platform_test](../../app/windows/platform_test.cpp) |
 | 자동 플레이 | 4/4 | [lobby, keyboard, trace, fix](../../app/replay.mm). 빈 판 → 4/6 → 반례 5 선택 → 배선 수정 → 6/6을 확인했다. |
 | 계측 코드 | 2/2 | timing_test, latency_summary_test. 표시 지연 실측은 포함하지 않는다. |
@@ -64,8 +65,8 @@
   - [두 칸 정렬기 6/6](../../app/results/windows-0.1.17/sort-ko.png) → [보관한 회로의 계산 추적](../../app/results/windows-0.1.17/replay-ko.png) → [튜토리얼 5/5](../../app/results/windows-0.1.17/finish-ko.png)
   - [한국어 설정](../../app/results/windows-0.1.17/settings-ko.png)과 [두 배치본의 수정 전후 비교](../../app/results/windows-0.1.17/revision-ko.png). 확인 전에 그래프가 바뀌지 않고, 확인 후 한 번의 실행 취소로 두 배치본이 돌아왔다.
 - **[문서·소스] 실측(Linux / Wine 10)** Windows에서 만든 진행 기록을 기준 커밋 [5f78af8의 변경 전 session.cpp](https://github.com/yoonhero/the-thinking-circuit/blob/5f78af8/app/session.cpp)로 읽고 다시 썼다. 이식 전 코드는 Linux에서 빌드했다. 과제 다섯 개와 ‘차곡차곡’ 회로 한 개를 포함한 campaign.json을 파싱해 모든 값의 일치를 확인했다. Windows에서 그 폴더를 열자 [XOR · 작업본 A의 이어하기](../../app/results/windows-0.1.17/resume-ko.png)가 나타났다.
-- **[문서·소스] 실측(Wine 10 / 전용 Xvfb 화면)** [숨긴 창에서의 통합 검사](../../app/windows/window_test.cpp)는 [WM_GETOBJECT](https://learn.microsoft.com/en-us/windows/win32/winauto/how-to-handle-wm-getobject)와 [LresultFromObject](https://learn.microsoft.com/en-us/windows/win32/api/oleacc/nf-oleacc-lresultfromobject)를 통해 노출한 한글 버튼의 이름·위치·잠금 상태·실행을 확인했다. 별도 세션의 빈 클립보드로 회로와 출처를 복사해 읽었다. 오디오에는 SDL dummy를 사용해 초기화와 중단을 확인했다. 실사용 클립보드에 접근하지 않도록 이 대상은 기본 빌드와 CTest에서 제외한다.
-- **[문서·소스] 실측(Linux)** 공유 코어의 Debug·UBSan 테스트 2개와 기존 Mac 배포 준비 스크립트의 Python 단위 테스트 5개를 통과했다. Xcode, 실제 macOS 앱과 공증 과정은 실행하지 않았다.
+- **[문서·소스] 실측(Wine 10 / 전용 Xvfb 화면)** [숨긴 창에서의 통합 검사](../../app/windows/window_test.cpp)는 [WM_GETOBJECT](https://learn.microsoft.com/en-us/windows/win32/winauto/how-to-handle-wm-getobject)와 [LresultFromObject](https://learn.microsoft.com/en-us/windows/win32/api/oleacc/nf-oleacc-lresultfromobject)를 통해 노출한 한글 버튼의 이름·위치·잠금 상태·실행을 확인했다. 별도 세션의 빈 클립보드에서 한글을 잘라 내고 다시 붙였다. 회로와 출처도 왕복시켰다. 텍스트는 회로로 붙지 않고, 회로는 선택한 글자를 덮어쓰지 않았다. 오디오에는 SDL dummy를 사용해 초기화와 중단을 확인했다. 실사용 클립보드에 접근하지 않도록 이 대상은 기본 빌드와 CTest에서 제외한다.
+- **[문서·소스] 실측(Linux)** 그래프·판정·저장 검사에 AddressSanitizer와 UndefinedBehaviorSanitizer를 적용해 각각 세 번 통과했다. 기존 Mac 배포 준비 스크립트의 Python 단위 테스트 5개도 통과했다. Xcode, 실제 macOS 앱과 공증 과정은 실행하지 않았다.
 
 ### 검증 도중 추가로 고친 두 가지
 
@@ -77,6 +78,16 @@
 - **[문서·소스] 실측(Wine 10 / SDL 이벤트)** 회로 이름에 `ㅎ`을 조합하는 동안 Enter는 저장을 보류했지만, 마우스로 저장을 누르면 이전 이름이 저장됐다. [SDL의 Windows 입력기](https://github.com/libsdl-org/SDL/blob/release-3.4.20/src/video/windows/SDL_windowskeyboard.c#L785-L803)는 입력을 중단하면 미확정 조합을 취소한다. [입력 처리](../../app/windows/platform.cpp)에서 조합이 끝나기 전에는 클릭과 접근성 버튼이 포커스를 바꾸지 않도록 했다. [회귀 검사](../../app/windows/platform_test.cpp)는 저장과 단자 모양 변경을 막은 뒤 확정된 문자열을 편집해 다시 저장한다. 실제 두벌식 입력은 별도 확인이 필요하다.
 - **[문서·소스] 실측(Wine 10 / 무창 렌더링)** 402 × 210 영역이 75% 화면 배율에서 805 × 421 PNG로 저장됐다. 화면 픽셀로 반올림한 결과를 다시 확대해서 생긴 오차다. [출력 크기](../../app/windows/draw.cpp)를 선택 영역의 논리 좌표로 계산하고 화면의 픽셀은 한 번만 변환한다. [캡처 검사](../../app/capture_test.mm)에서 75%, 100%, 125%, 150%, 175%, 200% 모두 804 × 420을 확인했다.
 - **[문서·소스]** [복사·붙여넣기 검사](../../app/clipboard_test.mm)에서는 macOS의 전용 페이스트보드와 Windows 검사용 메모리 버퍼에 같은 회로를 기록한다. Windows에서는 Ctrl 단축키로 중첩 회로, 다른 보관함으로의 붙여넣기, 복사 실패 시 원본 보존, 잘라내기와 실행 취소를 검사한다. 실제 Win32 클립보드를 여는 검사는 별도 세션에서만 실행한다.
+
+### 2026-12-17 · 추가 검토와 재현
+
+- **[문서·소스] 실측(Wine 10)** 정상 저장본의 카메라 가로 위치만 `1e10`으로 바꾸자 화면을 그리는 동안 멈췄다. 이 크기의 단정도 좌표에서는 격자 간격 20을 더해도 값이 그대로였다. 또한 회로 목록이나 배선이 `null`이어도 빈 배열로 읽혔다. [저장 코드](../../app/session.cpp)에서 좌표가 한 점 단위로 구분되는 범위인지, 목록이 배열인지, 정수 필드가 범위 안의 정수인지 확인한다. 정상 파일과 별도로 만든 손상 파일 12개를 무창 실행에 넣어 정상 파일만 열리고 파일 내용은 모두 그대로인 것을 확인했다. 클립보드에서도 같은 회로 검사를 쓴다.
+- **[문서·소스] 실측(Wine 10)** [저장 검사](../../app/session_test.cpp)에서 Windows 파일을 읽기 공유만 허용한 채로 열어 교체를 막았다. 수정 전에는 쓰다 남은 임시 파일이 있었다. 이제 저장 실패 시 이번에 연 임시 파일만 정리한다. 기존 기록이 유지되고 잠금을 풀면 재시도에 성공했다.
+- **[문서·소스]** SDL 이벤트를 직접 넣는 무창 검사만으로는 입력기 초기화 누락을 찾을 수 없었다. [SDL 3.4.20의 초기화](https://github.com/libsdl-org/SDL/blob/release-3.4.20/src/video/windows/SDL_windowskeyboard.c#L394-L401)와 [조합 메시지 처리](https://github.com/libsdl-org/SDL/blob/release-3.4.20/src/video/windows/SDL_windowskeyboard.c#L1113-L1132)를 따라 [영상 초기화 전](../../app/workbench.cpp)에 [조합 표시 설정](https://wiki.libsdl.org/SDL3/SDL_HINT_IME_IMPLEMENTED_UI)을 켰다. 조합 문자열은 게임이, 후보 목록은 Windows가 표시한다. [숨긴 창](../../app/windows/window_test.cpp)에서 설정값, 입력 영역과 입력 종료를 확인했다. 실제 두벌식 입력은 미확인이다.
+- **[문서·소스] 실측(Wine 10 / SDL 이벤트)** `가나`에서 Backspace → Ctrl+Z → `다`를 입력하면 복구한 글자가 선택돼 `가다`가 됐다. [텍스트 편집](../../app/windows/platform.cpp)에서 지울 범위와 실행 취소로 복구할 커서 위치를 분리했다. [입력 검사](../../app/windows/platform_test.cpp)에서 `가나다`로 이어지고 Delete 뒤에도 커서가 복구됨을 확인했다.
+- **[문서·소스] 실측(Wine 10 / Xvfb)** 별도 시험 프로그램에서 게임의 `export_png`를 호출하고 같은 프로세스의 저장 대화상자에만 명령을 보냈다. 취소, 한글·공백 경로 저장, 덮어쓰기 거절과 승인, 확장자 자동 추가를 확인했다. 덮어쓰기 거절 시 기존 파일이 유지됐고 승인 시 원본 PNG와 저장한 바이트가 같았다. 이 검사는 CTest에 포함하지 않는다.
+- **[문서·소스] 실측(Wine 10)** 테스트 실행 파일에서만 SDL 시각을 고정 간격으로 진행해 최초 이식본과 이번 수정본을 같은 시점에 비교했다. 영어와 한국어에서 각각 마우스 100장, 키보드 124장으로 총 PNG 448쌍의 SHA-256이 일치했다. 배포 EXE는 실제 SDL 시계를 사용한다.
+- **[문서·소스] 실측(MinGW-w64 GCC 14)** 한글과 공백을 포함한 새 빌드 폴더에서 게임과 테스트의 C++ 컴파일에 `-Wall -Wextra -Werror -D_GLIBCXX_ASSERTIONS`를 적용했다. 18개 검사가 모두 통과했다. SDL_ttf가 가져온 HarfBuzz 8.5.0에서는 서식 특성 제안 2건과 Uniscribe 배열 경계 경고 1건이 남았다. `HB_SHAPER_LIST=uniscribe`로 우선순위를 바꿔 보관함·Windows 입력·로비 검사 3개를 통과했다. 외부 라이브러리의 경고는 숨기지 않았다.
 
 ## 공개 전 확인할 항목
 
