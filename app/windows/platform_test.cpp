@@ -109,6 +109,17 @@ void run(const std::filesystem::path& root, const std::string& shots) {
   const auto before = e.composer->graph;
   click(380, 266);  // Change the first input's shape.
   require(e.composer->graph == before, "pin picker interrupted composition");
+  input("가나");
+  key(SDLK_BACKSPACE);
+  key(SDLK_Z, SDL_KMOD_CTRL);
+  input("다");
+  require(e.composer->name == "가나다", "undoing Backspace selected the restored character");
+  key(SDLK_HOME);
+  key(SDLK_DELETE);
+  key(SDLK_Z, SDL_KMOD_CTRL);
+  input("한");
+  require(e.composer->name == "한가나다", "undoing Delete moved the caret");
+  key(SDLK_A, SDL_KMOD_CTRL);
   input("  가ABC👩‍💻");
   key(SDLK_BACKSPACE);
   frame("name");

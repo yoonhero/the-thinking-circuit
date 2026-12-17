@@ -4,6 +4,10 @@
 #include <cmath>
 
 namespace nnc {
+inline void configure_windows_input() {
+  // Request SDL_EVENT_TEXT_EDITING before initializing video. Windows still owns the candidate list.
+  SDL_SetHint(SDL_HINT_IME_IMPLEMENTED_UI, "composition");
+}
 // Windows reports pointer coordinates in pixels. Reserve at least the original
 // 1100 x 720 logical play area, even on a small monitor with large system text.
 inline float display_scale(SDL_Window* window, int w, int h) {

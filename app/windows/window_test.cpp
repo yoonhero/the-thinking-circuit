@@ -1,6 +1,7 @@
 // Opt-in integration test for an isolated login session. Never run by CTest.
 // The window stays hidden. No system pointer or keyboard events are sent.
 #include "platform.hpp"
+#include "display.hpp"
 #include <SDL3/SDL.h>
 #include <SDL3_ttf/SDL_ttf.h>
 #include <windows.h>
@@ -61,9 +62,40 @@ void test(SDL_Window* w) {
   require(requested == "start", "button action did not reach the game");
   std::cout << "Win32 accessible buttons passed.\n";
 
+  CircuitDraft draft;
+  draft.name = "한글";
+  PanelModel panel;
+  panel.page = Page::Name;
+  panel.draft = &draft;
+  host->panel(panel);
+  require(drawer->acquire(), "composition field acquire");
+  host->overlay(*drawer, 1100, 720);
+  drawer->present({});
+  SDL_Rect input{};
+  int cursor = -1;
+  require(SDL_TextInputActive(w) && SDL_GetTextInputArea(w, &input, &cursor) &&
+              input.w > 0 && input.h > 0 && cursor > 0 && cursor < input.w, "IME placement");
+
   require(!CountClipboardFormats(), "test requires an empty private clipboard");
+  auto shortcut = [&](SDL_Keycode code) {
+    SDL_Event key{};
+    key.type = SDL_EVENT_KEY_DOWN;
+    key.key.key = code;
+    key.key.mod = SDL_KMOD_CTRL;
+    require(host->handle(key, *drawer), "field shortcut reached the board");
+  };
+  shortcut(SDLK_X);
+  require(draft.name.empty() && !host->paste_selection(), "cut text was treated as a circuit");
+  shortcut(SDLK_V);
+  require(draft.name == "한글", "Korean clipboard round trip");
   auto graph = add_node({}, Kind::Relu, 50, 50).graph;
   require(host->copy_selection(graph, "회로 보관함"), "copy selection");
+  shortcut(SDLK_A);
+  shortcut(SDLK_V);
+  require(draft.name == "한글", "circuit paste replaced selected text");
+  host->dismiss();
+  require(!SDL_TextInputActive(w), "text input remained active after dismiss");
+  std::cout << "SDL composition mode and input area passed.\n";
   auto pasted = host->paste_selection();
   require(pasted && pasted->graph == graph && pasted->source == "회로 보관함", "paste selection");
   if (OpenClipboard(hwnd)) {
@@ -87,7 +119,10 @@ int main(int argc, char** argv) try {
     return 2;
   }
   SDL_SetHintWithPriority(SDL_HINT_AUDIO_DRIVER, "dummy", SDL_HINT_OVERRIDE);
+  configure_windows_input();
   require(SDL_Init(SDL_INIT_VIDEO) && TTF_Init(), "init");
+  const auto* ime = SDL_GetHint(SDL_HINT_IME_IMPLEMENTED_UI);
+  require(ime && std::string(ime) == "composition", "SDL preedit events disabled");
   auto* window = SDL_CreateWindow("Private service test", 1100, 720, SDL_WINDOW_HIDDEN);
   require(window, "window creation");
   test(window);

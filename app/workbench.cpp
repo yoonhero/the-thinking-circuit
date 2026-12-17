@@ -136,6 +136,9 @@ int main(int argc, char** argv) try {
   constexpr auto profile = "Workbench";
 #endif
   SDL_SetAppMetadata(name, nullptr, nullptr);
+#ifdef _WIN32
+  configure_windows_input();
+#endif
   if (!SDL_Init(SDL_INIT_VIDEO) || !TTF_Init())
     throw std::runtime_error(SDL_GetError());
   SDL_Rect usable{};

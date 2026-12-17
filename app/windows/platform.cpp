@@ -92,10 +92,12 @@ class WindowsPlatform final : public AudioPlatform {
       if (auto* n = pin(pin_id)) n->label = value;
     }
   }
-  void change(std::string insert) {
+  void change(std::string insert, std::optional<size_t> adjacent = {}) {
     insert.erase(std::remove_if(insert.begin(), insert.end(), [](unsigned char c) { return c < 32; }),
                  insert.end());
-    auto first = std::min(anchor, cursor), last = std::max(anchor, cursor);
+    // Backspace/Delete extend the affected range without changing the selection saved for undo.
+    const auto other = cursor == anchor ? adjacent.value_or(anchor) : anchor;
+    auto first = std::min(other, cursor), last = std::max(other, cursor);
     if (value.size() - (last - first) + insert.size() > 4096) return;
     if (first == last && insert.empty()) return;
     if (undo.size() == 64) undo.erase(undo.begin());
@@ -235,8 +237,7 @@ class WindowsPlatform final : public AudioPlatform {
     size_t prev = i == offsets.begin() ? 0 : *(i - 1);
     size_t next = i + 1 == offsets.end() ? value.size() : *(i + 1);
     if (key == SDLK_BACKSPACE || key == SDLK_DELETE) {
-      if (cursor == anchor) anchor = key == SDLK_DELETE ? next : prev;
-      change("");
+      change("", key == SDLK_DELETE ? next : prev);
     } else if (key == SDLK_HOME || key == SDLK_END || key == SDLK_LEFT || key == SDLK_RIGHT) {
       if (key == SDLK_HOME)
         cursor = 0;
