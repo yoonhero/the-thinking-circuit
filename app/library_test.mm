@@ -1,5 +1,11 @@
-// Actual library routing and native search field; rendering uses the same offscreen Metal target as replay.
+// Drive the library through each platform's search field and the same offscreen target as replay.
+#ifdef _WIN32
+#include <SDL3/SDL_main.h>
+#else
 #import "platform_cocoa.hpp"
+#endif
+#include "paths.hpp"
+#include "test_directory.hpp"
 #include "editor.hpp"
 #include "edit_command.hpp"
 #include <SDL3_ttf/SDL_ttf.h>
@@ -11,6 +17,18 @@ static void expect(bool ok, const char* msg) {
   if (!ok)
     throw std::runtime_error(msg);
 }
+#ifdef _WIN32
+constexpr auto command_key = SDL_KMOD_CTRL;
+static std::unique_ptr<Platform> make_platform(Editor& e) {
+  return std::unique_ptr<Platform>(Platform::create(nullptr, [&](auto k, auto v) { e.action(k, v); }));
+}
+#else
+constexpr auto command_key = SDL_KMOD_GUI;
+static std::unique_ptr<Platform> make_platform(Editor& e, NSView* host = nil) {
+  if (!host) host = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, e.w, e.h)];
+  return std::unique_ptr<Platform>(create_cocoa_platform(host, [&](auto k, auto v) { e.action(k, v); }));
+}
+#endif
 static Graph definition() {
   auto board = make_board(neuron());
   auto gate = add_node(board, Kind::Relu, 360, 250);
@@ -37,7 +55,7 @@ static void shot(Editor& e, Draw& d, const std::filesystem::path& dir, const cha
   expect(d.acquire(), "Offscreen target");
   e.render(d, now);
   if (!dir.empty())
-    d.save_next((dir / (std::string(name) + ".bmp")).string());
+    d.save_next(utf8_path(dir / (std::string(name) + ".bmp")));
   d.present({});
 }
 static std::string read(const std::filesystem::path& p) {
@@ -48,8 +66,7 @@ static std::string read(const std::filesystem::path& p) {
 static void check_sorting_progression(const std::filesystem::path& directory,
                                       const std::filesystem::path& shots, Draw& draw) {
   Editor e;
-  NSView* host = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, e.w, e.h)];
-  std::unique_ptr<Platform> platform(create_cocoa_platform(host, [&](auto k, auto v) { e.action(k, v); }));
+  auto platform = make_platform(e);
   e.platform = platform.get();
   e.directory = directory;
   e.s.settings.language = Language::Korean;
@@ -270,8 +287,7 @@ static void check_sorting_progression(const std::filesystem::path& directory,
 }
 static void check_input_ownership() {
   Editor e;
-  NSView* host = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, e.w, e.h)];
-  std::unique_ptr<Platform> platform(create_cocoa_platform(host, [&](auto k, auto v) { e.action(k, v); }));
+  auto platform = make_platform(e);
   e.platform = platform.get();
   e.s.start(sort2(), e.w, e.h - kHeaderHeight);
   e.s.settings.reduced = true;
@@ -314,20 +330,20 @@ static void check_input_ownership() {
   expect(!e.paste && e.page == Page::Name && e.graph() == before,
          "Overlay click missed the visible save action");
   e.action("close");
-  e.key(SDLK_D, SDL_KMOD_GUI);
+  e.key(SDLK_D, command_key);
   expect(e.paste.has_value(), "Expected a second duplicate preview");
-  e.key(SDLK_F, SDL_KMOD_GUI);
+  e.key(SDLK_F, command_key);
   expect(e.searching && !e.paste && e.graph() == before, "Search left duplicate placement armed");
   click(e, {700, 550});
   expect(!e.searching && e.graph() == before, "Leaving search committed the previous preview");
   e.arm(0, false);
-  e.key(SDLK_F, SDL_KMOD_GUI);
+  e.key(SDLK_F, command_key);
   expect(e.searching && !e.armed, "Search left a tray part armed");
   e.end_search();
   const auto& in = *e.graph().find(io_node(e.graph(), "a"));
   click(e, e.screen(port(in, Side::Out)));
   expect(e.draft.has_value(), "Expected a wire draft");
-  e.key(SDLK_F, SDL_KMOD_GUI);
+  e.key(SDLK_F, command_key);
   expect(e.searching && !e.draft && e.gesture == Gesture::None, "Search left a wire gesture armed");
   e.end_search();
   e.export_busy = true;
@@ -344,14 +360,13 @@ static void check_input_ownership() {
 static void check_card_navigation(const std::filesystem::path& directory) {
   Editor e;
   e.directory = directory;
-  NSView* host = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, e.w, e.h)];
-  std::unique_ptr<Platform> platform(create_cocoa_platform(host, [&](auto k, auto v) { e.action(k, v); }));
+  auto platform = make_platform(e);
   e.platform = platform.get();
   e.s.start(neuron(), e.w, e.h - kHeaderHeight);
   for (const char* name : {"첫째", "둘째", "셋째", "넷째"})
     e.s.library.push_back({name, "1-3", definition(), e.s.next_definition++, 1});
   e.setup_controls(); // Closed dock, normal motion.
-  e.key(SDLK_F, SDL_KMOD_GUI);
+  e.key(SDLK_F, command_key);
   e.action("search-change", "둘째");
   e.action("search-finish", "next");
   expect(e.focus == "chip-1", "Immediate search Tab skipped the matching card during opening");
@@ -381,7 +396,7 @@ static void check_card_navigation(const std::filesystem::path& directory) {
   e.wheel(e.dock_box().center(), 0, 0, SDL_KMOD_NONE);
   expect(e.library_first == 1, "A zero-delta wheel event paged the library");
 
-  e.key(SDLK_F, SDL_KMOD_GUI);
+  e.key(SDLK_F, command_key);
   e.action("search-change", "다섯째");
   e.action("search-finish", "next");
   e.key(SDLK_TAB, SDL_KMOD_NONE);
@@ -492,29 +507,35 @@ static void compact_library(const std::filesystem::path& shots) {
   shot(e, *draw, shots, "empty-search");
 }
 int main(int argc, char** argv) {
-  @autoreleasepool {
+#ifndef _WIN32
+  @autoreleasepool
+#endif
+  {
     if (argc != 1 && (argc != 3 || std::string(argv[1]) != "--shots"))
       return 2;
-    char tmp[] = "/tmp/nnc-library.XXXXXX";
-    if (!mkdtemp(tmp))
-      return 1;
+    auto tmp = test_directory();
     try {
+#ifndef _WIN32
       NSApplication* app = NSApplication.sharedApplication;
       if (app.activationPolicy != NSApplicationActivationPolicyProhibited)
         [app setActivationPolicy:NSApplicationActivationPolicyProhibited];
       expect(app.activationPolicy == NSApplicationActivationPolicyProhibited,
              "Unexpected foreground test policy");
+#endif
       expect(SDL_Init(SDL_INIT_EVENTS) && TTF_Init(), SDL_GetError());
       check_input_ownership();
-      check_card_navigation(std::filesystem::path(tmp) / "card-navigation");
-      std::filesystem::path out = argc == 3 ? argv[2] : "";
+      check_card_navigation(tmp / "card-navigation");
+      auto out = native_path(argc == 3 ? argv[2] : "");
       if (!out.empty())
         std::filesystem::create_directories(out);
       compact_library(out);
       Editor e;
+#ifdef _WIN32
+      auto p = make_platform(e);
+#else
       NSView* host = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, e.w, e.h)];
-      auto p =
-          std::unique_ptr<Platform>(create_cocoa_platform(host, [&](auto k, auto v) { e.action(k, v); }));
+      auto p = make_platform(e, host);
+#endif
       e.platform = p.get();
       e.directory = tmp;
       e.s.start(sort2(), e.w, e.h - kHeaderHeight);
@@ -534,14 +555,37 @@ int main(int argc, char** argv) {
       NodeId placed = e.node_id;
       e.selection = {placed};
       auto draw = std::unique_ptr<Draw>(Draw::offscreen(e.w, e.h, 2));
-      check_sorting_progression(std::filesystem::path(tmp) / "sorting", out, *draw);
-      e.key(SDLK_F, SDL_KMOD_GUI);
+      check_sorting_progression(tmp / "sorting", out, *draw);
+      e.key(SDLK_F, command_key);
+#ifdef _WIN32
+      auto key = [&](SDL_Keycode code, SDL_Keymod mods = SDL_KMOD_NONE) {
+        SDL_Event event{};
+        event.type = SDL_EVENT_KEY_DOWN;
+        event.key.key = code;
+        event.key.mod = mods;
+        expect(p->handle(event, *draw), "Search key reached the board");
+      };
+      auto search = [&](const char* query) {
+        key(SDLK_A, command_key);
+        if (*query) {
+          SDL_Event input{};
+          input.type = SDL_EVENT_TEXT_INPUT;
+          input.text.text = query;
+          expect(p->handle(input, *draw), "Search input reached the board");
+        } else {
+          key(SDLK_BACKSPACE);
+        }
+        p->search_field({30, 30, 244, 30}, e.library_query, false);
+        expect(e.searching && e.library_query == query, "Search lost text");
+      };
+#else
       auto field = (NSTextField*)host.subviews.lastObject;
       expect(e.searching && [field.identifier isEqual:@"library-search"],
              "Command-F didn't open native search");
       expect([host.accessibilityChildren containsObject:field],
              "Search editor missing from accessibility tree on open");
-      auto search = [&](NSString* query) {
+      auto search = [&](const char* utf8) {
+        auto query = [NSString stringWithUTF8String:utf8];
         field.stringValue = query;
         [field.delegate
             controlTextDidChange:[NSNotification notificationWithName:NSControlTextDidChangeNotification
@@ -550,10 +594,21 @@ int main(int argc, char** argv) {
         expect(field == host.subviews.lastObject && [field.stringValue isEqual:query],
                "Search recreated field or dropped text");
       };
-      search(@"ALPHA");
+#endif
+      search("ALPHA");
       expect(e.library_matches().size() == 3, "Case fold");
-      search([@"기준값" decomposedStringWithCanonicalMapping]);
+      search("기준값");  // 기준값 in NFD
       expect(e.library_matches().size() == 1 && e.library_matches()[0] == 1, "Decomposed Hangul port search");
+#ifdef _WIN32
+      SDL_Event ime{};
+      ime.type = SDL_EVENT_TEXT_EDITING;
+      ime.edit.text = "ㄱ";
+      p->handle(ime, *draw);
+      key(SDLK_RETURN);
+      expect(e.searching, "Search consumed composition Return");
+      ime.edit.text = "";
+      p->handle(ime, *draw);
+#else
       auto inputText = [[NSTextView alloc] initWithFrame:NSZeroRect];
       [inputText setMarkedText:@"ㄱ"
                  selectedRange:NSMakeRange(1, 0)
@@ -564,17 +619,23 @@ int main(int argc, char** argv) {
                  e.searching,
              "Search consumed composition Return");
       [inputText unmarkText];
-      search(@"");
+#endif
+      search("");
       e.library_first = 1;
-      search(@"");
+      search("");
       expect(e.library_first == 1, "Scroll lost");
-      search(@"a");
+      search("a");
       expect(e.library_first == 0, "Changed query skipped the first matches");
-      search(@"없는 항목");
+      search("없는 항목");
       expect(e.library_matches().empty(), "Nonmatching query");
-      search(@"기준값");
+      search("기준값");
+#ifdef _WIN32
+      key(SDLK_RETURN);
+#else
       [field.delegate control:field textView:inputText doCommandBySelector:@selector(insertNewline:)];
-      expect(!e.searching && !field.superview && e.library_query == "기준값", "Search commit");
+      expect(!field.superview, "Search field remained visible after commit");
+#endif
+      expect(!e.searching && e.library_query == "기준값", "Search commit");
       shot(e, *draw, out, "dock-search");
       e.move(control(e, "chip-1").center());
       auto editButton = control(e, "edit-1");
@@ -708,8 +769,11 @@ int main(int argc, char** argv) {
       expect(motion.fraction == 0, "Drawer did not settle");
       motion.sample(true, true, 350000004);
       expect(motion.fraction == 1, "Reduced-motion drawer didn't snap");
-      expect(!host.window && !SDL_WasInit(SDL_INIT_VIDEO) && !NSRunningApplication.currentApplication.active,
+      expect(!SDL_WasInit(SDL_INIT_VIDEO), "Test initialized video");
+#ifndef _WIN32
+      expect(!host.window && !NSRunningApplication.currentApplication.active,
              "Test activated desktop");
+#endif
       draw.reset();
       p.reset();
       TTF_Quit();
@@ -718,7 +782,7 @@ int main(int argc, char** argv) {
       puts("Library: native search, canonical Hangul, internal editing, discard, save failure/retry, "
            "history, revision persistence and dock interruption passed.");
     } catch (const std::exception& ex) {
-      fprintf(stderr, "%s (fixture %s)\n", ex.what(), tmp);
+      fprintf(stderr, "%s (fixture %s)\n", ex.what(), utf8_path(tmp).c_str());
       return 1;
     }
     return 0;
