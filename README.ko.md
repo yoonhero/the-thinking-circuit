@@ -48,7 +48,16 @@ https://github.com/user-attachments/assets/2af16a62-0262-4786-8c1e-fe8db3d8d4f8
 
 [Windows 플레이 화면](app/results/windows-0.1.17/sort-ko.png) · [Windows x64 빌드와 조작법](docs/development.md#windows-x64-데모) · [이식 조사와 검증 기록](docs/research/windows-port.md)
 
-Windows용 ZIP을 모두 풀고 **The Thinking Circuit Demo.exe**를 실행하세요. `art` 폴더는 실행 파일 옆에 두세요. **Settings → Language → 한국어로 전환**을 누르면 한국어로 진행할 수 있습니다. 회로 보관은 Ctrl + G, 실행 취소는 Ctrl + Z입니다.
+Windows용 ZIP이 있다면 모두 풀고 **The Thinking Circuit Demo.exe**를 실행하세요. `art` 폴더는 실행 파일 옆에 두세요. **Settings → Language → 한국어로 전환**을 누르면 한국어로 진행할 수 있습니다. 회로 보관은 Ctrl + G, 실행 취소는 Ctrl + Z입니다.
+
+저장소에는 Windows x64 데모의 소스가 들어 있습니다. MSYS2 UCRT64에서 64비트 GCC, CMake 3.24 이상, Ninja, Git과 Python 3을 준비하고 저장소 루트에서 실행하세요.
+
+```sh
+cmake -S app -B build-win -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build-win --target demo --parallel 4
+```
+
+첫 빌드에서 필요한 라이브러리와 글꼴을 내려받습니다. 결과물은 `build-win/The-Thinking-Circuit-Windows-x64.zip`입니다. Linux에서 교차 빌드한 뒤 Wine에서 실행해 검증했습니다.
 
 ## Mac에서 시작하기
 

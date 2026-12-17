@@ -46,15 +46,16 @@
 
 ## 2026-12-17 · 빌드와 재현 결과
 
-- **[문서·소스] 실측(Linux x86-64 / MinGW-w64 GCC 14 POSIX / CMake 4.5.1)** 소스 키트를 새 폴더에 풀고 [공개한 도구 설정](../../app/windows/mingw-x64.cmake)으로 구성했다. 외부 빌드 캐시 경로를 넘기지 않고 SDL 3.4.20, SDL_ttf 3.2.2, nlohmann/json 3.11.3, LunaSVG 3.5.0과 utf8proc 2.10.0을 받았다. 코드와 글꼴은 [CMake 구성](../../app/CMakeLists.txt)과 [배포 설정](../../app/windows/demo.cmake)에 명시했다.
+- **[문서·소스] 실측(Linux x86-64 / MinGW-w64 GCC 14 POSIX / CMake 4.5.1)** 소스 키트를 새 폴더에 풀고 [공개한 도구 설정](../../app/windows/mingw-x64.cmake)으로 구성했다. 외부 빌드 캐시 경로를 넘기지 않고 SDL 3.4.20, SDL_ttf 3.2.2, LunaSVG 3.5.0과 utf8proc 2.10.0을 받았다. 코드와 글꼴은 [CMake 구성](../../app/CMakeLists.txt)과 [배포 설정](../../app/windows/demo.cmake)에 명시했다.
+  - **[문서·소스]** 첫 빌드는 설치된 nlohmann/json 3.11.3을 이용했다. 두 번째는 `-DCMAKE_DISABLE_FIND_PACKAGE_nlohmann_json=ON`으로 설치된 패키지 검색을 끄고 CMake가 v3.11.3 소스를 받는 경로로 빌드했다. 양쪽 모두 CTest와 ZIP 실행 검사를 통과했다.
   - **[문서·소스]** `objdump -p`에서 PE32+와 Windows GUI 서브시스템, 아이콘·버전·manifest, Windows 기본 DLL만 참조하는 것을 확인했다. MinGW 런타임과 SDL DLL을 옆에 따로 설치하지 않았다. ZIP은 서명하지 않았다.
   - **[문서·소스] 실측(Wine 10 / Xvfb)** 내부 검사를 통과한 ZIP을 한글과 공백이 있는 다른 경로에 풀었다. 원본 소스나 빌드 폴더를 작업 경로로 쓰지 않고 배포 EXE의 작업대 창(1440 × 900)을 띄웠다. `--state-dir`로 분리한 경로에 campaign.json을 생성하고 종료했다. 무창 검사와 구분한다.
 
-**[문서·소스] 실측(Wine 10에서 Windows 실행 검사 14개 + Linux 호스트의 Python 집계 1개)** CTest 15/15 통과. 숫자는 CTest 항목 수다. SDL 화면을 검사하는 무창 테스트는 `SDL_VIDEO_DRIVER=no-video-allowed`를 사용한다.
+**[문서·소스] 실측(Wine 10에서 Windows 실행 검사 15개 + Linux 호스트의 Python 집계 1개)** CTest 16/16 통과. 코드 검토 후 `--repeat until-fail:3 -j 3`으로 각 항목을 세 번씩 실행해 총 48회 통과했다. SDL 화면을 검사하는 무창 테스트는 `SDL_VIDEO_DRIVER=no-video-allowed`를 사용한다.
 
 | 항목 | 결과 | 근거 |
 | --- | --- | --- |
-| 코어와 편집 | 4/4 | graph_test, judge_test, gates_test, editor_test |
+| 코어와 편집 | 5/5 | graph_test, judge_test, gates_test, editor_test, [clipboard_test](../../app/clipboard_test.mm) |
 | 화면과 진행 | 5/5 | [campaign_test](../../app/campaign_test.mm), [gesture_test](../../app/gesture_test.mm), [capture_test](../../app/capture_test.mm), [gate_art_test](../../app/gate_art_test.mm), [windows_platform_test](../../app/windows/platform_test.cpp) |
 | 자동 플레이 | 4/4 | [lobby, keyboard, trace, fix](../../app/replay.mm). 빈 판 → 4/6 → 반례 5 선택 → 배선 수정 → 6/6을 확인했다. |
 | 계측 코드 | 2/2 | timing_test, latency_summary_test. 표시 지연 실측은 포함하지 않는다. |
@@ -70,6 +71,12 @@
 
 - **[문서·소스]** 게임은 한글 캡처에 성공했지만 별도 테스트 도구가 명령줄의 `한국어 테스트`를 `??? ???`로 읽었다. [SDL의 Windows 인수 처리](https://github.com/libsdl-org/SDL/blob/release-3.4.20/src/core/windows/SDL_windows.c#L685)에서 wide 문자열을 UTF-8로 변환한다. 출력 경로 인수가 있는 테스트에도 같은 진입점을 사용했다. 수정 후 해당 폴더에 설정과 수정 화면 등 BMP 7장을 저장했다. 배포 검사에서도 `회로 캡처.png`의 이름과 크기(800 × 420)를 확인한다.
 - **[문서·소스]** 병렬 검사에서 로비 프로세스가 종료돼도 Wine의 explorer.exe가 CTest 출력 파이프를 열고 있었다. Linux의 프로세스별 파일 디스크립터를 대조해 같은 파이프를 확인했다. [Wine 실행 스크립트](../../app/windows/wine_test.py)에서 임시 파일로 출력을 받고 게임 종료 코드를 반환하도록 했다. 순차·병렬 검사를 모두 다시 통과했다.
+
+### 2026-12-17 · 코드 검토에서 재현한 두 가지 오류
+
+- **[문서·소스] 실측(Wine 10 / SDL 이벤트)** 회로 이름에 `ㅎ`을 조합하는 동안 Enter는 저장을 보류했지만, 마우스로 저장을 누르면 이전 이름이 저장됐다. [SDL의 Windows 입력기](https://github.com/libsdl-org/SDL/blob/release-3.4.20/src/video/windows/SDL_windowskeyboard.c#L785-L803)는 입력을 중단하면 미확정 조합을 취소한다. [입력 처리](../../app/windows/platform.cpp)에서 조합이 끝나기 전에는 클릭과 접근성 버튼이 포커스를 바꾸지 않도록 했다. [회귀 검사](../../app/windows/platform_test.cpp)는 저장과 단자 모양 변경을 막은 뒤 확정된 문자열을 편집해 다시 저장한다. 실제 두벌식 입력은 별도 확인이 필요하다.
+- **[문서·소스] 실측(Wine 10 / 무창 렌더링)** 402 × 210 영역이 75% 화면 배율에서 805 × 421 PNG로 저장됐다. 화면 픽셀로 반올림한 결과를 다시 확대해서 생긴 오차다. [출력 크기](../../app/windows/draw.cpp)를 선택 영역의 논리 좌표로 계산하고 화면의 픽셀은 한 번만 변환한다. [캡처 검사](../../app/capture_test.mm)에서 75%, 100%, 125%, 150%, 175%, 200% 모두 804 × 420을 확인했다.
+- **[문서·소스]** [복사·붙여넣기 검사](../../app/clipboard_test.mm)에서는 macOS의 전용 페이스트보드와 Windows 검사용 메모리 버퍼에 같은 회로를 기록한다. Windows에서는 Ctrl 단축키로 중첩 회로, 다른 보관함으로의 붙여넣기, 복사 실패 시 원본 보존, 잘라내기와 실행 취소를 검사한다. 실제 Win32 클립보드를 여는 검사는 별도 세션에서만 실행한다.
 
 ## 공개 전 확인할 항목
 

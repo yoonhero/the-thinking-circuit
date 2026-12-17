@@ -46,9 +46,16 @@ https://github.com/user-attachments/assets/2af16a62-0262-4786-8c1e-fe8db3d8d4f8
 
 ## Play on Windows
 
-Extract the entire Windows x64 ZIP and run **The Thinking Circuit Demo.exe** beside the `art` folder. Choose **Start tutorial → One Wire → Build circuit**. Use Ctrl + G to save a circuit and Ctrl + Z to undo. Your progress is stored in `%APPDATA%\The Thinking Circuit\Demo`.
+This repository contains the source for the Windows x64 demo. If you already have the ZIP, extract it and run **The Thinking Circuit Demo.exe** beside the `art` folder. Choose **Start tutorial → One Wire → Build circuit**. Use Ctrl + G to save a circuit and Ctrl + Z to undo. Your progress is stored in `%APPDATA%\The Thinking Circuit\Demo`.
 
-To build from the repository root, use an MSYS2 UCRT64 shell with x86-64 GCC, CMake 3.24+, Ninja, Git and Python 3. Configure the `app` directory as a Release build with Ninja and build the `demo` target. The build directory will contain `The-Thinking-Circuit-Windows-x64.zip`. See the [Windows build notes](docs/development.md#windows-x64-데모) and [porting research](docs/research/windows-port.md) in Korean.
+To build the ZIP, open the repository root in an MSYS2 UCRT64 shell with x86-64 GCC, CMake 3.24+, Ninja, Git and Python 3.
+
+```sh
+cmake -S app -B build-win -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build-win --target demo --parallel 4
+```
+
+The first build downloads dependencies. Extract `build-win/The-Thinking-Circuit-Windows-x64.zip` to play. The build has been tested by cross-compiling on Linux and running the Windows executable under Wine. See the [build notes](docs/development.md#windows-x64-데모) and [porting research](docs/research/windows-port.md) in Korean.
 
 ## Play on macOS
 
