@@ -57,6 +57,13 @@ struct Intro {
   float input_travel_ms() const { return view == Xor ? 460.f : 300.f + handoff_delay(); }
 };
 struct Editor {
+  bool gallery = false, clean_shot = false;
+  void gallery_controls();
+  void draw_gallery(Draw&, float opacity, const std::vector<Control>&);
+  void exhibit_controls();
+  void draw_exhibit(Draw&, const Trace&);
+  void draw_exhibit_header(Draw&);
+  void change_pixels(int index);
   std::optional<Intro> intro;
   bool has_session = true;
   Uint64 guide_started = 0;

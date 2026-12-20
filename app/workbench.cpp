@@ -90,7 +90,7 @@ int main(int argc, char** argv) try {
       return 2;
     }
   }
-  if ((!script.empty() && script != "fix" && script != "keyboard" && script != "trace" && script != "lobby") ||
+  if ((!script.empty() && script != "exhibit" && script != "exhibit-film" && script != "fix" && script != "keyboard" && script != "trace" && script != "lobby") ||
       (script == "lobby" && (!preset.empty() || check || sample != -1 || !crop_png.empty())) ||
       (!preset.empty() && preset != "empty" && preset != "right" && preset != "wrong"))
     return 2;
@@ -122,7 +122,11 @@ int main(int argc, char** argv) try {
       return 1;
     }
   }
-#ifdef TTC_DEMO
+#ifdef TTC_SHOWCASE
+  constexpr auto name = "The Thinking Circuit Showcase";
+  constexpr auto org = "The Thinking Circuit";
+  constexpr auto profile = "Showcase-6afa";
+#elif defined(TTC_DEMO)
   constexpr auto name = "The Thinking Circuit Demo";
   constexpr auto org = "The Thinking Circuit";
   constexpr auto profile = "Demo";
@@ -137,6 +141,10 @@ int main(int argc, char** argv) try {
   SDL_Rect usable{};
   SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &usable);
   Editor a;
+#ifdef TTC_SHOWCASE
+  a.gallery = true;
+  a.s.settings.language = Language::Korean;
+#endif
   a.w = std::clamp(usable.w, 1100, 1440);
   a.h = std::clamp(usable.h - 40, 720, 900);
   a.win = SDL_CreateWindow(name, a.w, a.h,
@@ -178,7 +186,10 @@ int main(int argc, char** argv) try {
       std::filesystem::temp_directory_path() / ("thinking-circuit-" + std::to_string(getpid()) + ".png");
   a.thumbnail_file = a.capture_file.string() + ".last.png";
   if (preset.empty() && csv.empty() && seconds == 0 && sample < 0 && !check)
+  {
     a.open_intro(Intro::Lobby);
+    if (a.gallery && !a.has_session) a.open_intro(Intro::Map);
+  }
   else {
     a.has_session = true;
     if (sample >= 0) a.sample(sample);

@@ -130,13 +130,13 @@ bool Editor::lifting_input() const {
 void Editor::intro_controls() {
   if (intro->view == Intro::Lobby) {
     intro_button({0, 161}, 266, 60, "intro-go",
-                 has_session ? s.text("Continue", "이어하기") : s.text("Start tutorial", "튜토리얼 시작"));
+                 has_session ? s.text("Continue", "이어하기") : gallery ? s.text("Exhibits", "쇼케이스") : s.text("Start tutorial", "튜토리얼 시작"));
     if (has_session) intro_button({-68, 237}, 124, 44, "map", s.text("Map", "과제 지도"));
     intro_button({has_session ? 68.f : 0.f, 237}, 124, 44, "settings", s.text("Settings", "설정"));
     return;
   }
   if (intro->view == Intro::Map) {
-    stage_controls();
+    if (gallery) gallery_controls(); else stage_controls();
     return;
   }
   if (intro->view == Intro::Xor || intro->view == Intro::Review) {
@@ -214,7 +214,9 @@ void Editor::intro_action(std::string id) {
     return;
   }
   if (view == Intro::Map) {
-    if (id == "intro-back") {
+    if (gallery && (id == "open-S-1" || id == "open-S-2")) {
+      pick_stage(id.substr(5));
+    } else if (id == "intro-back") {
       if (intro->from_board) enter_board();
       else open_intro(Intro::Lobby);
     } else if (id == "intro-restart") {

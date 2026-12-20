@@ -33,10 +33,10 @@ FetchContent_MakeAvailable(SDL3_ttf)
 add_subdirectory(../core core)
 
 find_package(nlohmann_json 3.10 CONFIG REQUIRED)
-add_library(workbench_model playback.cpp cues.cpp session.cpp gates.cpp cable_motion.cpp)
+add_library(workbench_model exhibits.cpp playback.cpp cues.cpp session.cpp gates.cpp cable_motion.cpp)
 target_link_libraries(workbench_model PUBLIC nnc_core PRIVATE nlohmann_json::nlohmann_json)
 add_library(workbench_native keyboard.cpp settings_view.mm library.mm editor.cpp board.cpp platform.mm composer.mm revision.cpp revision_view.mm)
-target_sources(workbench_native PRIVATE intro.cpp stage_map.cpp tutorial.cpp feedback.cpp debugger.cpp tray.cpp capture.cpp clipboard.mm chip_engraving.mm cable_board_motion.cpp)
+target_sources(workbench_native PRIVATE gallery.cpp intro.cpp stage_map.cpp tutorial.cpp feedback.cpp debugger.cpp tray.cpp capture.cpp clipboard.mm chip_engraving.mm cable_board_motion.cpp)
 target_compile_options(workbench_native PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc> -Wall -Wextra)
 target_link_libraries(workbench_native PUBLIC workbench_model SDL3::SDL3-static
   "-framework CoreFoundation" "-framework AppKit" "-framework QuartzCore" "-framework UniformTypeIdentifiers")
@@ -82,6 +82,19 @@ add_custom_target(demo
 
 # 게이트 기하 테스트 (Metal 없이 돈다: gates.cpp는 그리기 인터페이스만 쓴다)
 enable_testing()
+add_executable(exhibit_test exhibit_test.cpp)
+target_link_libraries(exhibit_test PRIVATE workbench_model)
+add_test(NAME exhibit_test COMMAND exhibit_test)
+add_executable(showcase_bundle MACOSX_BUNDLE EXCLUDE_FROM_ALL workbench.cpp ${demo_art})
+target_compile_definitions(showcase_bundle PRIVATE TTC_SHOWCASE)
+target_link_libraries(showcase_bundle PRIVATE workbench_runtime)
+set_target_properties(showcase_bundle PROPERTIES
+  OUTPUT_NAME "The Thinking Circuit Showcase"
+  MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/ShowcaseInfo.plist.in")
+add_custom_target(showcase
+  COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/scripts/package_demo.sh"
+    "$<TARGET_BUNDLE_DIR:showcase_bundle>" "${sdl3_SOURCE_DIR}" "${sdl3_ttf_SOURCE_DIR}"
+  DEPENDS showcase_bundle VERBATIM)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_test(NAME latency_summary_test
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_summarize_latency.py)
@@ -174,3 +187,7 @@ target_compile_options(focus_test PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-ar
 target_link_libraries(focus_test PRIVATE workbench_native)
 add_test(NAME focus_test COMMAND focus_test)
 set_tests_properties(focus_test PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=no-video-allowed" TIMEOUT 30)
+
+add_test(NAME exhibit_replay
+  COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/scripts/exhibit_check.sh" "$<TARGET_FILE:workbench>")
+set_tests_properties(exhibit_replay PROPERTIES TIMEOUT 45)

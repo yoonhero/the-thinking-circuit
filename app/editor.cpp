@@ -1,4 +1,5 @@
 #include "editor.hpp"
+#include "exhibits.hpp"
 #include "capture.hpp"
 #include <CoreFoundation/CoreFoundation.h>
 #include <algorithm>
@@ -214,6 +215,10 @@ Box Editor::circuit_bounds(const Graph& g) const {
     b.w = right - b.x;
     b.h = bottom - b.y;
   };
+  if (!definition_edit && exhibit::active(s.puzzle.id)) {
+    const auto corner = screen({0,-295});
+    include({corner.x,corner.y,float(1320*s.camera.z),float(590*s.camera.z)});
+  }
   for (size_t i = 1; i < g.nodes.size(); ++i) include(node_bounds(g.nodes[i]));
   for (const auto& e : g.edges)
     for (const auto& bend : e.bends) {
@@ -223,6 +228,11 @@ Box Editor::circuit_bounds(const Graph& g) const {
   return b;
 }
 void Editor::fit_restored_terminals() {
+  if (exhibit::active(s.puzzle.id)) {
+    auto b = circuit_bounds(graph());
+    if (b.x < 0 || b.y < kHeaderHeight || b.x+b.w > w || b.y+b.h > h-96) fit(false);
+    return;
+  }
   // A board made in a larger window keeps its world coordinates. Preserve a player's pan or close-up.
   if (s.camera.x != 0 || s.camera.y != 0) return;
   for (const auto& node : graph().nodes) {
@@ -276,7 +286,7 @@ void Editor::show_input_flow() {
   last_check.reset();
   guide_started = SDL_GetTicksNS();
   cascade.emplace(graph(), s.puzzle.cases[s.sample].inputs);
-  layer_ms = 640;
+  layer_ms = exhibit::active(s.puzzle.id) ? 175 : 640;
   sounded_layer = -1;
 }
 void Editor::inspect() {
@@ -717,7 +727,7 @@ void Editor::switch_workspace(std::string id, int slot, OpenMode mode) {
   if (!next.open(id, slot, mode, w, h - kHeaderHeight, sorter ? s.library[*sorter].id : 0))
     error = s.text("Choose an empty draft or save a sorter first.", "빈 작업본이나 보관한 정렬기가 필요해요.");
   else {
-    if (!s.books.contains(id) || (intro && intro->view == Intro::Map && !s.workspace(id, slot))) {
+    if (!exhibit::active(id) && (!s.books.contains(id) || (intro && intro->view == Intro::Map && !s.workspace(id, slot)))) {
       // A carried-over, already sorted pair would hide the crossing in the first example.
       next.first_example = id == "2-2" ? 0 : (id == "1-3" || id == "2-3") ? 3 : next.sample;
     }
@@ -760,7 +770,7 @@ void Editor::switch_workspace(std::string id, int slot, OpenMode mode) {
   else if (intro) enter_board();
 }
 void Editor::pick_stage(const std::string& id) {
-  const auto& target = puzzle_for(id);
+  const auto& target = exhibit::level(id);
   if (!s.lock_reason(target, saved_sorter().has_value()).empty()) return;
   const bool forward = intro && intro->view == Intro::Map && s.passed() && s.puzzle.next == id;
   const int slot = forward ? s.next_slot() : s.last_slot(id);
@@ -957,6 +967,27 @@ void Editor::action(const std::string& k, const std::string& value) {
     save(true);
     menu(page);
     return;
+  }
+  if (exhibit::active(s.puzzle.id) && !definition_edit && !crop && page == Page::None) {
+    if (k == "ex-map") { cancel(); open_intro(Intro::Map); return; }
+    if (k == "ex-next") { pick_stage(s.puzzle.id == "S-1" ? "S-2" : "S-1"); return; }
+    if (k == "ex-reset") {
+      cancel();
+      reset_selection();
+      s.checked.reset();
+      s.verdict.reset();
+      s.sample = 0;
+      apply(exhibit::board(s.puzzle.id),true);
+      fit(true);
+      return;
+    }
+    if (k == "ex-pair") {
+      auto& cases = s.puzzle.cases;
+      sample(cases[s.sample].inputs == cases[1].inputs ? 2 : 1);
+      show_input_flow();
+      return;
+    }
+    if (k.starts_with("pixel-")) { change_pixels(std::stoi(k.substr(6))); return; }
   }
   if (k == "sample") {
     sound("pass");

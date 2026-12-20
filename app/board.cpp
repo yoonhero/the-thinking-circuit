@@ -1,4 +1,5 @@
 #include "editor.hpp"
+#include "exhibits.hpp"
 #include "capture.hpp"
 #include "motion.hpp"
 #include <algorithm>
@@ -306,8 +307,9 @@ void Editor::board_controls(Uint64 now_ns) {
   if (definition_edit) add({18, kHeaderCenter - 22, 128, 44}, "exit-definition", s.text("← Board", "← 작업대"));
   else {
     add({12, kHeaderCenter - 19, 38, 38}, "lobby", s.text("Main menu", "시작 화면"));
-    add({54, kHeaderCenter - 19, 134, 38}, "puzzles", s.text("Stages · ", "문제 목록 · ") + s.puzzle.title(s.settings.language) + " · " + slot_label(s));
-    if (!playback) tutorial_controls();
+    if (exhibit::active(s.puzzle.id)) exhibit_controls();
+    else add({54, kHeaderCenter - 19, 134, 38}, "puzzles", s.text("Stages · ", "문제 목록 · ") + s.puzzle.title(s.settings.language) + " · " + slot_label(s));
+    if (!playback && !exhibit::active(s.puzzle.id)) tutorial_controls();
   }
   const char* ids[] = {"capture", "fullscreen", "settings"};
   const char* labels[] = {s.text("Capture", "캡처"), s.text("Full screen", "전체화면"), s.text("Settings · Esc", "설정 · Esc")};
@@ -485,7 +487,8 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
   // Tooling and transient feedback remain outside the captured area.
   const bool solved = passed && (quiet || (capturing && crop_values));
   const bool checked = solved || (quiet && current_verdict && s.verdict);
-  const bool teaching = !definition_edit && s.guide && s.puzzle.in_tutorial();
+  const bool exhibit_board = !definition_edit && exhibit::active(s.puzzle.id);
+  const bool teaching = !definition_edit && s.guide && (s.puzzle.in_tutorial() || exhibit_board);
   if (cascade && (!animate || !quiet || (last_check ? !checked : !teaching))) cascade.reset();
   const float period = layer_ms;
   const float elapsed = last_check ? (now_ms >= *last_check ? float(now_ms - *last_check) : 0.f)
@@ -835,6 +838,8 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
     draw_gate(d, chip, anchor(chip), 1, false, 1, GateView::Board, !capturing || crop_labels);
   }
   d.transform(0, 0, 1);
+  if (exhibit_board && s.folded.empty() && (!capturing || crop_values)) draw_exhibit(d,tr);
+  if (clean_shot) return;
   // A lifted piece passes in front of its tray but stays behind the fixed tools.
   const bool crosses_tray =
       armed && (returning || over_tray_or_margin(interaction) || preview_bounds(q).overlaps(dock_box()));
@@ -898,7 +903,8 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
   } else if (capturing) {
     d.fixed_label(s.text("Capture area", "범위 캡처"), {62, kHeaderCenter}, Font::Body, secondary);
   }
-  const bool suggest_compare = !capturing && !definition_edit &&
+  if (exhibit_board && !capturing && !playback) draw_exhibit_header(d);
+  const bool suggest_compare = !capturing && !definition_edit && (!exhibit_board || playback) &&
                                draw_tutorial(d, tr, keyboard_hint, guide_wires, now_ns, elapsed);
   if (crop) {
     draw_capture(*this, d);
@@ -957,7 +963,14 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
     auto& id = c.id;
     if (id.starts_with("capture-thumbnail")) continue;
     const bool highlighted = over || (key_hint && focus == id);
-    if (id.starts_with("trace")) draw_transport(d, c, over);
+    if (id.starts_with("pixel-")) { tooltip.clear(); continue; }
+    if (id.starts_with("ex-")) {
+      tooltip.clear();
+      auto fg = highlighted ? kTeal : kInk;
+      if (highlighted) d.round_rect(r.x, r.y, r.w, r.h, 7, kGuidePaper);
+      d.frame(r.x, r.y, r.w, r.h, 1, highlighted ? kTeal : hair, 7);
+      d.centered(c.label,p,Font::Body,fg);
+    } else if (id.starts_with("trace")) draw_transport(d, c, over);
     else if (id == "lobby") {
       if (highlighted) d.round_rect(r.x + 2, r.y + 2, r.w - 4, r.h - 4, 8, light);
       if (pressed_control == id && over && animate) p.y += 1;
@@ -1005,10 +1018,11 @@ void Editor::draw_workbench(Draw& d, Uint64 now_ns) {
         d.round_rect(r.x, r.y, r.w, r.h, 8, {light.r, light.g, light.b, .45f});
     } else if (id == "cost") {
       int cost = wire_cost(g);
-      for (int i = 0; i < s.puzzle.max_edges; ++i) {
-        float a = 2 * M_PI * i / s.puzzle.max_edges - M_PI / 2;
+      const int ticks = std::min(48,s.puzzle.max_edges);
+      for (int i = 0; i < ticks; ++i) {
+        float a = 2 * M_PI * i / ticks - M_PI / 2;
         d.stroke({{p.x + 15 * cosf(a), p.y + 15 * sinf(a)}, {p.x + 20 * cosf(a), p.y + 20 * sinf(a)}}, 2,
-                 i < cost ? kInk : hair);
+                 1LL*i*s.puzzle.max_edges < 1LL*cost*ticks ? kInk : hair);
       }
       icon(d, p, "cable.connector", 14, kInk);
     } else if (id.starts_with("case-")) {

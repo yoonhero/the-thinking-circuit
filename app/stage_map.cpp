@@ -131,6 +131,10 @@ void figure(Draw& d, const Stage& stage, float alpha, bool lift_input) {
 }  // namespace
 
 void Editor::prepare_stage_map() {
+  if (gallery) {
+    focus = has_session ? "open-" + s.puzzle.id : "open-S-1";
+    return;
+  }
   // Opening a workspace changes the session before the map has finished fading out.
   // Keep its original "next"/"resume" label and the two paths that were lighting up.
   auto& scene = *intro;
@@ -168,6 +172,10 @@ void Editor::prepare_stage_map() {
 }
 
 void Editor::stage_key(SDL_Keycode key) {
+  if (gallery) {
+    focus = key == SDLK_LEFT || key == SDLK_UP ? "open-S-1" : "open-S-2";
+    return;
+  }
   setup_controls();
   if (!focus.starts_with("open-")) {
     focus = "open-" + (intro->suggested.empty() ? s.puzzle.id : intro->suggested);
@@ -216,6 +224,7 @@ void Editor::stage_controls() {
 }
 
 void Editor::draw_stage_map(Draw& d, Intro& scene, float ms, float opacity, const std::vector<Control>& buttons) {
+  if (gallery) { draw_gallery(d,opacity,buttons); return; }
   const bool live = intro && scene.view == Intro::Map;
   const float z = intro_scale();
   d.transform(w / 2.f, h / 2.f, z);

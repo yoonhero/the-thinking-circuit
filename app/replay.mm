@@ -88,6 +88,8 @@ void frame(Editor& a, Draw& draw, const std::string& bmp = {}) {
   }
 }
 
+#include "exhibit_replay.inc"
+
 void fix(Editor& a, Draw& draw, const std::map<int, std::string>& shots) {
   auto step = [&](int i) { frame(a, draw, shots.contains(i) ? shots.at(i) : ""); };
   key(a, SDLK_SPACE);
@@ -426,6 +428,10 @@ int replay(const std::string& preset, const std::string& fixture_dir, int sample
     struct Shutdown {
       ~Shutdown() { TTF_Quit(); SDL_Quit(); }
     } shutdown;
+    if (script == "exhibit" || script == "exhibit-film") {
+      exhibit_replay(fixture_dir,script == "exhibit-film");
+      return 0;
+    }
     Editor a;
     a.prefs_writable = a.workspace_writable = false;
     const bool campaign_board = preset.empty() && (script.empty() || script == "lobby");

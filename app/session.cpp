@@ -1,4 +1,5 @@
 #include "session.hpp"
+#include "exhibits.hpp"
 #include <nlohmann/json.hpp>
 #include <fstream>
 #include <algorithm>
@@ -9,6 +10,13 @@ using J = nlohmann::json;
 namespace nnc {
 static Workspace initial_board(Puzzle puzzle, double w, double h) {
   Workspace board;
+  if (exhibit::active(puzzle.id)) {
+    const double zoom = std::min(w / 1320., (h - 110) / 640.);
+    board.camera = {(w - 1320*zoom)/2, (h - 110)/2, zoom};
+    board.history = History(exhibit::board(puzzle.id));
+    board.puzzle = std::move(puzzle);
+    return board;
+  }
   auto& camera = board.camera;
   // Keep both socket leads clear on the pre-wired board even at minimum width.
   camera.z = puzzle.id == "2-1" ? std::min(1.35, w / 1040.) : 1.35;
@@ -135,7 +143,7 @@ int Session::empty_slot(const std::string& id) const {
 }
 bool Session::open(std::string id, int slot, OpenMode mode, double w, double h, std::uint32_t sorter) {
   if (slot < 0 || slot >= kSlots) return false;
-  const auto& target = puzzle_for(id);
+  const auto& target = exhibit::level(id);
   if (!lock_reason(target, sorter != 0).empty()) return false;
   const bool here = puzzle.id == id && slot == last_slot(id);
   if (mode == OpenMode::Restart && !here) return false;
@@ -281,6 +289,7 @@ static J encode_workspace(const Workspace& b) {
   J out = {{"graph", encode(b.history.now())}, {"case", b.sample},
            {"camera", {b.camera.x, b.camera.y, b.camera.z}}, {"drawer", b.drawer},
            {"folded", b.folded}, {"traySorterId", b.tray_sorter_id}, {"guide", b.guide}};
+  if (exhibit::active(b.puzzle.id)) out["pixels"] = exhibit::rows(b.puzzle.cases.back());
   if (b.checked) out["checked"] = encode(*b.checked);
   if (b.first_example) out["firstExample"] = *b.first_example;
   return out;
@@ -288,13 +297,15 @@ static J encode_workspace(const Workspace& b) {
 static Workspace decode_workspace(const J& j, const Puzzle& p) {
   Workspace b;
   b.puzzle = p;
+  if (exhibit::active(p.id))
+    b.puzzle.cases.back() = exhibit::example(p.id,j.at("pixels").get<exhibit::Rows>());
   auto g = decode(j.at("graph"));
   validate_board(g, p);
   b.history = History(std::move(g));
   if (j.contains("checked")) {
     b.checked = decode(j.at("checked"));
     validate_board(*b.checked, p);
-    b.verdict = check(*b.checked, p);
+    b.verdict = check(*b.checked, b.puzzle);
   }
   b.tray_sorter_id = j.at("traySorterId");
   b.sample = std::clamp(j.at("case").get<int>(), 0, int(p.cases.size()) - 1);
@@ -371,7 +382,7 @@ bool read_session(const std::filesystem::path& dir, Session& s, bool prefs, std:
     next.library_id = j.at("libraryId");
     const auto active = j.at("puzzle").get<std::string>();
     for (const auto& [id, data] : j.at("books").items()) {
-      auto p = puzzle_for(id);
+      auto p = exhibit::level(id);
       auto& book = next.books[id];
       book.cleared = data.value("cleared", false);
       book.last = data.at("last");
