@@ -536,27 +536,36 @@ Edit move_node(const Graph& g, NodeId id, double x, double y) {
 }
 
 std::optional<std::vector<NodeId>> topo_order(const Graph& g) {
-  std::vector<NodeId> order;
-  std::vector<int> indegree(g.nodes.size(), 0);
-  auto index_of = [&](NodeId id) {
-    for (std::size_t i = 0; i < g.nodes.size(); ++i)
-      if (g.nodes[i].id == id)
-        return i;
-    return g.nodes.size();
-  };
-  for (const auto& e : g.edges)
-    ++indegree[index_of(e.to.node)];
+  // Sparse IDs survive deletes. Preserve both the initial node order and the
+  // original edge order when several gates become ready at the same time.
+  const auto count = g.nodes.size();
+  std::unordered_map<NodeId, std::size_t> index;
+  index.reserve(count);
+  for (std::size_t i = 0; i < count; ++i)
+    if (!index.emplace(g.nodes[i].id, i).second) return std::nullopt;
+
+  std::vector<std::size_t> indegree(count), first(count, g.edges.size());
+  struct Link { std::size_t to, next; };
+  std::vector<Link> links(g.edges.size());
+  for (std::size_t i = g.edges.size(); i > 0; --i) {
+    const auto& edge = g.edges[i - 1];
+    auto from = index.find(edge.from.node), to = index.find(edge.to.node);
+    if (from == index.end() || to == index.end()) return std::nullopt;
+    ++indegree[to->second];
+    links[i - 1] = {to->second, first[from->second]};
+    first[from->second] = i - 1;
+  }
   std::vector<std::size_t> ready;
-  for (std::size_t i = 0; i < g.nodes.size(); ++i)
-    if (indegree[i] == 0)
-      ready.push_back(i);
-  while (!ready.empty()) {
-    std::size_t i = ready.front();
-    ready.erase(ready.begin());
+  ready.reserve(count);
+  for (std::size_t i = 0; i < count; ++i)
+    if (!indegree[i]) ready.push_back(i);
+  std::vector<NodeId> order;
+  order.reserve(count);
+  for (std::size_t head = 0; head < ready.size(); ++head) {
+    const auto i = ready[head];
     order.push_back(g.nodes[i].id);
-    for (const auto& e : g.edges)
-      if (e.from.node == g.nodes[i].id && --indegree[index_of(e.to.node)] == 0)
-        ready.push_back(index_of(e.to.node));
+    for (auto j = first[i]; j < links.size(); j = links[j].next)
+      if (--indegree[links[j].to] == 0) ready.push_back(links[j].to);
   }
   if (order.size() != g.nodes.size())
     return std::nullopt;

@@ -256,7 +256,28 @@ static void test_history() {
   CHECK(h.now() != before);
 }
 
+static void test_topo_order() {
+  Graph g;
+  CHECK(topo_order(g)->empty());
+  g.nodes = {{29, Kind::Input, "x"}, {1, Kind::Input, "y"}, {8, Kind::Add, ""},
+             {12, Kind::Relu, ""}, {1000000000, Kind::Relu, ""}};
+  g.edges = {{1,{29, Side::Out,0},{1000000000, Side::In,0}},
+             {2,{29, Side::Out,0},{8, Side::In,0}},
+             {3,{29, Side::Out,0},{12, Side::In,0}},
+             {4,{29, Side::Out,0},{8, Side::In,1}}};
+  const std::vector<NodeId> expected{29,1,1000000000,12,8};
+  CHECK(topo_order(g) == expected);
+  g.edges[0].from.node = 1000000000;
+  CHECK(!topo_order(g));
+  g.edges[0].from.node = 999;
+  CHECK(!topo_order(g));
+  g.edges[0].from.node = 29;
+  g.nodes.push_back(g.nodes.front());
+  CHECK(!topo_order(g));
+}
+
 int main() {
+  test_topo_order();
   test_connect_rules();
   test_remove_and_ids();
   test_sort2_wiring();
