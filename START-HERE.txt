@@ -1,0 +1,42 @@
+The Thinking Circuit Showcase
+0.1.17 · Build 20 · Mac playtest
+macOS 13 or later · Metal · Apple silicon only
+
+Open The Thinking Circuit Showcase.app from the extracted folder.
+This build has an ad hoc signature. It has no Developer ID signature or
+Apple notarization. macOS may block it. Keep your security settings in place.
+
+The first screen is in Korean. Choose 설정 → Switch to English.
+
+S-1 · The last bridge
+Turn off the middle square of the H, then choose Compare. Both boards have
+ten lit squares. Follow the ink to see why only one board stays connected.
+
+S-2 · Reading the ink
+Turn off the middle square of the 8. Now reset and turn off a corner instead.
+The numbers show which of ten fixed digits is closest and by how much.
+
+The five examples stay intact. Clicking a square edits a sixth input.
+Use [ and ] to compare cases, Space to check and Command-Z to undo an edit
+to the circuit. This app saves separately from the tutorial demo.
+
+한국어
+
+압축을 푼 폴더에서 The Thinking Circuit Showcase.app을 엽니다.
+Apple Silicon Mac용 임시 서명본입니다. Developer ID 서명과 Apple 공증이 없어
+macOS가 실행을 차단할 수 있습니다. 이 경우 보안 설정을 그대로 두세요.
+
+S-1 · 마지막 다리
+H의 가운데를 끈 뒤 ‘비교 입력’을 누르세요. 두 판 모두 열 칸이 켜져 있습니다.
+어느 쪽에서 첫 점부터 다른 모든 점까지 갈 수 있을까요?
+
+S-2 · 숫자를 읽는 회로
+8 한가운데를 끕니다. ‘처음부터’를 누르고 이번에는 맨 아래 오른쪽을 꺼 보세요.
+어느 숫자와 가장 비슷한지, 다른 칸은 몇 개인지 살펴보세요.
+
+예제 다섯 개는 그대로 남습니다. 칸을 누르면 여섯 번째 입력에서 실험하게 됩니다.
+[와 ]로 입력을 바꾸고 Space로 검사하세요. 회로 편집은 ⌘Z로 되돌릴 수 있습니다.
+쇼케이스는 튜토리얼 데모와 별도로 저장됩니다.
+
+Release & source · 릴리스와 소스
+https://github.com/yoonhero/the-thinking-circuit/releases/tag/showcase-v0.1.17-build.20
