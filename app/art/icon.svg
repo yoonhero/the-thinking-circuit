@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>The Thinking Circuit — Trace</title>
+  <rect x="98" y="98" width="828" height="828" rx="187" fill="#f8f6ef" stroke="#d1cfc5" stroke-width="4"/>
+  <g fill="none" stroke="#262722" stroke-width="46">
+    <circle cx="355" cy="355" r="99"/>
+    <circle cx="669" cy="669" r="99"/>
+  </g>
+  <g fill="#e24716">
+    <circle cx="669" cy="355" r="128"/>
+    <circle cx="355" cy="669" r="128"/>
+  </g>
+</svg>

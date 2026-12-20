@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-104 -80 208 160" width="208" height="160">
+  <defs><path id="axis" d="M0 0 H64 L128 -64" fill="none"/></defs>
+
+  <g transform="translate(-36.8 0) scale(.504)" stroke-linejoin="round" stroke-linecap="butt">
+    <path d="M-50 0 H0 M128 -64 H168 V0 H196" fill="none" stroke="#141519" stroke-width="6"/>
+    <use xlink:href="#axis" stroke="#141519" stroke-width="48"/>
+    <use xlink:href="#axis" stroke="#54565c" stroke-width="44"/>
+    <use xlink:href="#axis" stroke="#141519" stroke-width="42"/>
+    <path d="M4 -6 V6 M8 -6 V6 M120.928932 -65.414214 L129.414214 -56.928932 M118.100505 -62.585786 L126.585786 -54.100505" fill="none" stroke="#e9e9e2" stroke-width="1.1"/>
+    <use xlink:href="#axis" opacity="@active@" stroke="#f7f7f3" stroke-width="2" stroke-dasharray="130.509667991878 24" stroke-dashoffset="-12"/>
+  </g>
+</svg>
