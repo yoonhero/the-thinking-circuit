@@ -7,7 +7,7 @@
   <a href="#trailer">Trailer</a> ·
   <a href="docs/media/README.md#gameplay">Gameplay</a> ·
   <a href="#play-on-windows">Windows&nbsp;demo</a> ·
-  <a href="#play-on-macos">Mac&nbsp;demo</a> ·
+  <a href="#play-on-macos">Mac&nbsp;playtests</a> ·
   <a href="README.ko.md" lang="ko">한국어</a>
 </p>
 
@@ -60,6 +60,13 @@ cmake --build build-win --target demo --parallel 4
 The game ZIP is in `build-win/`. The Windows executable is unsigned. We cross-compiled it on Linux and tested it under Wine 10. Native Windows builds and hardware tests are still pending. [Build and test notes](docs/development.md#windows-x64-데모) · [Moving saves between Windows and macOS](docs/development.md#저장본-옮기기) · [Porting research](docs/research/windows-port.md) (in Korean)
 
 ## Play on macOS
+
+- [**Tutorial demo** · Apple silicon and Intel](https://github.com/yoonhero/the-thinking-circuit/releases/tag/demo-v0.1.22-build.29) — Start with one wire and build your way to XOR.
+- [**Pixel showcase** · Apple silicon](https://github.com/yoonhero/the-thinking-circuit/releases/tag/showcase-v0.1.17-build.20) — Erase a square from an H or an 8. See which connections and digits change.
+
+Both downloads are Mac prereleases with separate saves. Open the release page for the ZIP, SHA-256 and Mac requirements. The apps are signed ad hoc and have no Apple notarization. macOS may block them.
+
+### Build from main
 
 To build from source, you need macOS 13 or later with Metal, Xcode, Git, Python 3 and CMake 3.24+. The first build downloads SDL3 and SDL3_ttf. CMake uses a local nlohmann_json 3.10+ if available and fetches 3.11.3 otherwise. Homebrew users can install both tools with `brew install cmake nlohmann-json`.
 

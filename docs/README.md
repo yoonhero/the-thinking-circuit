@@ -6,6 +6,7 @@
 
 | 문서 | 다루는 질문 | 상태 |
 | --- | --- | --- |
+| [공개 빌드와 다음 마일스톤](releases.md) | 어떤 ZIP을 받고 작업이 끝날 때 무엇을 검증해 올리나? | 2026-12-20 · 데모와 쇼케이스의 태그, 검사, 사전 배포와 복구 |
 | [게임 소개](../README.ko.md) · [English](../README.md) | 어떤 회로를 만들고 어떻게 플레이하나? | 2026-12-17 · 입력을 뒤집어 보는 예시와 Windows·Mac 데모 실행 안내 |
 | [빌드와 테스트](development.md) | 실행용 ZIP이나 앱을 만들고 다른 컴퓨터에서 이어 하려면? | 2026-12-17 · [Windows x64](development.md#windows-x64-데모) · [Mac](development.md#튜토리얼-데모) · [저장본 옮기기](development.md#저장본-옮기기) |
 | [Windows 이식 조사](research/windows-port.md) | 어떤 Objective-C++ 코드를 공유하고 무엇을 다시 구현했나? | 2026-12-17 · [교차 빌드와 Wine 검사](research/windows-port.md#2026-12-17--빌드와-재현-결과) · [실기기에서 확인할 항목](research/windows-port.md#공개-전-확인할-항목) |

@@ -7,7 +7,7 @@
   <a href="#예고편">예고편</a> ·
   <a href="docs/media/README.md#gameplay">플레이&nbsp;영상</a> ·
   <a href="#windows에서-시작하기">Windows&nbsp;데모</a> ·
-  <a href="#mac에서-시작하기">Mac&nbsp;데모</a> ·
+  <a href="#mac에서-시작하기">Mac&nbsp;테스트판</a> ·
   <a href="README.md" lang="en">English</a>
 </p>
 
@@ -62,6 +62,13 @@ cmake --build build-win --target demo --parallel 4
 처음 구성할 때 라이브러리와 글꼴을 내려받습니다. 완성된 실행용 ZIP은 `build-win/`에 있습니다. Windows 실행 파일은 서명하지 않았습니다. Linux에서 교차 빌드하고 Wine 10에서 실행했으며 Windows 실기기 빌드와 동작은 아직 확인하지 못했습니다. [빌드와 조작법](docs/development.md#windows-x64-데모) · [이식 조사와 검증 기록](docs/research/windows-port.md)
 
 ## Mac에서 시작하기
+
+- [**튜토리얼 데모** · Apple Silicon과 Intel](https://github.com/yoonhero/the-thinking-circuit/releases/tag/demo-v0.1.22-build.29) — 전선 한 가닥부터 시작해 직접 만든 정렬기로 XOR을 풀어 보세요.
+- [**픽셀 쇼케이스** · Apple Silicon](https://github.com/yoonhero/the-thinking-circuit/releases/tag/showcase-v0.1.17-build.20) — H와 8에서 가운데 한 칸을 지우면 무엇이 달라질까요?
+
+두 테스트판은 진행 상황을 따로 저장합니다. 각 릴리스 페이지에 ZIP과 SHA-256, 실행 환경을 적었습니다. 임시 서명한 앱으로 Apple 공증을 받지 않아 macOS가 실행을 차단할 수 있습니다.
+
+### 기본 브랜치에서 빌드하기
 
 Metal을 지원하는 macOS 13 이상 환경에 Xcode, Git, Python 3, CMake 3.24 이상이 필요합니다. 처음 구성할 때 CMake가 SDL3와 SDL3_ttf를 내려받습니다. nlohmann_json 3.10 이상이 설치돼 있으면 사용하고, 없으면 3.11.3을 내려받습니다. Homebrew에서는 `brew install cmake nlohmann-json`으로 두 패키지를 미리 설치할 수 있습니다.
 
