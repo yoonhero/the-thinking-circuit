@@ -33,10 +33,13 @@ plutil -lint "$app/Contents/Info.plist"
 codesign --force --sign - "$app"
 ditto -c -k --keepParent "$app" "$tmp/demo.zip"
 ditto -x -k "$tmp/demo.zip" "$tmp/test"
-copy="$tmp/test/$(basename "$app")"
+# Launch the relocated bundle by its physical path. Going through the /var
+# alias can trigger a sandbox extension warning when AppKit opens the app.
+copy="$(CDPATH= cd "$tmp/test" && pwd -P)/$(basename "$app")"
 codesign --verify --strict "$copy"
 exe=$(plutil -extract CFBundleExecutable raw "$copy/Contents/Info.plist")
 test -s "$copy/Contents/Resources/art/trace.svg"
 SDL_VIDEO_DRIVER=no-video-allowed "$copy/Contents/MacOS/$exe" --script lobby
 SDL_VIDEO_DRIVER=no-video-allowed "$copy/Contents/MacOS/$exe" --script keyboard
+SDL_VIDEO_DRIVER=no-video-allowed "$copy/Contents/MacOS/$exe" --script trace
 mv "$tmp/demo.zip" "${app%.app}.zip"

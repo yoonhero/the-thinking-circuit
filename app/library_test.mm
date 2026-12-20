@@ -34,11 +34,13 @@ static void click(Editor& e, Pt pt) {
 }
 static void shot(Editor& e, Draw& d, const std::filesystem::path& dir, const char* name,
                  Uint64 now = SDL_GetTicksNS()) {
-  expect(d.acquire(), "Offscreen target");
-  e.render(d, now);
-  if (!dir.empty())
-    d.save_next((dir / (std::string(name) + ".bmp")).string());
-  d.present({});
+  @autoreleasepool {
+    expect(d.acquire(), "Offscreen target");
+    e.render(d, now);
+    if (!dir.empty())
+      d.save_next((dir / (std::string(name) + ".bmp")).string());
+    d.present({});
+  }
 }
 static std::string read(const std::filesystem::path& p) {
   std::ifstream f(p);
@@ -183,7 +185,12 @@ static void check_sorting_progression(const std::filesystem::path& directory,
   wire(c2, 0, x2, 0);
   wire(c2, 1, x3, 0);
   press("check");
-  expect(e.s.verdict->passed == 2 && e.s.sample == 2, "Expected case three as first counterexample");
+  expect(e.s.verdict->passed == 3 && e.s.verdict->first_counterexample == 2 && e.s.sample == 3,
+         "The check should keep case four while reporting the first mismatch in case three");
+  case_label("현재 사례 4 · 실패     a=2   b=3   c=1", "x1=2 (목표 1)    x2=1 (목표 2)");
+  press("case-2");
+  press("check");
+  expect(e.s.sample == 2, "Could not select the first counterexample");
   case_label("현재 사례 3 · 실패     a=3   b=2   c=1", "x1=2 (목표 1)    x2=1 (목표 2)");
   const auto& outputs = e.s.verdict->cases[2].outputs;
   expect(outputs.at("x1").actual == 2 && outputs.at("x2").actual == 1 && outputs.at("x3").actual == 3,
@@ -217,12 +224,12 @@ static void check_sorting_progression(const std::filesystem::path& directory,
              std::any_of(e.controls.begin(), e.controls.end(),
                          [](const Control& c) { return c.id == "reuse-chip" && !c.enabled; }),
          "Comparator never spent its own mark");
-  case_label("현재 사례 3 · 이전 검사 실패 · 재검사 필요");
+  case_label("현재 사례 3 · 미검사     a=3   b=2   c=1");
   drag(pin(x1, Side::In, 0), pin(c3, Side::In, 0));
   drag(pin(x2, Side::In, 0), pin(c3, Side::In, 1));
   wire(c3, 0, x1, 0);
   wire(c3, 1, x2, 0);
-  case_label("현재 사례 3 · 이전 검사 실패 · 재검사 필요");
+  case_label("현재 사례 3 · 미검사     a=3   b=2   c=1");
   hover("case-2", "repaired");
   press("check");
   expect(e.s.passed() && e.s.verdict->passed == 6 && e.graph().edges.size() == 9,
@@ -510,7 +517,9 @@ int main(int argc, char** argv) {
       std::filesystem::path out = argc == 3 ? argv[2] : "";
       if (!out.empty())
         std::filesystem::create_directories(out);
-      compact_library(out);
+      @autoreleasepool {
+        compact_library(out);
+      }
       Editor e;
       NSView* host = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, e.w, e.h)];
       auto p =

@@ -33,7 +33,7 @@ class SaveSheet final : public Platform {
   void move_field(Box, float) override {}
   void blur_field() override {}
   void dismiss() override {}
-  void play(const std::string&, int) override {}
+  void play(const std::string&) override {}
   bool reduce_motion() override { return true; }
   void accessibility(const std::vector<Control>&) override {}
 };

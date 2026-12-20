@@ -8,13 +8,34 @@
 #include <SDL3/SDL.h>
 #include <memory>
 #include <set>
+#include <utility>
 namespace nnc {
 const char* verdict_label(const Verdict&, Language);
 enum class Gesture { None, Place, Move, Constant, Pan, Bend, WireShape, Reconnect, Draft, Marquee };
 struct Draft {
-  PortRef from;
+  explicit Draft(PortRef pin) : fixed(pin) {}
+  explicit Draft(const Edge& e) : fixed(e.from), replace(e.id), bends(e.bends), socket(e.to), axis(e.axis) {}
+  PortRef fixed;
   EdgeId replace = 0;
-  std::vector<Bend> bends;
+  std::vector<Bend> bends;  // Click order, so Backspace always removes the last point.
+  PortRef socket;  // An existing cable can move to another square or choose a different source.
+  bool axis = false;
+  bool keep_socket = false;
+  std::optional<PortRef> suggested_source;
+  PortRef grip() const { return keep_socket ? socket : fixed; }
+  Side seeking() const { return grip().side == Side::In ? Side::Out : Side::In; }
+  bool new_source(PortRef tip) const { return replace && tip.side == Side::Out; }
+  std::pair<PortRef, PortRef> pins(PortRef tip) const {
+    if (new_source(tip)) return {tip, socket};
+    return fixed.side == Side::In ? std::pair{tip, fixed} : std::pair{fixed, tip};
+  }
+  Edge connection(PortRef tip, bool shift) const;
+};
+// One input case, evaluated locally for this frame. No verdict or history.
+struct WirePreview {
+  WirePreview(Graph g, const Inputs& inputs) : graph(std::move(g)), values(evaluate(graph, inputs)) {}
+  Graph graph;
+  Trace values;
 };
 // A cue references the board being drawn. When changing a wire, start at its
 // existing input instead of pulling another wire from the same output.
@@ -26,7 +47,19 @@ struct TutorialCue {
   std::string control{};
   Pt drop{};
   const Edge* change = nullptr;
+  bool reuses_relu() const {
+    return from && from->kind == Kind::Relu && to && to->kind == Kind::Sub && input == 1;
+  }
+  std::optional<PortRef> other_end(PortRef pin) const {
+    if (!from || !to || change) return {};
+    const PortRef a{from->id, Side::Out, output}, b{to->id, Side::In, input};
+    if (pin == a) return b;
+    if (pin == b) return a;
+    return {};
+  }
 };
+// Index of the input that supplies the minuend in a recognised maximum circuit.
+int sorter_start(const Graph&);
 struct Intro {
   enum View { Lobby, Map, Example, Xor, Review };
   View view;
@@ -48,13 +81,20 @@ struct Intro {
   std::string previous_hot;
   float previous_ms = 0;
   float swap_ms = 0;
+  int sort_start = -1;
+  bool carries_minus() const { return first_visit && sort_start >= 0 && arrived == 2; }
+  float turn_ms() const { return sort_start < 0 ? 370.f : 520.f; }
+  bool take_visible_input(int current, Uint64 now);
   void change_input(const Puzzle&, int direction, Uint64 now, bool reduced);
   bool skip_logo();
   // Keep some ink on the paper while crossing between the board and its menus.
   static float menu_fade(float ms) { return smooth(ms / 170); }
   static float menu_reveal(float ms) { return menu_fade(ms - 54); }
   float handoff_delay() const { return std::max(0.f, swap_ms - previous_ms - 110); }
-  float input_travel_ms() const { return view == Xor ? 460.f : 300.f + handoff_delay(); }
+  float input_travel_ms() const {
+    if (view == Xor) return 460.f;
+    return (sort_start >= 0 ? 520.f : 300.f) + handoff_delay();
+  }
 };
 struct Editor {
   std::optional<Intro> intro;
@@ -68,7 +108,7 @@ struct Editor {
   float intro_scale() const;
   void intro_button(Pt, float, float, std::string id, std::string label, bool enabled = true);
   bool intro_hot(const Control& c) const;
-  bool pointing_at_intro() const;
+  bool pointing_at_control() const;
   bool lifting_input() const;
   void prepare_stage_map();
   void stage_controls();
@@ -90,6 +130,21 @@ struct Editor {
   Session s;
   std::optional<Playback> playback;
   std::optional<ExecutionTrace> cascade;
+  // Only the ink on the board lags behind a case change. Inspection,
+  // replay and saving always use the newly selected input.
+  struct InputExchange {
+    static constexpr float travel = 520;
+    Trace before;
+    float lead = travel;
+    float remaining = travel;
+  };
+  std::optional<InputExchange> exchange;
+  bool awaiting_signal(NodeId id) const {
+    return exchange && cascade && cascade->layer.at(id) > sounded_layer;
+  }
+  const Trace& printed_values(const Trace& live, NodeId id) const {
+    return awaiting_signal(id) ? exchange->before : live;
+  }
   int sounded_layer = -1;
   Uint64 pass_hit_ns = 0;  // First frame that actually delivered the last layer and its sound.
   float layer_ms = 0;  // Hold the inspection tempo until the last signal arrives.
@@ -98,7 +153,8 @@ struct Editor {
   Uint64 drag_at = 0;
   static constexpr float drag_settle_ms = 95;
   EdgeId plugged = 0;  // Last edit for the tutorial, even after its pulse has ended.
-  std::map<EdgeId, Uint64> connection_times;
+  struct Contact { Uint64 time; Side side = Side::In; };
+  std::map<EdgeId, Contact> connections;
   Pt rejected{};
   std::optional<PortRef> snap_target;
   Uint64 snap_at = 0;
@@ -183,6 +239,8 @@ struct Editor {
   EdgeId edge_id = 0;
   int bend = -1;
   Gesture gesture = Gesture::None;
+  PortRef pressed_socket;  // From mouse-down to the first pull or click release.
+  bool holding_socket() const { return gesture == Gesture::Reconnect && !draft; }
   bool keyboard_focus = false, moved = false, shift = false, placed_on_down = false;
   bool mouse_after_focus = false;  // Moving the pointer can change the hint without moving the Tab stop.
   std::optional<Graph> preview;
@@ -202,6 +260,7 @@ struct Editor {
   Box library_card(size_t position) const;
   void scroll_library(int direction);
   void draw_library_cards(Draw&, Uint64 now_ns);
+  static constexpr float tray_gate_scale = 61.f / (135 * kPrimitiveScale);
   void draw_tray_piece(Draw&, const Control&, const Node&, int limit, int used, int requested, bool hot,
                        float step);
   Box draw_pickup(Draw&, Pt cursor, Pt target, PiecePose);
@@ -266,6 +325,10 @@ struct Editor {
   bool current_result() const {
     return s.checked && !(editing && invalid_constant) && same_circuit(graph(), *s.checked);
   }
+  // A held edit has no verdict. Esc can reveal the original check without rerunning it.
+  bool showing_result() const {
+    return !draft && !armed && !paste && !editing && current_result() && s.verdict;
+  }
   bool on_board(Pt) const;
   bool placement_area(Pt) const;
   Pt placement_point(Pt screen_pt) const;
@@ -276,11 +339,15 @@ struct Editor {
   void switch_workspace(std::string id, int slot, OpenMode mode = OpenMode::Resume);
   void tutorial_controls();
   TutorialCue tutorial_cue(const Trace&) const;
+  std::optional<Box> tutorial_drop(Pt suggested) const;
+  std::string gate_formula(const Node&, const Trace&, const WirePreview*, std::optional<double> goal) const;
   Box check_tag() const;
   void draw_check_tag(Draw&, const std::string&, bool next) const;
   bool tutorial_check_at(Pt) const;
   int comparison_case() const;
-  bool draw_tutorial(Draw&, const Trace&, Box keyboard_hint, std::span<const Segment> wires, Uint64 now, float flow_ms);
+  std::string input_label(int sample) const;
+  bool draw_tutorial(Draw&, const Trace&, const WirePreview*, Box keyboard_hint, std::span<const Segment> wires,
+                     Uint64 now, float flow_ms);
   std::string open_profile();
   bool save(bool prefs = false);
   void say(std::string, bool undo = false);
@@ -293,10 +360,12 @@ struct Editor {
   void zoom(Pt, double);
   void apply(Graph, bool clear_fold = true);
   void inspect();
-  void show_input_flow();
+  void begin_signal(int previous);
+  void clear_signal();
+  void show_input_flow(int previous = -1);
   void sync_case_focus();
   void focus_after_pass();
-  void sample(int);
+  void sample(int, bool trace_change = false);
   void undo(bool redo = false);
   void remove();
   void arm(int index, bool saved);
@@ -316,11 +385,16 @@ struct Editor {
   void focus_board();
   bool board_key(SDL_Keycode, SDL_Keymod);
   std::optional<PortRef> board_pin() const;
-  std::optional<PortRef> snap_input(Pt world_pt) const;
+  std::optional<PortRef> wire_handle(Pt world_pt) const;
+  std::optional<PortRef> snap_port(Pt world_pt) const;
+  void start_wire(PortRef);
+  void drop_wire(Pt world_pt, bool dragged);
   const Edge* swap_partner(PortRef to) const;
-  const char* wire_rejection(PortRef to) const;  // Active draft; nullptr if it can be dropped here.
+  const char* wire_rejection(PortRef tip) const;  // Active draft; nullptr if it can be dropped here.
+  Graph connected_graph(PortRef tip) const;       // Same validated edit for preview and release.
   std::optional<Pt> board_point() const;
   Pt drop_point() const;
+  Pt keyboard_drop(Pt preferred) const;
   Box draw_board_focus(Draw&, const Trace&) const;
   void wheel(Pt, float, float, SDL_Keymod);
   bool finish_wire(PortRef);

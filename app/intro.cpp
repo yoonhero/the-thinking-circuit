@@ -7,7 +7,7 @@
 namespace nnc {
 using namespace intro_art;
 static constexpr float table_start_ms = 1090;
-static constexpr float swap_time = 370;
+static constexpr float branch_ms = 1310;
 static Pt cell(int i) { return {-264.f + (i % 2) * 128.f, -58.f + (i / 2) * 128.f}; }
 static const char* board_label(const Session& s, const Intro& scene) {
   return s.text(scene.first_visit ? "Build circuit" : "Back to board", "작업대로");
@@ -42,8 +42,7 @@ void Editor::go_home() {
     return;
   }
   if (platform) platform->stop_sounds();
-  cascade.reset();
-  last_check.reset();
+  clear_signal();
   showing_hint = false;
   notice.clear();
   open_intro(Intro::Lobby);
@@ -74,18 +73,30 @@ void Editor::open_intro(Intro::View view, bool first_visit) {
   scene.arrived = 0;
   scene.first_visit = first_visit;
   scene.sample = first_visit ? s.first_example.value_or(s.sample) : s.sample;
+  if (view == Intro::Example && s.puzzle.id == "2-2")
+    scene.sort_start = sorter_start(graph());
   scene.revealing = view == Intro::Xor && first_visit && !s.settings.reduced;
   if (view == Intro::Map) {
     scene.from_board = !home && has_session;
     prepare_stage_map();
   }
 }
+// Before the opening exchange the player is still looking at the last
+// checked input. Both navigation and a quick exit must start from that pair.
+bool Intro::take_visible_input(int current, Uint64 now) {
+  if (arrived || elapsed_ms(now, started) >= swap_ms - turn_ms()) return false;
+  sample = current;
+  swap_ms = 0;
+  return true;
+}
 void Editor::enter_board() {
   const bool first = intro->first_visit;
-  const int selected = intro->sample;
   const auto now = SDL_GetTicksNS();
+  const bool held = intro->take_visible_input(s.sample, now);
+  const int selected = intro->sample;
   if (!s.settings.reduced && !intro->revealing && intro->departing.empty() && intro->view != Intro::Review) {
     hold_intro(now);
+    if (held) intro->previous_ms = branch_ms;
     board_entry = std::move(intro);
     board_entry->started = now;
   }
@@ -115,13 +126,6 @@ void Editor::intro_button(Pt p, float width, float height, std::string id, std::
 bool Editor::intro_hot(const Control& c) const {
   // A stationary pointer still belongs to the page that sent us here.
   return mouse_after_focus ? c.box.has(mouse) : keyboard_focus && focus == c.id;
-}
-bool Editor::pointing_at_intro() const {
-  if (!intro || page != Page::None || !mouse_after_focus || intro->revealing || !intro->departing.empty())
-    return false;
-  return std::any_of(controls.begin(), controls.end(), [&](const auto& c) {
-    return c.enabled && c.box.has(mouse) && (pressed_control.empty() || pressed_control == c.id);
-  });
 }
 bool Editor::lifting_input() const {
   return intro && intro->view == Intro::Example && !intro->departing.empty() &&
@@ -174,11 +178,12 @@ void Intro::change_input(const Puzzle& puzzle, int direction, Uint64 now, bool r
   const auto& names = puzzle.input_names;
   const auto& before = puzzle.cases[sample].inputs;
   const auto& after = puzzle.cases[next].inputs;
-  const float remaining = std::max(0.f, swap_ms - elapsed_ms(now, started));
-  swap_ms = direction == 0 ? remaining : 0;
+  const float remaining = arrived ? 0.f : std::max(0.f, swap_ms - elapsed_ms(now, started));
+  if (direction) swap_ms = 0;
+  else if (swap_ms <= turn_ms()) swap_ms = remaining;
   if (!reduced && names.size() == 2 && before != after &&
       before.at(names[0]) == after.at(names[1]) && before.at(names[1]) == after.at(names[0]))
-    swap_ms = swap_time - remaining;
+    swap_ms = std::max(0.f, turn_ms() - remaining);
   departing.clear();
   from_board = false;
   sample = next;
@@ -246,9 +251,11 @@ void Editor::intro_action(std::string id) {
     }
   } else if (id == "intro-swap" || id == "intro-prev" || id == "intro-replay") {
     const int direction = (id == "intro-swap") - (id == "intro-prev");
-    intro->change_input(s.puzzle, direction, SDL_GetTicksNS(), s.settings.reduced);
+    const auto now = SDL_GetTicksNS();
+    if (direction) intro->take_visible_input(s.sample, now);
+    intro->change_input(s.puzzle, direction, now, s.settings.reduced);
     intro->revealing = view == Intro::Xor && !s.settings.reduced;
-    sound("connect");
+    sound("page");
   } else if (id.starts_with("intro-dot-")) {
     intro->departing.clear();
     intro->revealing = false;
@@ -257,7 +264,7 @@ void Editor::intro_action(std::string id) {
     if (index == intro->sample) return;
     intro->sample = index;
     intro->started = SDL_GetTicksNS();
-    sound("connect");
+    sound(index == 1 || index == 2 ? "output" : "blocked");
   }
   if (intro && intro->first_visit && intro->sample != s.first_example.value_or(s.sample)) {
     // Looking at the first lesson alone doesn't start a run. Picking an input does.
@@ -382,14 +389,18 @@ void xor_table(Draw& d, const Editor& e, const Intro& scene, float a) {
 
 constexpr float mid = -36, side = 286;
 float row(int i, int n) { return mid + (i - (n - 1) / 2.f) * (n == 3 ? 96 : 124); }
+float input_row(const Intro& scene, int i, int count) {
+  if (scene.sort_start >= 0) return mid + (i == scene.sort_start ? -80.f : 80.f);
+  return row(i, count);
+}
 Pt input_position(const Intro& scene, const Puzzle& puzzle, int i, float ms) {
   const auto& names = puzzle.input_names;
-  const float y = row(i, names.size());
+  const float y = input_row(scene, i, names.size());
   if (ms >= scene.swap_ms) return {-side, y};
   const auto& values = puzzle.cases[scene.sample].inputs;
   const float arc = values.at(names[i]) < values.at(names[1 - i]) ? -42.f : 42.f;
-  const float t = smooth((scene.swap_ms - ms) / swap_time);
-  return {-side + arc * std::sin(t * 3.141593f), std::lerp(y, row(1 - i, 2), t)};
+  const float t = smooth((scene.swap_ms - ms) / scene.turn_ms());
+  return {-side + arc * std::sin(t * 3.141593f), std::lerp(y, input_row(scene, 1 - i, 2), t)};
 }
 void input_value(Draw& d, Pt center, double value, float z = 1, float zoom = 1, float t = 0, float a = 1,
                  bool from_equation = false) {
@@ -402,7 +413,80 @@ void input_value(Draw& d, Pt center, double value, float z = 1, float zoom = 1, 
   d.centered(text, center, Font::Value, fade(ink, a), type);
 }
 
-// Render only the relation between the puzzle's own inputs and targets, never a solution graph.
+// The lower row is the sum the player just made. Keep that row in place
+// while a second impression of the same number travels up to the other row.
+constexpr Pt bend_center{-79, mid + 9};
+constexpr float bend_scale = .65f;
+constexpr Pt minus_center{-138, mid - 80};
+void split_example(Draw& d, Editor& e, Intro& scene, float ms) {
+  const auto& item = e.s.puzzle.cases.at(scene.sample);
+  const auto& names = e.s.puzzle.input_names;
+  const double diff = item.inputs.at(names[scene.sort_start]) - item.inputs.at(names[1 - scene.sort_start]);
+  const double amount = std::max(0., diff);
+  const float age = ms - scene.swap_ms;
+  const float recall = scene.swap_ms > scene.turn_ms() ? smooth((-age / scene.turn_ms() - .5f) * 2) : 0;
+  const Node relu{.kind = Kind::Relu};
+  // Read the difference on the way into the bend. During the opening
+  // exchange it belongs to the earlier pair until that pair leaves.
+  const float inlet = bend_center.x + port(relu, Side::In).x * bend_scale;
+  const float ready = recall > 0 ? recall : smooth((age + 100) / 210);
+  const auto delta = number(recall > 0 ? -diff : diff);
+  const float width = d.text_width(delta, Font::Constant) * 1.2f;
+  d.centered(delta, {inlet - 30 - width / 2, bend_center.y}, Font::Constant, fade(grey, ready), 1.2f);
+  d.stroke({{inlet - 22, bend_center.y}, {inlet - 5, bend_center.y}}, 2.3f, fade(grey, ready));
+  const float socket = bend_center.x + port(relu, Side::Out).x * bend_scale;
+  constexpr float fork = 20;
+  const float push = bounce((age - 270) / 270) + bounce((age - branch_ms) / 270);
+  if (e.intro || !scene.first_visit)
+    draw_gate(d, relu, bend_center, bend_scale, age >= -100 && amount > 0, 1, GateView::Board, 1,
+              {1 + .08f * push, 1 + .11f * push});
+  d.stroke({{socket + 5, bend_center.y}, {fork, bend_center.y}}, 2.3f, green);
+  d.disc(fork, bend_center.y, 3.8f + 2 * push, green);
+  auto numeral = [&](double n, Pt p, Color ink, float scale) {
+    const auto text = number(n);
+    d.centered(text, p, Font::Value, ink, scale * std::min(1.6f, 62 / d.text_width(text, Font::Value)));
+  };
+  for (int i : {0, 1}) {
+    const bool top = i == 1;
+    const char* name = top ? "lo" : "hi";
+    const float y = mid + (top ? -80.f : 80.f);
+    const float elapsed = age - (top ? branch_ms : 270);
+    const float t = smooth(elapsed / 620);
+    const float hit = bounce((elapsed - 620) / 330);
+    const float stamp = top ? smooth((elapsed - 330) / 260) : 1;
+    const float answer = top ? smooth((elapsed - 555) / 112) : 1;
+    if (!top || e.intro || !scene.carries_minus())
+      d.rect(minus_center.x - 14, y - 2, 28, 4, fade(ink, stamp));
+    if (!top) d.rect(-140, y - 14, 4, 28, ink);
+    for (int dir : {-1, 1}) {
+      d.rect(142, y + dir * 5 - 1.75f, 23, 3.5f, fade(ink, stamp));
+      const float x = side + dir * (36 + 4 * hit);
+      d.stroke({{x - dir * 9, y - 31}, {x, y - 31}, {x, y + 31}, {x - dir * 9, y + 31}},
+               2.2f, top && !answer ? grey : green);
+    }
+    d.centered(name, {side + 70, y}, Font::Constant, grey);
+    numeral(item.target.at(name), {side, y}, fade(green, answer), 1 + .1f * hit);
+    const float before = top ? 0 : recall;
+    if (!top && before < 1 && t < .6f)
+      d.frame(fork - 11, y - 11, 22, 22, 2, fade(grey, .6f * (1 - before) * (1 - smooth(t / .6f))), 2);
+    const float branch = before > 0 ? 1 : t;
+    if (branch > 0) {
+      const float end = y + (top ? 28 : -28);
+      d.stroke({{fork, bend_center.y}, {fork, std::lerp(bend_center.y, end, branch)}}, 2.3f,
+               fade(green, before > 0 ? .48f * before : 1 - .52f * t));
+      const Pt p{fork, std::lerp(bend_center.y, y, branch)};
+      const float alpha = std::max(before, smooth(t * 5));
+      d.disc(p.x, p.y, 21, fade(paper, alpha));
+      numeral(before > 0 ? 0 : amount, p, fade(green, alpha), .65f + .35f * branch + .12f * hit);
+    }
+    if (e.intro && elapsed >= 620 && scene.arrived <= i) {
+      scene.arrived = i + 1;
+      if (!e.s.settings.reduced && elapsed < 740) e.sound(top ? "layer1" : "layer0");
+    }
+  }
+}
+
+// Show the relationship between inputs and targets without drawing a solution graph.
 void example(Draw& d, Editor& e, Intro& scene, float ms) {
   const auto& puzzle = e.s.puzzle;
   const auto& sample = puzzle.cases.at(scene.sample);
@@ -432,12 +516,13 @@ void example(Draw& d, Editor& e, Intro& scene, float ms) {
   d.centered(e.s.text("Input", "입력"), {-side, -192}, Font::Goal, grey);
   d.centered(e.s.text("Output", "출력"), {side, -192}, Font::Goal, grey);
   for (int i = 0; i < inputs; ++i) {
-    const float y = row(i, inputs);
+    const float y = input_row(scene, i, inputs);
     d.centered(puzzle.input_names[i], {-side - 70, y}, Font::Constant, grey);
     if ((e.intro || !scene.first_visit) && !e.lifting_input())
       input_value(d, input_position(scene, puzzle, i, ms), value(i));
   }
 
+  if (scene.sort_start >= 0) return split_example(d, e, scene, ms);
   const bool neuron = puzzle.id == "1-3", maximum = puzzle.id == "2-1";
   const bool expression = neuron || maximum || puzzle.id == "1-2";
   if (neuron) {
@@ -516,15 +601,19 @@ void Editor::finish_board_entry() {
   if (returning) returning->start = guide_started;
 }
 
-// Move only the example's inputs. Wires, operations and outputs belong to the live board.
+// Keep the incoming values and the reused bend on the same sheet of paper.
 void Editor::draw_board_entry(Draw& d, Uint64 now) {
   auto& lesson = *board_entry;
   const float elapsed = elapsed_ms(now, lesson.started);
   const bool menu = lesson.view == Intro::Lobby || lesson.view == Intro::Map;
   constexpr float dissolve = 120, settle = 95;
   const float travel = lesson.first_visit ? lesson.input_travel_ms() : dissolve;
+  // On the sorter, wait for the moving terminals to line up before the
+  // original wires become visible underneath them.
+  const bool sorting = lesson.first_visit && lesson.sort_start >= 0;
+  const float show_board = sorting ? travel - 230 : dissolve;
   const float reveal = menu ? Intro::menu_reveal(elapsed)
-                            : smooth((elapsed - dissolve) / (travel + settle - dissolve));
+                            : smooth((elapsed - show_board) / (travel + settle - show_board));
   if (reveal >= 1 || s.settings.reduced || page != Page::None) {
     board_entry.reset();
     return;
@@ -546,14 +635,43 @@ void Editor::draw_board_entry(Draw& d, Uint64 now) {
   const bool equation = lesson.view == Intro::Xor;
   const float z = intro_scale();
   const float takeoff = lesson.handoff_delay() + 40;
-  const float t = motion_ease((elapsed - takeoff) / (travel - takeoff), {.35f, 0}, {.24f, 1});
+  const float align = sorting ? travel - 125 : travel;
+  const float t = motion_ease((elapsed - takeoff) / (align - takeoff), {.35f, 0}, {.24f, 1});
   const auto& inputs = s.puzzle.input_names;
   const float a = 1 - smooth((elapsed - travel) / settle);
+  if (sorting) {
+    for (const auto& gate : graph().nodes) {
+      if (gate.kind != Kind::Relu) continue;
+      const auto to = screen(anchor(gate));
+      const Pt at{std::lerp(w / 2.f + bend_center.x * z, to.x, t),
+                  std::lerp(h / 2.f + bend_center.y * z, to.y, t)};
+      const auto& pair = s.puzzle.cases[s.sample].inputs;
+      const bool active = pair.at(inputs[lesson.sort_start]) > pair.at(inputs[1 - lesson.sort_start]);
+      draw_gate(d, gate, at, std::lerp(bend_scale * z, float(s.camera.z), t), active, a);
+      break;
+    }
+    if (lesson.carries_minus()) {
+      for (const auto& c : controls) {
+        if (c.id != "part-0" || !c.enabled) continue;
+        const float u = motion_ease((elapsed - 100) / (travel - 100), {.38f, 0}, {.36f, 1});
+        const auto p = c.box.center();
+        const float x = std::lerp(w / 2.f + minus_center.x * z, p.x, u) - 64 * z * std::sin(std::sqrt(u) * 3.141593f);
+        const float y = std::lerp(h / 2.f + minus_center.y * z, p.y - 4, u);
+        const float unfold = smooth((u - .06f) / .30f);
+        const Node minus{.kind = Kind::Sub};
+        const float scale = std::lerp(28 * z / body_box(minus).w, tray_gate_scale, u);
+        d.rect(x - 14 * z, y - 2 * z, 28 * z, 4 * z, fade(ink, 1 - unfold));
+        draw_gate(d, minus, {x, y}, scale, false, unfold * a, GateView::Tray);
+        break;
+      }
+    }
+  }
   for (size_t i = 0; i < inputs.size(); ++i) {
     const auto* node = graph().find(io_node(graph(), inputs[i]));
     const auto to = screen(anchor(*node));
     const Pt from = equation ? operands[i] : input_position(lesson, s.puzzle, i, lesson.previous_ms + elapsed);
-    const Pt center{std::lerp(w / 2.f + from.x * z, to.x, t), std::lerp(h / 2.f + from.y * z, to.y, t)};
+    Pt center{std::lerp(w / 2.f + from.x * z, to.x, t), std::lerp(h / 2.f + from.y * z, to.y, t)};
+    if (lesson.sort_start == 1) center.x += (i ? 46 : -46) * z * std::sin(t * 3.141593f);
     input_value(d, center, s.puzzle.cases.at(s.sample).inputs.at(inputs[i]), z, s.camera.z, t, a, equation);
   }
 }

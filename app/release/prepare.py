@@ -13,6 +13,8 @@ HERE = Path(__file__).resolve().parent
 NAME = "The Thinking Circuit Demo"
 BUNDLE = NAME + ".app"
 ARCHS = ("arm64", "x86_64")
+TRACKS = ("01-Crossed-Wires", "02-One-More", "03-Now-You-Dont", "04-Mind-the-Step",
+          "05-Two-Floors-Down", "06-Time-and-a-Half", "07-Swap-Meet", "08-Just-One")
 
 
 def require(ok, reason):
@@ -30,6 +32,7 @@ def check_files(app, steam):
         files.add(c/"CodeResources")
     art = "icon.png add.svg sub.svg addc.svg mulc.svg relu.svg relu-on.svg pin-in.svg pin-out.svg chip.svg trace.svg"
     files.update(c/"Resources/art"/name for name in art.split())
+    files.update(c/"Resources/music"/(name + ".flac") for name in TRACKS)
     for path in app.rglob("*"):
         require(not path.is_symlink() and (path.is_dir() or path in files),
                 f"Unexpected file in demo bundle: {path}")
@@ -118,7 +121,7 @@ def mac_test(app, destination, temp, version, build):
     subprocess.run(["ditto", "-x", "-k", archive, unpacked.parent], check=True)
     require((unpacked/"START-HERE.txt").read_text(encoding="utf-8") == guide, "Missing tester instructions")
     require(check_bundle(unpacked/BUNDLE, False) == (version, build), "Package version mismatch")
-    exe = unpacked/BUNDLE/"Contents/MacOS"/NAME
+    exe = (unpacked/BUNDLE/"Contents/MacOS"/NAME).resolve(strict=True)
     for arch in ARCHS:
         for script in ("lobby", "keyboard", "trace"):
             subprocess.run(["arch", "-"+arch, exe, "--script", script], check=True, timeout=45,

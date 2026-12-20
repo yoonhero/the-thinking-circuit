@@ -20,7 +20,7 @@ void Editor::layer_sound(const ExecutionTrace& trace, int step) {
         active = true;
     }
   if (active)
-    sound("layer" + std::to_string(step));
+    sound("layer" + std::to_string(std::min(step, 7)));
   else if (zero)
     sound("blocked");
 }
@@ -243,7 +243,10 @@ Box Editor::node_bounds(const Node& n) const {
 Box Editor::detail_box(const Node& n, float center_x, float width, float height) const {
   auto area = node_bounds(n);
   float x = std::clamp(center_x - width / 2, 10.f, w - width - 10);
-  float above = area.y - height - 16;
+  // Keep the live equations legible while tabbing between the two branches.
+  const bool equation = !playback && !definition_edit && s.guide && s.puzzle.id == "2-2" &&
+                        (n.kind == Kind::Sub || n.kind == Kind::Add);
+  float above = area.y - height - (equation ? 40 : 16);
   float below = area.y + area.h + 16;
   constexpr float top = kHeaderHeight + 8;
   float bottom = std::max(top, dock_box().y - height - 8);

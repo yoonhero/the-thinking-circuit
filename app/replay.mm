@@ -2,9 +2,10 @@
 #import <AppKit/AppKit.h>
 #include <SDL3_ttf/SDL_ttf.h>
 #include "editor.hpp"
-#include "cues.hpp"
+#include "audio.hpp"
 #include "replay.hpp"
 #include <algorithm>
+#include <cmath>
 #include <stdexcept>
 
 namespace nnc {
@@ -138,7 +139,13 @@ void keyboard_journey(Editor& a, Draw& draw, const std::map<int, std::string>& s
   key(a, SDLK_TAB);
   require(a.focus == "puzzles", "Canvas trapped Tab");
   auto place = [&](SDL_Keycode part, int dx, int dy) {
+    // The route is relative to board centre. A new preview may start on
+    // either side of it when the previous part occupies that space.
+    const auto centre = a.placement_point({a.w * .5f, a.h * .5f});
     key(a, part);
+    const auto preview = a.placement_point(a.drop_point());
+    dx += std::lround((centre.x - preview.x) / 40);
+    dy += std::lround((centre.y - preview.y) / 40);
     for (int i = 0; i < std::abs(dx); ++i)
       key(a, dx < 0 ? SDLK_LEFT : SDLK_RIGHT, SDL_KMOD_SHIFT);
     for (int i = 0; i < std::abs(dy); ++i)
@@ -169,7 +176,7 @@ void keyboard_journey(Editor& a, Draw& draw, const std::map<int, std::string>& s
     key(a, SDLK_W);
     pin({source, Side::Out, 0});
     key(a, SDLK_RETURN);
-    require(a.draft && a.draft->from.node == source, "Output did not start wire");
+    require(a.draft && a.draft->fixed.node == source, "Output did not start wire");
   };
   auto connect_to = [&](NodeId dest, int slot) {
     pin({dest, Side::In, slot});
@@ -234,6 +241,9 @@ void keyboard_journey(Editor& a, Draw& draw, const std::map<int, std::string>& s
   printf("[keyboard] empty → 4/6 case 5 → 6/6, 9 wires; SDL key events only\n");
 }
 void trace_journey(Editor& a, Draw& draw, const std::map<int, std::string>& shots) {
+  // Exercise the decoder relative to the relocated executable in both slices of the ZIP.
+  for (const auto& song : load_album())
+    require(!song.empty(), "Missing or truncated music in the game bundle");
   a.s.guide = false;  // Exercise normal playback. campaign_test covers the slower guided clock.
   auto snapshot = [&](int i) { frame(a, draw, shots.contains(i) ? shots.at(i) : ""); };
   const auto g = a.graph();
@@ -246,7 +256,7 @@ void trace_journey(Editor& a, Draw& draw, const std::map<int, std::string>& shot
             "Trace changed verdict");
     require(t.at(g, 0).node.size() == 2 && t.at(g, 1).node.size() == 4, "Independent layer order");
   }
-  for (auto name : {"place", "plug", "pick", "remove", "connect", "reject", "restore", "layer1", "blocked", "waiting", "miss",
+  for (auto name : {"place", "plug", "pick", "cancel", "remove", "connect", "swap", "reject", "restore", "layer1", "blocked", "waiting", "miss",
                     "output", "pass", "save"}) {
     auto samples = cue_samples(name, 100);
     require(!samples.empty() && cue_samples(name, 0).empty(), "Missing cue or mute");
@@ -255,13 +265,6 @@ void trace_journey(Editor& a, Draw& draw, const std::map<int, std::string>& shot
   require(cue_samples("waiting", 100) != cue_samples("miss", 100) &&
               cue_samples("waiting", 100) != cue_samples("blocked", 100),
           "Missing connections sounded like wrong answers or inactive gates");
-  CueMix mix;
-  float two[] = {.6f, .12f};
-  mix.add(two);
-  mix.add(two);
-  float buffer[3];
-  mix.read(buffer);
-  require(buffer[0] < 1 && buffer[0] > .9f && buffer[1] == .24f && buffer[2] == 0, "Concurrent cue mixing");
   key(a, SDLK_SPACE);
   snapshot(0);
   auto hi = io_node(g, "hi");

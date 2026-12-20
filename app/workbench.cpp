@@ -2,6 +2,7 @@
 #include <SDL3/SDL_main.h>
 #include <SDL3_ttf/SDL_ttf.h>
 #include "editor.hpp"
+#include "audio.hpp"
 #include "capture.hpp"
 #include "replay.hpp"
 #include "timing.hpp"
@@ -125,7 +126,7 @@ int main(int argc, char** argv) try {
 #ifdef TTC_DEMO
   constexpr auto name = "The Thinking Circuit Demo";
   constexpr auto org = "The Thinking Circuit";
-  constexpr auto profile = "Demo";
+  constexpr auto profile = "Demo Review 29";
 #else
   constexpr auto name = "The Thinking Circuit";
   constexpr auto org = "NN Complete";
@@ -147,7 +148,16 @@ int main(int argc, char** argv) try {
   SDL_RaiseWindow(a.win);
   std::unique_ptr<Draw> draw(Draw::create(a.win, 2));
   draw->clear(kBoard);
-  std::unique_ptr<Platform> platform(Platform::create(a.win, [&](auto k, auto v) { a.action(k, v); }));
+  auto update_audio = [&] {
+    auto flags = SDL_GetWindowFlags(a.win);
+    bool focused = (flags & SDL_WINDOW_INPUT_FOCUS) && !(flags & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN));
+    a.platform->update_audio(audio_scene(a, focused));
+  };
+  std::unique_ptr<Platform> platform(Platform::create(a.win, [&](auto k, auto v) {
+    a.action(k, v);
+    // AppKit can keep control of the run loop during continuous slider tracking.
+    update_audio();
+  }));
   a.platform = platform.get();
   a.s.settings.reduced = platform->reduce_motion();
   a.s.start(preset.empty() ? campaign().front() : sort2(), a.w, a.h - kHeaderHeight);
@@ -217,6 +227,7 @@ int main(int argc, char** argv) try {
       int choice = 0;
       quit = SDL_ShowMessageBox(&prompt, &choice) && choice == 1;
     }
+    update_audio();
     if (!drawable) {
       SDL_Delay(1);
       continue;
@@ -227,7 +238,7 @@ int main(int argc, char** argv) try {
     if (defer_crop) a.crop_save=false;
     a.render(*draw);
     if (hand) {
-      if (a.pointing_at_intro()) {
+      if (a.pointing_at_control()) {
         if (SDL_GetCursor() != hand) SDL_SetCursor(hand);
       } else if (SDL_GetCursor() == hand) SDL_SetCursor(SDL_GetDefaultCursor());
     }

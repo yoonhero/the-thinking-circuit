@@ -1,5 +1,6 @@
 #pragma once
 #include "judge.hpp"
+#include "music.hpp"
 #include <array>
 #include <filesystem>
 
@@ -16,8 +17,10 @@ struct Saved {
   bool operator==(const Saved&) const = default;
 };
 struct Settings {
-  bool grid = true, reduced = false, sound = false;
-  int volume = 35;
+  bool grid = true, reduced = false;
+  bool sound = true, music = true;
+  int volume = 70, music_volume = 30;
+  int music_track = 0;
   Language language = Language::English;
 };
 struct Workspace {

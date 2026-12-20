@@ -54,6 +54,13 @@ class ReleaseTests(unittest.TestCase):
             for name in ["icon.png", "trace.svg", "relu.svg", "relu-on.svg", "add.svg", "sub.svg",
                          "addc.svg", "mulc.svg", "chip.svg", "pin-in.svg", "pin-out.svg"]:
                 (art/name).write_bytes(b"fixture")
+            music = c/"Resources/music"
+            music.mkdir()
+            for track in prepare.TRACKS[:-1]:
+                (music/(track + ".flac")).write_bytes(b"fixture")
+            with self.assertRaisesRegex(ValueError, "Missing 08-Just-One.flac"):
+                prepare.check_files(app, True)
+            (music/"08-Just-One.flac").write_bytes(b"fixture")
             prepare.check_files(app, True)
             with self.assertRaisesRegex(ValueError, "Unexpected file"):
                 prepare.check_files(app, False)

@@ -196,9 +196,15 @@ void paperEntrance(NSView* view, bool reduced, CGFloat dx, CGFloat dy, CGFloat s
   } else if (self.toggle) {
     if (focused)
       paint(NSInsetRect(box, 1, 1), 4, rgb(0xf0f2e8), rgb(ink), 1.5);
-    [rgb(line) setFill];
-    NSRectFill(NSMakeRect(0, h - 1, w, 1));
-    text(self.title, NSMakeRect(13, cy - 10, w - 100, 25), 15, fg);
+    BOOL channel = [self.identifier isEqual:@"music"] || [self.identifier isEqual:@"sound"];
+    if (channel) {
+      NSString* level = [NSString stringWithFormat:@"%ld%%", (long)self.volume];
+      text(level, NSMakeRect(w - 146, cy - 8, 72, 20), 13, rgb(mute), NSTextAlignmentRight, true);
+    } else {
+      [rgb(line) setFill];
+      NSRectFill(NSMakeRect(0, h - 1, w, 1));
+    }
+    text(self.title, NSMakeRect(13, cy - 10, w - (channel ? 170 : 100), 25), 15, fg);
     NSRect track = NSMakeRect(w - 56, cy - 11, 42, 22);
     paint(track, 11, self.state == NSControlStateValueOn ? rgb(teal) : rgb(line));
     paint(NSMakeRect(track.origin.x + 4 + 20 * self.knobProgress, track.origin.y + 4, 14, 14), 7,
@@ -251,14 +257,39 @@ void paperEntrance(NSView* view, bool reduced, CGFloat dx, CGFloat dy, CGFloat s
 @implementation NNCVolumeCell
 - (void)drawBarInside:(NSRect)r flipped:(BOOL)flipped {
   NSRect b = self.controlView.bounds;
-  CGFloat step = (NSWidth(b) - 8) / 24.;
-  for (int i = 0; i < 24; ++i)
-    paint(NSMakeRect(4 + step * i, NSMidY(b) - 11, std::max(3., step - 4.), 22), 2,
-          rgb(i < self.doubleValue * .24 ? (self.muted ? mute : teal) : line));
-  if (self.controlView.window.firstResponder == self.controlView)
+  // One segment per native slider step. Leave room at either end for the handle.
+  NSInteger count = self.numberOfTickMarks - 1;
+  CGFloat x = NSWidth([self knobRectFlipped:flipped]) / 2;
+  CGFloat step = (NSWidth(b) - 2 * x) / count;
+  for (NSInteger i = 0; i < count; ++i)
+    paint(NSMakeRect(x + step * i + 1, NSMidY(b) - 5, step - 2, 10), 1.5,
+          rgb(self.doubleValue > [self tickMarkValueAtIndex:i] ? (self.muted ? mute : teal) : line));
+  if (self.controlView.window.firstResponder == self.controlView) {
+    [rgb(ink) setStroke];
     [[NSBezierPath bezierPathWithRoundedRect:NSInsetRect(b, 1, 1) xRadius:4 yRadius:4] stroke];
+  }
 }
+- (void)drawTickMarks {}
 - (void)drawKnob:(NSRect)knobRect {
+  CGFloat x = NSMidX(knobRect), y = NSMidY(self.controlView.bounds);
+  paint(NSMakeRect(x - 9, y - 9, 18, 18), 9, rgb(paper), rgb(self.muted ? mute : ink), 2);
+  paint(NSMakeRect(x - 3, y - 3, 6, 6), 3, rgb(self.muted ? mute : ink));
+}
+@end
+
+// AppKit owns the menu and its keyboard navigation. Only the closed control is printed here.
+@interface NNCMusicPicker : NSPopUpButton
+@end
+@implementation NNCMusicPicker
+- (BOOL)isFlipped { return YES; }
+- (BOOL)acceptsFirstResponder { return self.enabled; }
+- (void)drawRect:(NSRect)dirty {
+  const bool focused = self.window.firstResponder == self;
+  const auto b = self.bounds;
+  paint(NSInsetRect(b, 1, 1), 4, rgb(0xf2f4e9), rgb(focused ? ink : line), focused ? 1.7 : 1);
+  text(self.titleOfSelectedItem, NSMakeRect(12, NSMidY(b) - 10, NSWidth(b) - 40, 24),
+       14, rgb(self.enabled ? ink : mute));
+  symbol(@"chevron.down", NSMakeRect(NSWidth(b) - 25, NSMidY(b) - 6, 12, 12));
 }
 @end
 
@@ -269,8 +300,6 @@ void paperEntrance(NSView* view, bool reduced, CGFloat dx, CGFloat dy, CGFloat s
   NNCFlipped* _content;
   NSMutableArray<NSControl*>* _order;
   NNCDisplayDemo* _demo;
-  NSTextField* _percent;
-  NSSlider* _volume;
   BOOL _keyboard;
 }
 - (instancetype)initWithFrame:(NSRect)r action:(void (^)(NSString*, NSString*))action {
@@ -330,35 +359,56 @@ void paperEntrance(NSView* view, bool reduced, CGFloat dx, CGFloat dy, CGFloat s
   if (NSApp.currentEvent.type == NSEventTypeLeftMouseUp ||
       NSApp.currentEvent.type == NSEventTypeLeftMouseDown)
     _keyboard = NO;
-  NSString* value = sender == _volume
+  NSString* value = [sender isKindOfClass:NSSlider.class]
                         ? [NSString stringWithFormat:@"%d", 5 * int(std::lround(sender.doubleValue / 5.))]
                         : @"";
   if ([sender.identifier isEqual:@"language"])
     value = localized(_values.language, @"ko", @"en");
+  if ([sender.identifier isEqual:@"music-track"])
+    value = [NSString stringWithFormat:@"%ld", (long)((NSPopUpButton*)sender).selectedTag];
   _action(sender.identifier, value);
 }
 - (void)updateValues:(BOOL)animated {
   _demo.gridOn = _values.grid;
   _demo.needsDisplay = YES;
-  _percent.stringValue = [NSString stringWithFormat:@"%d%%", _values.volume];
-  ((NNCVolumeCell*)_volume.cell).muted = !_values.sound;
-  _volume.needsDisplay = YES;
-  if (_volume.integerValue != _values.volume)
-    _volume.integerValue = _values.volume;
   for (NSControl* c in _order) {
+    if ([c isKindOfClass:NNCMusicPicker.class]) {
+      auto picker = (NNCMusicPicker*)c;
+      [picker selectItemWithTag:_values.music_track];
+      picker.enabled = _values.music && _values.music_volume;
+      picker.needsDisplay = YES;
+      continue;
+    }
+    if ([c isKindOfClass:NSSlider.class]) {
+      BOOL music = [c.identifier isEqual:@"music-volume"];
+      BOOL enabled = music ? _values.music : _values.sound;
+      int level = music ? _values.music_volume : _values.volume;
+      if (c.integerValue != level)
+        c.integerValue = level;
+      ((NNCVolumeCell*)c.cell).muted = !enabled;
+      c.accessibilityValueDescription = [NSString stringWithFormat:@"%d%%%@", level,
+        enabled ? @"" : localized(_values.language, @", muted", @", 음소거")];
+      c.needsDisplay = YES;
+      continue;
+    }
     if (![c isKindOfClass:NNCPaperRow.class])
       continue;
     NNCPaperRow* row = (NNCPaperRow*)c;
     row.reduced = _values.reduced;
-    row.volume = _values.sound ? _values.volume : 0;
     row.gridOn = _values.grid;
     row.needsDisplay = YES;
     auto id = row.identifier;
+    if ([id isEqual:@"sound-page"])
+      row.volume = std::max(_values.sound ? _values.volume : 0, _values.music ? _values.music_volume : 0);
     if ([id isEqual:@"sample"])
-      row.enabled = _values.sound;
+      row.enabled = _values.sound && _values.volume > 0;
     if (!row.toggle)
       continue;
-    BOOL on = [id isEqual:@"grid"] ? _values.grid : [id isEqual:@"motion"] ? _values.reduced : _values.sound;
+    BOOL music = [id isEqual:@"music"];
+    row.volume = music ? _values.music_volume : _values.volume;
+    BOOL on = [id isEqual:@"grid"] ? _values.grid
+              : [id isEqual:@"motion"] ? _values.reduced
+              : music ? _values.music : _values.sound;
     // The knob may still be at its starting position when a second press reverses the target.
     const BOOL changed = (row.state == NSControlStateValueOn) != on;
     row.state = on ? NSControlStateValueOn : NSControlStateValueOff;
@@ -393,10 +443,8 @@ void paperEntrance(NSView* view, bool reduced, CGFloat dx, CGFloat dy, CGFloat s
     [v removeFromSuperview];
   _order = [NSMutableArray array];
   _demo = nil;
-  _percent = nil;
-  _volume = nil;
   CGFloat w = NSWidth(self.bounds);
-  CGFloat h = home ? 496 : page == Page::Controls ? 630 : 418;
+  CGFloat h = home ? 496 : page == Page::Controls ? 630 : page == Page::Sound ? 464 : 418;
   NSRect r = self.frame;
   r.origin.y += (NSHeight(r) - h) / 2;
   r.size.height = h;
@@ -439,26 +487,47 @@ void paperEntrance(NSView* view, bool reduced, CGFloat dx, CGFloat dy, CGFloat s
     [self row:word(@"Dot grid", @"점 격자") id:@"grid" rect:NSMakeRect(0, 125, w, 64) in:_content].toggle = YES;
     [self row:word(@"Reduce motion", @"모션 줄이기") id:@"motion" rect:NSMakeRect(0, 189, w, 64) in:_content].toggle = YES;
   } else if (page == Page::Sound) {
-    [self row:word(@"Sound effects", @"효과음") id:@"sound" rect:NSMakeRect(0, 0, w, 64) in:_content].toggle = YES;
-    [self label:word(@"Volume", @"음량") at:NSMakeRect(13, 92, 180, 25) size:14 in:_content];
-    _percent = [self label:@"" at:NSMakeRect(w - 90, 92, 76, 25) size:13 in:_content];
-    _percent.alignment = NSTextAlignmentRight;
-    _percent.textColor = rgb(mute);
-    _volume = [[NSSlider alloc] initWithFrame:NSMakeRect(10, 128, w - 20, 38)];
-    _volume.cell = [[NNCVolumeCell alloc] init];
-    _volume.minValue = 0;
-    _volume.maxValue = 100;
-    _volume.numberOfTickMarks = 21;
-    _volume.allowsTickMarkValuesOnly = YES;
-    _volume.continuous = YES;
-    _volume.focusRingType = NSFocusRingTypeNone;
-    _volume.identifier = @"volume";
-    _volume.accessibilityLabel = word(@"Sound effects volume", @"효과음 음량");
-    _volume.target = self;
-    _volume.action = @selector(press:);
-    [_content addSubview:_volume];
-    [_order addObject:_volume];
-    [self row:word(@"▷  Test sound", @"▷  소리 듣기") id:@"sample" rect:NSMakeRect(13, 188, 120, 34) in:_content].primary = YES;
+    auto channel = [&](BOOL music, CGFloat y) {
+      auto toggle = [self row:music ? word(@"Music", @"배경 음악") : word(@"Sound effects", @"효과음")
+                           id:music ? @"music" : @"sound" rect:NSMakeRect(0, y, w, 52) in:_content];
+      toggle.toggle = YES;
+      auto slider = [[NSSlider alloc] initWithFrame:NSMakeRect(4, y + 52, w - 8, 38)];
+      slider.cell = [[NNCVolumeCell alloc] init];
+      slider.minValue = 0;
+      slider.maxValue = 100;
+      slider.numberOfTickMarks = 21;
+      slider.allowsTickMarkValuesOnly = YES;
+      slider.continuous = YES;
+      slider.focusRingType = NSFocusRingTypeNone;
+      slider.identifier = music ? @"music-volume" : @"volume";
+      slider.accessibilityLabel = music ? word(@"Music volume", @"배경 음악 음량")
+                                        : word(@"Sound effects volume", @"효과음 음량");
+      slider.target = self;
+      slider.action = @selector(press:);
+      [_content addSubview:slider];
+      [_order addObject:slider];
+    };
+    channel(YES, 0);
+    auto picker = [[NNCMusicPicker alloc] initWithFrame:NSMakeRect(13, 96, 192, 36) pullsDown:NO];
+    picker.identifier = @"music-track";
+    picker.accessibilityLabel = word(@"Music track", @"재생할 곡");
+    picker.focusRingType = NSFocusRingTypeNone;
+    picker.font = font(14);
+    [picker addItemWithTitle:word(@"Follow stage", @"과제에 맞춰 재생")];
+    [picker.menu addItem:NSMenuItem.separatorItem];
+    for (size_t i = 0; i < songs.size(); ++i) {
+      [picker addItemWithTitle:@(songs[i].title)];
+      picker.lastItem.tag = i + 1;
+    }
+    picker.target = self;
+    picker.action = @selector(press:);
+    [_content addSubview:picker];
+    [_order addObject:picker];
+    channel(NO, 156);
+    auto sample = [self row:word(@"▷  Test sound", @"▷  효과음 듣기") id:@"sample"
+                        rect:NSMakeRect(13, 252, 126, 36) in:_content];
+    sample.primary = YES;
+    sample.accessibilityLabel = word(@"Test sound effects", @"효과음 듣기");
   } else {
     auto heading = [&](NSString* name, int col, CGFloat y) {
       [self label:name at:NSMakeRect(col * (w / 2 + 12), y, w / 2 - 12, 22) size:12 in:_content].textColor = rgb(mute);
@@ -537,7 +606,7 @@ void paperEntrance(NSView* view, bool reduced, CGFloat dx, CGFloat dy, CGFloat s
     NSString* restore = switchingLanguage       ? @"language"
                         : home                  ? category(previous)
                         : page == Page::Display ? @"grid"
-                        : page == Page::Sound   ? @"sound"
+                        : page == Page::Sound   ? @"music"
                                                 : @"back";
     for (NSControl* c in _order)
       if ([c.identifier isEqual:restore]) {
@@ -557,7 +626,8 @@ void paperEntrance(NSView* view, bool reduced, CGFloat dx, CGFloat dy, CGFloat s
     _action(@"back", @"");
     return YES;
   }
-  if (e.keyCode == 48 || ((e.keyCode == 125 || e.keyCode == 126) && self.window.firstResponder != _volume)) {
+  if (e.keyCode == 48 || ((e.keyCode == 125 || e.keyCode == 126) &&
+                          ![self.window.firstResponder isKindOfClass:NSSlider.class])) {
     _keyboard = YES;
     int delta =
         e.keyCode == 126 || (e.keyCode == 48 && (e.modifierFlags & NSEventModifierFlagShift)) ? -1 : 1;

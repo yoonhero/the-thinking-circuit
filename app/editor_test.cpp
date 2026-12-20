@@ -25,7 +25,7 @@ struct TextHost final : Platform {
   void dismiss() override {}
   void export_png(const std::string&) override {}
   std::vector<std::string> cues;
-  void play(const std::string& name, int) override { cues.push_back(name); }
+  void play(const std::string& name) override { cues.push_back(name); }
   void stop_sounds() override { cues.clear(); }
   bool reduce_motion() override { return false; }
   void accessibility(const std::vector<Control>&) override {}
@@ -46,7 +46,33 @@ int main() {
     e.key(SDLK_2, SDL_KMOD_NONE);
     e.key(SDLK_RETURN, SDL_KMOD_NONE);
     e.key(SDLK_ESCAPE, SDL_KMOD_NONE);
-    REQUIRE(platform.cues == std::vector<std::string>({"pick", "place", "pick"}));
+    REQUIRE(platform.cues == std::vector<std::string>({"pick", "place", "pick", "cancel"}));
+    platform.cues.clear();
+  }
+  {
+    Editor e;
+    e.platform = &platform;
+    e.workspace_writable = false;
+    e.s.start(puzzle_for("1-2"), e.w, e.h - kHeaderHeight);
+    e.key(SDLK_1, SDL_KMOD_NONE);
+    e.key(SDLK_RETURN, SDL_KMOD_NONE);
+    const auto sub = e.node_id;
+    const PortRef a{io_node(e.graph(), "a"), Side::Out, 0}, b{io_node(e.graph(), "b"), Side::Out, 0};
+    platform.cues.clear();
+    e.draft = Draft{a};
+    REQUIRE(e.finish_wire({sub, Side::In, 0}));
+    e.draft = Draft{b};
+    REQUIRE(e.finish_wire({sub, Side::In, 1}));
+    e.draft = Draft{e.graph().edges.front()};
+    REQUIRE(e.finish_wire({sub, Side::In, 1}));
+    REQUIRE(platform.cues == std::vector<std::string>({"connect", "connect", "swap"}));
+    e.s.start(puzzle_for("3-1"), e.w, e.h - kHeaderHeight);
+    e.open_intro(Intro::Xor);
+    platform.cues.clear();
+    REQUIRE(e.intro->sample == 1);
+    for (auto dot : {"intro-dot-1", "intro-dot-3", "intro-dot-3", "intro-dot-2", "intro-dot-0", "intro-dot-1"})
+      e.action(dot);
+    REQUIRE(platform.cues == std::vector<std::string>({"blocked", "output", "blocked", "output"}));
     platform.cues.clear();
   }
   {
@@ -203,7 +229,7 @@ int main() {
   a.action("constant-cancel");  // `−`만 남기고 Esc: 시작값 복원
   REQUIRE(a.graph().find(4)->constant == -2);
   a.inspect();
-  REQUIRE(a.s.passed() && a.s.verdict->passed == 4);
+  REQUIRE(a.s.passed() && a.s.verdict->passed == 5);
   reopen(4);
   a.action("constant-live", "-7");
   REQUIRE(!a.current_result() && a.graph().find(4)->constant == -7);
@@ -742,6 +768,62 @@ int main() {
   rv.action("confirm-revision");
   REQUIRE(rv.page == Page::None && rv.graph() == board_before_big);
 
+  for (bool reverse : {false, true}) {
+    Editor e;
+    e.workspace_writable = false;
+    e.w = 1100;
+    e.h = 720;
+    e.s.start(neuron(), e.w, e.h - kHeaderHeight);
+    auto mul = add_node(e.graph(), Kind::MulConst, 200, 200);
+    auto bias = add_node(mul.graph, Kind::AddConst, 370, 200);
+    e.s.history = History(bias.graph);
+    auto p = e.screen(port(*e.graph().find(mul.id), Side::Out));
+    auto q = e.screen(port(*e.graph().find(bias.id), Side::In));
+    if (reverse) std::swap(p, q);
+    REQUIRE(std::abs(p.x - q.x) > 3 && std::abs(p.x - q.x) < 5);
+    e.down(p);
+    e.up({p.x + 1, p.y});
+    REQUIRE(e.draft && e.graph().edges.empty());
+    e.cancel();
+    e.down(p);
+    e.move(q);
+    e.up(q);
+    REQUIRE(!e.draft && e.graph().edges.size() == 1);
+    REQUIRE(e.graph().edges[0].from.node == mul.id && e.graph().edges[0].to.node == bias.id);
+    REQUIRE(e.s.history.undo() && e.graph().edges.empty());
+  }
+  {
+    Editor e;
+    e.workspace_writable = false;
+    e.w = 1100;
+    e.h = 720;
+    e.s.start(neuron(), e.w, e.h - kHeaderHeight);
+    REQUIRE(e.comparison_case() < 0);
+    e.setup_controls();
+    Box last{};
+    for (const auto& c : e.controls) {
+      if (!c.id.starts_with("case-")) continue;
+      if (last.w) REQUIRE(last.x + last.w == c.box.x);
+      last = c.box;
+    }
+    REQUIRE(last.w > 0);
+    for (int i = 0; i < 3; ++i) {
+      e.key(SDLK_1 + i, SDL_KMOD_NONE);
+      e.key(SDLK_RETURN, SDL_KMOD_NONE);
+      const auto& part = *e.graph().find(e.node_id);
+      for (const auto& n : e.graph().nodes)
+        if (n.id != part.id) REQUIRE(!e.node_bounds(n).overlaps(e.node_bounds(part)));
+    }
+    REQUIRE(e.graph().operation_count() == 3);
+    e.draft = Draft{PortRef{io_node(e.graph(), "x"), Side::Out, 0}};
+    REQUIRE(e.finish_wire({3, Side::In, 0}));
+    for (int i = 0; i < int(e.s.puzzle.cases.size()); ++i) {
+      e.s.sample = i;
+      auto x = [&](int sample) { return e.s.puzzle.cases.at(sample).inputs.at("x"); };
+      REQUIRE(x(e.comparison_case()) == (x(i) == 2 ? 3 : 2));
+    }
+  }
+
   // Port hit areas remain 28 screen points across zoom levels.
   Editor hit;
   hit.s.start(sort2(),hit.w,hit.h-kHeaderHeight);
@@ -750,7 +832,7 @@ int main() {
   for (double zoom : {.55,1.,1.8}) {
     hit.s.camera={0,0,zoom};
     Pt out=hit.screen(port(*hit.graph().find(hit_gate),Side::Out));
-    hit.down({out.x+13,out.y}); REQUIRE(hit.draft && hit.draft->from.node==hit_gate);
+    hit.down({out.x+13,out.y}); REQUIRE(hit.draft && hit.draft->fixed.node==hit_gate);
     hit.cancel();
     hit.down({out.x+15,out.y}); REQUIRE(!hit.draft);
     hit.cancel();

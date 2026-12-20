@@ -259,6 +259,15 @@ void release_and_snap() {
   check(!e.draft && line && line->from.node == a && line->bends.empty(),
         "Click at the previewed snap point added a waypoint instead of connecting");
   e.undo();
+  const auto grab = pin(a, Side::Out);
+  click(e, grab);
+  click(e, pin(b, Side::Out));
+  check(e.draft && e.draft->bends.empty() && e.graph() == g, "A same-side pin hid a waypoint");
+  click(e, grab);
+  check(!e.draft && e.graph() == g && e.s.history.can_redo(), "Returning the lead altered history");
+  click(e, input);
+  click(e, input);
+  check(!e.draft && e.graph() == g, "Returning a square-first lead left a draft");
 
   const auto from = e.screen(anchor(*g.find(a)));
   pointer(e, SDL_EVENT_MOUSE_BUTTON_DOWN, from);
@@ -383,11 +392,13 @@ Surface read_frame(const fs::path& file) {
   return pixels;
 }
 Surface frame_at(Editor& e, Draw& draw, fs::path file, Pt center, Uint64 now) {
-  check(draw.acquire(), "No Metal target");
-  e.render(draw, now);
-  draw.capture_board(file.string(), center.x - 218, center.y - 90, 436, 180);
-  draw.present({});
-  check(draw.capture_written(), "Failed to capture Metal frame");
+  @autoreleasepool {
+    check(draw.acquire(), "No Metal target");
+    e.render(draw, now);
+    draw.capture_board(file.string(), center.x - 218, center.y - 90, 436, 180);
+    draw.present({});
+    check(draw.capture_written(), "Failed to capture Metal frame");
+  }
   return read_frame(file);
 }
 Surface frame(Editor& e, Draw& draw, fs::path file, Pt center, int age_ms = -1) {
@@ -642,17 +653,17 @@ void moving_cable(const fs::path& out, bool film) {
   auto pin = [&](PortRef ref) { return port(*e.graph().find(ref.node), ref.side, ref.index); };
   auto pull_to_socket = [&](PortRef picked, PortRef destination) {
     pointer(e, SDL_EVENT_MOUSE_BUTTON_DOWN, e.screen(pin(picked)));
-    check(e.draft && e.draft->from == source, "Picking a cable lost the connected end");
     render(++tick);
     const Pt target = pin(destination), from = pin(source);
     for (int i = 0; i <= 8; ++i) {
       float t = 1 - i / 8.f;
       Pt tip{target.x + 82*t, target.y + 110*t};
       pointer(e, SDL_EVENT_MOUSE_MOTION, e.screen(tip));
+      check(e.draft && e.draft->fixed == source, "Picking a cable lost the connected end");
       render(++tick);
       if (i == 4) {
         const auto visible = e.draft_cable(from, tip, true);
-        const auto rest = route(from, tip, e.draft->bends, false, true);
+        const auto rest = route(from, tip, e.draft->bends, false, Side::In);
         check(std::hypot(visible.points.back().x-tip.x, visible.points.back().y-tip.y) < .02f &&
               closest(rest, visible.at(.5)).distance > .5f,
               "Loose tip or midspan did not follow the pull");
@@ -801,6 +812,62 @@ void saved_chip_engraving(const fs::path& out) {
   check(!changed_pixels(straight, hidden, {-60, -42, 120, 14}),
         "Hiding capture labels also removed the chip engraving");
 }
+void wire_backwards() {
+  auto e = board();
+  auto g = e.graph();
+  const auto a = part(g, Kind::Sub, 360, 300), b = part(g, Kind::Add, 800, 300);
+  const PortRef src{a, Side::Out, 0}, dst{b, Side::In, 1};
+  const auto tap = e.screen(port(*g.find(b), Side::In, 1)), supply = e.screen(port(*g.find(a), Side::Out));
+  e.s.history = History(g);
+  click(e, tap);
+  click(e, e.screen({625, 215}), SDL_KMOD_SHIFT);
+  click(e, e.screen({520, 246}));
+  e.key(SDLK_BACKSPACE, SDL_KMOD_NONE);
+  check(e.draft && e.draft->bends.size() == 1 && e.draft->bends[0] == Bend{625, 215, true},
+        "Backspace removed the wrong end of a reverse route");
+  click(e, e.screen({506, 210}));
+  check(e.draft && e.snap_port(e.world(supply)) == src, "Reverse candidate did not resolve the source");
+  e.s.settings.reduced = true;
+  const auto preview = e.draft_cable(e.world(tap), e.world(supply), false);
+  click(e, supply);
+  const auto* wire = e.graph().edge_into(dst);
+  check(wire && wire->from == src && wire->axis && wire->bends == std::vector<Bend>{{506, 210, false}, {625, 215, false}},
+        "Waypoint order or the Shift constraint changed");
+  const auto path_after = path(e.graph(), *wire);
+  check(path_after.points.size() == preview.points.size(), "Attaching from a square added a new elbow");
+  for (size_t i = 0; i < preview.points.size(); ++i)
+    check(std::hypot(preview.points[i].x - path_after.points[i].x, preview.points[i].y - path_after.points[i].y) < .01f,
+          "Preview and actual cable do not coincide");
+  const auto wired = e.graph();
+  e.undo();
+  check(e.graph() == g, "A reverse connection with bends didn't undo as one wire");
+  e.undo(true);
+  check(e.graph() == wired, "Redo changed a reverse connection");
+  // Reuse a paid input without dropping its route or overwriting a different cable.
+  const PortRef other{io_node(g, "a"), Side::Out, 0};
+  const auto other_pin = e.screen(port(*g.find(other.node), other.side));
+  pointer(e, SDL_EVENT_MOUSE_BUTTON_DOWN, tap);
+  check(e.holding_socket() && e.pressed_socket == wired.edges.back().to, "A click unplugged a cable before pulling");
+  pointer(e, SDL_EVENT_MOUSE_MOTION, {tap.x - 16, tap.y});
+  check(e.draft && e.snap_port(e.world(other_pin)) == other, "A new source didn't catch the held wire");
+  pointer(e, SDL_EVENT_MOUSE_BUTTON_UP, other_pin);
+  auto changed = wired;
+  changed.edges.back().from = other;
+  check(e.graph() == changed && e.connections.at(e.plugged).side == Side::Out,
+        "Changing a source lost the route, identity, or contact");
+  e.undo();
+  check(e.graph() == wired, "Undo lost an existing cable");
+  drag(e, tap, e.screen(port(*g.find(b), Side::Out)));
+  check(e.graph() == wired && !e.draft, "An existing input could be driven by its own output");
+  click(e, e.screen(port(*g.find(a), Side::In)));
+  check(e.wire_rejection({b, Side::Out, 0}) == std::string(message(Error::Cycle, e.s.settings.language)),
+        "Backwards connection bypassed cycle check");
+  e.cancel();
+  e.s.puzzle.max_edges = wire_cost(wired);
+  click(e, e.screen(port(*g.find(b), Side::In)));
+  check(e.wire_rejection(src) && !e.finish_wire(src) && e.graph() == wired, "Backwards wiring bypassed the budget");
+  e.cancel();
+}
 void wire_candidates(const fs::path& out) {
   auto e = board();
   Graph g = e.graph();
@@ -815,7 +882,7 @@ void wire_candidates(const fs::path& out) {
   auto aim = [&](PortRef to) {
     auto p = pin(to);
     pointer(e, SDL_EVENT_MOUSE_MOTION, {p.x - 16, p.y});
-    check(e.draft.has_value() && e.snap_input(e.world(e.mouse)) == to, "Approach missed candidate");
+    check(e.draft.has_value() && e.snap_port(e.world(e.mouse)) == to, "Approach missed candidate");
   };
   auto draw = std::unique_ptr<Draw>(Draw::offscreen(e.w, e.h, 2));
   auto red_at_pin = [&](PortRef to, const char* name) {
@@ -846,6 +913,39 @@ void wire_candidates(const fs::path& out) {
   refuse(upstream, message(Error::Cycle, e.s.settings.language));
   start(a);
   refuse(upstream, message(Error::Cycle, e.s.settings.language));
+  // Release the pointer after a missed drag. Click-to-route still owns its waypoints.
+  const auto grab = pin({source, Side::Out, 0});
+  for (const auto p : {Pt{552, 170}, Pt{12, 15}, pin({a, Side::Out, 0}), e.screen(anchor(*g.find(a)))}) {
+    drag(e, grab, p);
+    check(!e.draft && !e.s.history.can_undo() && e.graph() == g, "A missed or ambiguous drop captured the pointer");
+  }
+  // Body targets work in both directions only when there is a unique socket.
+  drag(e, grab, e.screen(anchor(*g.find(b))));
+  check(!e.draft && e.graph().edge_into(open) && e.graph().edge_into(open)->from.node == source &&
+            e.graph().edge_into(occupied)->id == g.edges.front().id, "Body drop replaced a filled square");
+  e.undo();
+  drag(e, pin(open), e.screen(anchor(*g.find(a))));
+  check(!e.draft && e.graph().edge_into(open) && e.graph().edge_into(open)->from.node == a,
+        "Reverse body drop missed the only circle");
+  e.undo();
+  // At the smallest zoom the two hit areas overlap. Crossing the bisector
+  // by a pixel should keep the preview, aiming at the other square should not.
+  e.s.camera = {305, 54, .55};
+  const PortRef bottom{a, Side::In, 1};
+  const auto top = pin(upstream), low = pin(bottom);
+  const Pt between{top.x, (top.y + low.y) * .5f + 1};
+  check(e.wire_handle(e.world({top.x - 13.8f, between.y})) == bottom,
+        "A press near two squares chose the farther input");
+  pointer(e, SDL_EVENT_MOUSE_BUTTON_DOWN, pin({source, Side::Out, 0}));
+  pointer(e, SDL_EVENT_MOUSE_MOTION, top);
+  frame(e, *draw, out / "wire-dense-top.png", top);
+  check(e.snap_target == upstream && e.snap_port(e.world(between)) == upstream &&
+            e.snap_port(e.world(low)) == bottom, "Snap flickered or blocked an explicit change of target");
+  pointer(e, SDL_EVENT_MOUSE_BUTTON_UP, between);
+  check(!e.draft && e.graph().edge_into(upstream) && !e.graph().edge_into(bottom),
+        "Release differed from the displayed snap");
+  e.undo();
+  e.s.camera = {0, 0, 1};
   e.s.puzzle.max_edges = 1;
   start(source);
   refuse(open, "No wires left");
@@ -860,7 +960,10 @@ void wire_candidates(const fs::path& out) {
   aim(open);
   check(!e.wire_rejection(open) && red_at_pin(open, "wire-available.png") == 0,
         "Valid reconnection looked blocked at the wire limit");
-  pointer(e, SDL_EVENT_MOUSE_BUTTON_UP, e.mouse);
+  const Pt drift{pin(open).x - 29, pin(open).y};
+  check(e.snap_port(e.world(drift)) == open && e.snap_port(e.world(pin(occupied))) == occupied &&
+            !e.snap_port(e.world({drift.x - 6, drift.y})), "Snap stuck to the wrong socket or lost a small release drift");
+  pointer(e, SDL_EVENT_MOUSE_BUTTON_UP, drift);
   const auto* updated = e.graph().edge_into(open);
   check(!e.draft && updated && updated->id == g.edges.front().id && updated->bends == g.edges.front().bends,
         "Valid drop lost the reconnected wire or its bends");
@@ -1077,7 +1180,7 @@ void toolbar_ink(const fs::path& out) {
   check(sign.w >= 5 && sign.h <= 3 && std::abs(sign.center().y - 90) <= 2, "ReLU example lost its minus");
   e.action("intro-go");
 
-  // Changing Try 0 to Try 3 should move no surrounding text.
+  // Changing x=0 to x=3 should move no surrounding text.
   e.s.settings.reduced = true;
   e.s.start(puzzle_for("1-1"), e.w, e.h - kHeaderHeight);
   const auto& g = e.graph();
@@ -1085,7 +1188,7 @@ void toolbar_ink(const fs::path& out) {
   const Pt input_tools{218, 90};
   auto zero = frame(e, *draw, out / "compare-zero.png", input_tools);
   auto compare = std::find_if(e.controls.begin(), e.controls.end(), [](const auto& c) { return c.id == "guide-compare"; });
-  check(compare != e.controls.end() && compare->label == "Try 0", "Missing comparison input");
+  check(compare != e.controls.end() && compare->label == "Try x=0", "Missing comparison input");
   const auto switch_center = compare->box.center();
   const float cx = switch_center.x - input_tools.x;
   e.action("guide-compare");
@@ -1612,10 +1715,10 @@ void stacked_pins() {
   e.s.history = History(g);
   auto p = [&](Side side) { return port(*g.find(top), side); };
   click(e, e.screen(p(Side::Out)));
-  check(e.draft && e.draft->from.node == top, "Picked the covered output");
+  check(e.draft && e.draft->fixed.node == top, "Picked the covered output");
   e.cancel();
   click(e, e.screen(port(*g.find(io_node(g, "a")), Side::Out)));
-  auto target = e.snap_input(p(Side::In));
+  auto target = e.snap_port(p(Side::In));
   check(target && target->node == top, "Preview targeted the covered input");
   click(e, e.screen(p(Side::In)));
   check(!e.draft && e.graph().edges.back().to.node == top, "Wire attached under the visible gate");
@@ -1631,20 +1734,20 @@ void concurrent_edits(const fs::path& out) {
     return e.plugged;
   };
   auto top = connect_pin("a", 0), bottom = connect_pin("b", 1);
-  check(top && bottom && top != bottom && e.connection_times.contains(top) && e.connection_times.contains(bottom),
+  check(top && bottom && top != bottom && e.connections.contains(top) && e.connections.contains(bottom),
         "Second connection cancelled the first pulse");
   e.clear_cable_motion();
   auto start = SDL_GetTicksNS();
-  e.connection_times[top] = start;
-  e.connection_times[bottom] = start + 75000000;
+  e.connections[top] = {start};
+  e.connections[bottom] = {start + 75000000};
   auto mid = e.screen(path(e.graph(), e.graph().edges.front()).mid);
   auto pulse = frame_at(e, *draw, out / "two-wires.png", mid, start + 102500000);
   auto after = frame_at(e, *draw, out / "wire-tail.png", mid, start + 220000000);
-  check(changed_pixels(pulse, after, {-6, -6, 12, 12}) > 12 && !e.connection_times.contains(top) &&
-            e.connection_times.contains(bottom),
+  check(changed_pixels(pulse, after, {-6, -6, 12, 12}) > 12 && !e.connections.contains(top) &&
+            e.connections.contains(bottom),
         "Wire pulses did not finish independently");
   e.inspect();
-  check(e.connection_times.empty() && e.plugged == bottom,
+  check(e.connections.empty() && e.plugged == bottom,
         "Check mixed the echo and signal or forgot the last edit");
 
   auto erase = [&](NodeId id) {
@@ -1760,10 +1863,12 @@ void signal_motion(const fs::path& out) {
 }
 // Count success calls from the render loop without opening an audio device.
 struct PassMonitor final : Platform {
-  int strikes = 0;
+  int strikes = 0, misses = 0, lifts = 0;
   std::vector<std::string> layers;
-  void play(const std::string& name, int) override {
+  void play(const std::string& name) override {
     if (name == "pass") ++strikes;
+    if (name == "miss") ++misses;
+    if (name == "plug") ++lifts;
     if (name.starts_with("layer")) layers.push_back(name);
   }
   void panel(const PanelModel&) override {}
@@ -1775,6 +1880,131 @@ struct PassMonitor final : Platform {
   bool reduce_motion() override { return false; }
   void accessibility(const std::vector<Control>&) override {}
 };
+
+void first_counterexample(const fs::path& out) {
+  PassMonitor monitor;
+  auto e = board();
+  e.s.start(puzzle_for("2-1"), e.w, e.h - kHeaderHeight);
+  e.platform = &monitor;
+  e.s.settings.sound = true;
+  const auto minus = e.graph().edges[2].from.node, relu = e.graph().edges[2].to.node;
+  const auto add = e.graph().edges[3].to.node, hi = io_node(e.graph(), "hi");
+  const PortRef socket{add, Side::In, 0};
+  e.apply(connect(e.graph(), {minus, Side::Out, 0}, socket).graph);
+  const auto wrong = e.graph();
+  const auto wire = wrong.edge_into(socket)->id;
+  auto d = std::unique_ptr<Draw>(Draw::offscreen(e.w, e.h, 2));
+  auto now = [&] { return e.last_check ? *e.last_check * 1000000 : e.guide_started; };
+  const auto plus = e.screen(anchor(*wrong.find(add)));
+  auto shot = [&](int ms, const char* name, Pt center) {
+    return frame_at(e, *d, out / name, center, now() + Uint64(ms) * 1000000);
+  };
+  auto printed = [&](NodeId id) {
+    const auto live = evaluate(e.graph(), e.s.puzzle.cases[e.s.sample].inputs);
+    return e.printed_values(live, id).node.at(id);
+  };
+  auto sum = [&] {
+    const auto live = evaluate(e.graph(), e.s.puzzle.cases[e.s.sample].inputs);
+    return e.gate_formula(*wrong.find(add), e.printed_values(live, add), nullptr, 3);
+  };
+  e.focus = "board";
+  e.keyboard_focus = true;
+  e.board_node = relu;
+  e.board_slot = input_count(*wrong.find(relu));
+  const auto key_at = e.detail_box(*wrong.find(relu), e.screen(*e.board_point()).x, 240, 26).center();
+  auto focus = frame(e, *d, out / "exchange-key-initial.png", key_at);
+  e.inspect();
+  check(e.s.verdict && e.s.verdict->passed == 3 && e.s.sample == 1 && e.s.current() &&
+            e.exchange && e.cascade && e.cascade->values.node.at(hi) == 1, "Inspection waited for the animation");
+  const Pt inputs{218, e.screen(anchor(*wrong.find(io_node(wrong, "a")))).y + 85};
+  auto start = shot(0, "exchange-start.png", inputs);
+  auto crossing = shot(260, "exchange-crossing.png", inputs);
+  check(changed_pixels(start, crossing, {-202,-87,92,168}) > 200 &&
+            monitor.layers.empty() && printed(minus) == 2 && printed(relu) == 2 && printed(hi) == 3,
+        "The case jumped straight to the failing circuit");
+  e.inspect();
+  shot(519, "exchange-landing.png", inputs);
+  check(e.exchange && monitor.layers.empty() && e.sounded_layer == -1, "Checking twice restarted or skipped the handoff");
+  shot(520, "exchange-inputs.png", inputs);
+  check(monitor.layers.size() == 1 && printed(minus) == 2 && sum() == "1 + 2 = 3", "Subtraction fired with the inputs");
+  auto upstream = shot(1160, "exchange-minus.png", key_at);
+  check(monitor.layers.size() == 2 && printed(minus) == -2 && printed(relu) == 2 &&
+            sum() == "1 + 2 = 3" && printed(hi) == 3, "Subtraction and ReLU changed on the same frame");
+  auto split = shot(1800, "exchange-split.png", key_at);
+  const Box key_label{-125,-13,250,26};
+  check(!changed_pixels(focus, upstream, key_label) && changed_pixels(upstream, split, key_label) > 20,
+        "Keyboard focus revealed ReLU before the signal arrived");
+  e.keyboard_focus = false;
+  e.focus.clear();
+  check(monitor.layers.size() == 3 && printed(relu) == 0 && sum() == "3 + (−2) = 1" &&
+            printed(hi) == 3 && !monitor.misses, "The sum changed early or the ReLU branch disappeared");
+  const Pt result{e.w - 218.f, e.screen(anchor(*wrong.find(hi))).y};
+  auto waiting = shot(2439, "exchange-before-hit.png", result);
+  check(!monitor.misses && printed(hi) == 3, "The miss led the signal");
+  auto hit = shot(2440, "exchange-hit.png", result);
+  shot(2500, "exchange-steady.png", result);
+  check(monitor.misses == 1 && !monitor.strikes && printed(hi) == 1 &&
+            changed_pixels(waiting, hit, {113,-44,84,88}) > 100, "The output and the miss lost contact");
+
+  // A short press can read the original wire, even while the error is settling.
+  const Pt tap = e.screen(port(*wrong.find(add), Side::In));
+  auto idle = shot(2820, "socket-idle.png", tap);
+  pointer(e, SDL_EVENT_MOUSE_MOTION, tap);
+  auto hover = shot(2820, "socket-hover.png", tap);
+  check(!changed_pixels(idle, hover, {-54,-42,81,48}), "A hover value obscured the highlighted square");
+  pointer(e, SDL_EVENT_MOUSE_BUTTON_DOWN, tap);
+  pointer(e, SDL_EVENT_MOUSE_MOTION, {tap.x - 4, tap.y + 2});
+  auto press = shot(2820, "socket-press.png", tap);
+  check(!changed_pixels(hover, press, {-209,-83,265,126}) && !e.edge_id && e.holding_socket() &&
+            e.showing_result() && !monitor.lifts, "A slight wobble unplugged a wire or blinked the cue");
+  pointer(e, SDL_EVENT_MOUSE_BUTTON_UP, tap);
+  check(e.graph() == wrong && e.edge_id == wire && !monitor.lifts, "Reading a wire played the pickup sound");
+  pointer(e, SDL_EVENT_MOUSE_BUTTON_DOWN, tap);
+  pointer(e, SDL_EVENT_MOUSE_MOTION, {tap.x - 8, tap.y});
+  shot(2836, "socket-pull.png", plus);
+  check(monitor.lifts == 1 && e.draft && e.draft->grip() == socket && !e.showing_result() &&
+            !e.exchange && !e.cascade, "A real pull did not stop the previous wave");
+  e.key(SDLK_ESCAPE, SDL_KMOD_NONE);
+  pointer(e, SDL_EVENT_MOUSE_BUTTON_UP, tap);
+  check(e.showing_result() && e.graph() == wrong, "Escape lost the previous result");
+  e.inspect();
+  check(!e.exchange && e.s.sample == 1, "An already failing input swapped places");
+  e.sample(0);
+  e.action("guide-compare");
+  auto forward = shot(170, "exchange-forward.png", inputs);
+  e.action("guide-compare");
+  auto reverse = shot(0, "exchange-reverse.png", inputs);
+  check(e.exchange && e.s.sample == 0 && std::abs(e.exchange->remaining - 170) < 1 &&
+            changed_pixels(forward, reverse, {-202,-87,92,168}) < 15, "Quick reversal teleported the digits");
+  shot(171, "exchange-reversed.png", inputs);
+  e.action("guide-compare");
+  shot(1370, "exchange-promote.png", plus);
+  e.inspect();
+  check(e.exchange && printed(minus) == -2 && printed(relu) == 2 && printed(hi) == 3,
+        "Checking during Try fast-forwarded the rest of the board");
+  e.action("guide-compare");
+  shot(0, "exchange-half-turn.png", plus);
+  check(printed(minus) == -2 && printed(relu) == 2 && sum() == "1 + 2 = 3" && printed(hi) == 3,
+        "Reversing mid-calculation jumped to a result that was never shown");
+  e.sample(2);
+  check(!e.cascade && !e.exchange, "Selecting a different example kept a stale wave");
+  e.action("guide-compare");
+  check(!e.exchange, "Unequal inputs were invented by exchanging equal digits");
+  e.sample(0);
+  e.s.settings.reduced = true;
+  e.inspect();
+  check(!e.cascade && !e.exchange && e.s.sample == 1 && printed(hi) == 1 && monitor.misses == 2,
+        "Reduced motion still waited for the signal");
+  // Mouse-up can carry the whole drag on a fast pull. The ReLU body has only one legal end.
+  e.s.guide = false;
+  pointer(e, SDL_EVENT_MOUSE_BUTTON_DOWN, tap);
+  pointer(e, SDL_EVENT_MOUSE_BUTTON_UP, e.screen(anchor(*wrong.find(relu))));
+  const auto* repaired = e.graph().edge_into(socket);
+  check(!e.draft && repaired && repaired->id == wire && repaired->from.node == relu && !e.s.current(),
+        "Fast body drop lost the cable, chose a different pin or kept the old verdict");
+  e.undo();
+  check(e.graph() == wrong && e.showing_result(), "A repair created more than one edit");
+}
 
 void relu_comparison(const fs::path& out) {
   auto e = board();
@@ -1793,10 +2023,12 @@ void relu_comparison(const fs::path& out) {
         "a straight solve skipped the two signs at ReLU");
   e.action("guide-compare");
   auto swapped = frame_at(e, *d, out / "difference-switched.png", center, e.guide_started);
-  auto arrived = frame_at(e, *d, out / "difference-negative.png", center, e.guide_started + 1800000000);
-  check(e.s.sample == 1 && e.s.passed() && changed_pixels(first, swapped, upper) > 80 &&
-            changed_pixels(first, swapped, lower) > 80 && !changed_pixels(swapped, arrived, upper) &&
-            !changed_pixels(swapped, arrived, lower), "the comparison blinked or lost its active row");
+  auto passing = frame_at(e, *d, out / "difference-en-route.png", center, e.guide_started + 1799000000);
+  auto arrived = frame_at(e, *d, out / "difference-negative.png", center, e.guide_started + 2090000000);
+  check(e.s.sample == 1 && e.s.passed() && !changed_pixels(first, swapped, upper) &&
+            !changed_pixels(first, swapped, lower) && !changed_pixels(swapped, passing, upper) &&
+            !changed_pixels(swapped, passing, lower) && changed_pixels(swapped, arrived, upper) > 80 &&
+            changed_pixels(swapped, arrived, lower) > 80, "the comparison changed before the signal reached ReLU");
   e.action("guide-close");
   auto hidden = frame(e, *d, out / "difference-hidden.png", center);
   check(!changed_pixels(blank, hidden, upper) && !changed_pixels(blank, hidden, lower),
@@ -1822,6 +2054,46 @@ void relu_comparison(const fs::path& out) {
   check(!changed_pixels(arrival, hold, line) && changed_pixels(hold, clear, line) > 100,
         "sort arithmetic should hold through contact and clear after the pulse");
 }
+void shared_output(const fs::path& out) {
+  PassMonitor monitor;
+  auto e = board();
+  e.w = 1100;
+  e.h = 720;
+  e.platform = &monitor;
+  e.s.settings.sound = true;
+  e.s.start(puzzle_for("2-1"), e.w, e.h - kHeaderHeight);
+  const auto& g = e.graph();
+  e.s.history.apply(connect(g, {g.edges[2].to.node, Side::Out, 0}, {g.edges[3].to.node, Side::In, 0}));
+  e.s.inspect();
+  check(e.s.open("2-2", 0, OpenMode::Extend, e.w, e.h - kHeaderHeight), "open maximum");
+  e.open_intro(Intro::Example, true);
+  auto draw = std::unique_ptr<Draw>(Draw::offscreen(e.w, e.h, 2));
+  auto at = [&](int ms) {
+    return frame_at(e, *draw, out / ("branch-" + std::to_string(ms) + ".png"), {570, 324},
+                    e.intro->started + Uint64(ms) * 1000000);
+  };
+  const Box top{-30, -90, 60, 36}, bottom{-30, 54, 60, 36};
+  auto empty = at(260);
+  at(889);
+  check(monitor.layers.empty(), "sounded the sum before contact");
+  at(890);
+  auto sum = at(1260);
+  check(monitor.layers == std::vector<std::string>{"layer0"} && changed_pixels(empty, sum, bottom) > 100 &&
+            !changed_pixels(empty, sum, top), "the copy appeared before the sum settled");
+  at(1929);
+  check(monitor.layers.size() == 1, "sounded the copy before contact");
+  at(1930);
+  auto both = at(2480);
+  check(monitor.layers == std::vector<std::string>{"layer0", "layer1"} && !changed_pixels(sum, both, bottom) &&
+            changed_pixels(sum, both, top) > 100 && e.intro->carries_minus() && !e.s.verdict,
+        "the copy replaced the lower value or graded the example");
+  e.s.settings.reduced = true;
+  e.open_intro(Intro::Example, true);
+  auto still = at(0);
+  check(!changed_pixels(both, still, top) && !changed_pixels(both, still, bottom) && monitor.layers.size() == 2,
+        "reduced motion did not show both copies immediately and silently");
+}
+
 void task_preview(const fs::path& out) {
   PassMonitor monitor;
   auto e = board();
@@ -1961,10 +2233,7 @@ void pass_sound() {
     check(cue_samples("pass", 35).size() == full.size(), "Volume changed the chord length");
   std::printf("Success cue preparation (ms) first=%.3f mean=%.3f\n",
               (first - start) / 1e6, (SDL_GetTicksNS() - first) / 20e6);
-  CueMix mix;
-  mix.add(cue_samples("pass", 50));
-  std::vector<float> pcm(full.size());
-  mix.read(pcm);
+  auto pcm = cue_samples("pass", 50);
   check(full.size() > kPassResolveMs * 48 && full.size() <= 48000 && cue_samples("pass", 0).empty(),
         "Missing release, truncated tail or unmuted chord");
   for (size_t i = 0; i < pcm.size(); ++i)
@@ -1991,7 +2260,7 @@ void verdict_marks(const fs::path& out) {
   auto shot = [&](const char* name, int ms, Pt center) {
     return frame_at(e, *draw, out / name, center, (e.last_check.value_or(SDL_GetTicks()) + ms) * 1000000);
   };
-  const Box readout{54, 57, 70, 21}, middle_header{-166, -90, 332, kHeaderHeight - 1};
+  const Box dots{54, 25, 70, 22}, readout{54, 57, 70, 21}, middle_header{-166, -90, 332, kHeaderHeight - 1};
   auto ink = [](const Surface& image, Box area, bool green) {
     int count = 0;
     for (int j = 0; j < int(area.h * 2); ++j) {
@@ -2019,6 +2288,7 @@ void verdict_marks(const fs::path& out) {
   auto from = PortRef{io_node(empty, "x"), Side::Out, 0}, to = PortRef{io_node(empty, "y"), Side::In, 0};
   e.apply(connect(empty, from, to).graph);
   auto unchecked = shot("result-clear.png", 0, cases);
+  check(!changed_pixels(empty_row, unchecked, dots), "Old waiting marks followed a finished edit");
   auto wired = shot("goal-wired.png", 0, header);
   check(!changed_pixels(empty_row, unchecked, readout) && !changed_pixels(fresh, pending, middle_header) &&
             !changed_pixels(fresh, wired, middle_header), "An inspection or edit added header text");
@@ -2163,10 +2433,16 @@ void verdict_marks(const fs::path& out) {
   e.s.settings.reduced = false;
   auto g = e.graph();
   e.apply(connect(g, {io_node(g, "b"), Side::Out, 0}, {io_node(g, "d"), Side::In, 0}).graph);
+  const auto at = e.screen(anchor(*g.find(io_node(g, "d"))));
+  const Pt terminal{at.x - 158, at.y};
+  auto live = shot("wrong-unchecked.png", 0, terminal);
+  check(!ink(live, face, false) && !ink(live, face, true), "Unchecked output had a verdict");
   e.inspect();
   auto error_header = shot("subtract-header.png", 0, header);
   check(!changed_pixels(fresh, error_header, middle_header), "A failed check added unsolicited instructions");
   auto miss = shot("result-miss.png", 460, cases);
+  auto graded = shot("wrong-checked.png", 1000, terminal);
+  check(ink(miss, dots, false) > 100 && ink(graded, face, false) > 100, "Missing actual check marks");
   check(std::string(verdict_label(*e.s.verdict, e.s.settings.language)) == "Failed", "A complete miss was labeled partial");
   check(e.s.verdict->first_counterexample && red(miss) > 100 && !green(miss),
         "Wrong case missing its red cross or showing a pass");
@@ -2174,11 +2450,13 @@ void verdict_marks(const fs::path& out) {
   pointer(e, SDL_EVENT_MOUSE_BUTTON_DOWN, pin);
   pointer(e, SDL_EVENT_MOUSE_MOTION, {pin.x - 46, pin.y + 22});
   auto lifted = shot("result-lift.png", 470, cases);
-  check(!red(lifted) && !e.cascade && changed_pixels(miss, lifted, readout) > 150,
+  check(!red(lifted) && !e.cascade && changed_pixels(miss, lifted, readout) > 150 &&
+            !changed_pixels(empty_row, lifted, dots),
         "Old result followed a wire being corrected");
   e.key(SDLK_ESCAPE, SDL_KMOD_NONE);
   auto restored = shot("result-cancel.png", 520, cases);
-  check(!changed_pixels(miss, restored, readout), "Cancelled edit did not restore the result");
+  check(!changed_pixels(miss, restored, readout) && !changed_pixels(miss, restored, dots),
+        "Cancelled edit did not restore the result");
   e.action("trace");
   auto playback = shot("result-playback.png", 0, cases);
   check(e.playback && !red(playback) && !green(playback), "Replay leaked the case count");
@@ -2195,10 +2473,12 @@ void verdict_marks(const fs::path& out) {
   const auto result = e.screen(anchor(*g.find(io_node(g, "d"))));
   const Pt compare{result.x - 158, result.y};
   const int arrival = int(e.layer_ms * e.cascade->last);
+  auto in_flight = shot("miss-travel.png", arrival - 1, compare);
   auto failed = shot("miss-contact.png", arrival, compare);
   auto nudged = shot("miss-reaction.png", arrival + 52, compare);
   auto rested = shot("miss-steady.png", arrival + 360, compare);
-  check(!changed_pixels(failed, nudged, face) && !changed_pixels(failed, nudged, {118, 38, 80, 24}) &&
+  check(!ink(in_flight, face, false) && ink(failed, face, false) > 100 &&
+            !changed_pixels(failed, nudged, face) && !changed_pixels(failed, nudged, {118, 38, 80, 24}) &&
             changed_pixels(failed, nudged, {191, -12, 12, 24}) > 100 &&
             !changed_pixels(failed, rested, {124, -29, 80, 58}),
         "Failed output shifted its digits or target, or its bracket did not return");
@@ -2208,6 +2488,25 @@ void verdict_marks(const fs::path& out) {
             red(equal) > 100 && !green(equal) &&
             changed_pixels(miss, partial, readout) > 20 && !changed_pixels(partial, equal, readout),
         "A single passing case replaced the aggregate result");
+  // Both orders produce zero. The wire and inspection state still change.
+  auto old_zero = shot("equal-checked.png", 0, terminal);
+  auto operand = [&](int i) { return e.screen(port(*g.find(sub), Side::In, i)); };
+  pointer(e, SDL_EVENT_MOUSE_BUTTON_DOWN, operand(0));
+  pointer(e, SDL_EVENT_MOUSE_MOTION, operand(1));
+  auto pencil = shot("equal-preview.png", 0, terminal);
+  auto tentative = shot("equal-cases.png", 0, cases);
+  check(e.s.current() && !e.showing_result() && !changed_pixels(empty_row, tentative, dots) &&
+            ink(old_zero, face, true) > 100 && !ink(pencil, face, true),
+        "An equal-valued preview kept a pass mark");
+  pointer(e, SDL_EVENT_MOUSE_BUTTON_UP, operand(1));
+  auto committed = shot("equal-wired.png", 0, terminal);
+  const float z = e.s.camera.z;
+  check(!e.s.current() && !ink(committed, face, true) && !ink(committed, face, false) &&
+            changed_pixels(pencil, committed, {158 - 38*z, -45*z, 76*z, 16*z}) > 100 &&
+            changed_pixels(pencil, committed, {158 + 25*z, -20*z, 6*z, 40*z}) > 60,
+        "Unchanged value lost the preview caption or broken brackets");
+  e.undo();
+  check(e.showing_result(), "Undo did not restore the checked zero");
   e.action("capture");
   auto capture = shot("result-capture.png", 0, cases);
   check(e.crop && !red(capture) && !green(capture), "Capture showed the inspection result");
@@ -2597,38 +2896,30 @@ int main(int argc, char** argv) {
       check(SDL_Init(SDL_INIT_EVENTS) && TTF_Init(), SDL_GetError());
       fs::path out = argc == 3 ? argv[2] : tmp;
       fs::create_directories(out);
-      selected_gate_close(out);
       inspection_during_edit();
       stacked_pins();
-      toolbar_ink(out);
-      pickup_and_landing(out);
-      moving_stock_label(out);
-      board_motion(out);
       drag_timing();
-      interrupted_pickups(out);
       layout_and_fit();
       wire_and_group();
       release_and_snap();
-      wire_candidates(out);
-      woven_cables(out);
-      moving_cable(out, argc == 3);
-      saved_chip_engraving(out);
+      wire_backwards();
       mac_pan();
       capture_handles();
-      terminal_alignment(out);
-      concurrent_edits(out);
-      signal_motion(out);
-      relu_comparison(out);
-      task_preview(out);
-      map_feedback(out);
       pass_sound();
-      verdict_marks(out);
-      verdict_feedback(out);
-      junction(out);
-      placement(out);
-      mixed_input(out);
-      pin_focus(out);
-      shadows(out);
+      // Each scene owns a separate Metal target. Release temporary objects
+      // before creating the next one, just as the recorder does between takes.
+      for (auto scene : {selected_gate_close, toolbar_ink, pickup_and_landing, moving_stock_label, board_motion,
+                         interrupted_pickups, wire_candidates, woven_cables, saved_chip_engraving, terminal_alignment,
+                         concurrent_edits, signal_motion, first_counterexample, relu_comparison, shared_output,
+                         task_preview, map_feedback, verdict_marks,
+                         verdict_feedback, junction, placement, mixed_input, pin_focus, shadows}) {
+        @autoreleasepool {
+          scene(out);
+        }
+      }
+      @autoreleasepool {
+        moving_cable(out, argc == 3);
+      }
       check(!SDL_WasInit(SDL_INIT_VIDEO) && !NSRunningApplication.currentApplication.active &&
                 !NSApp.windows.count,
             "Gesture test activated desktop");

@@ -2,6 +2,7 @@
 #include "draw.hpp"
 #include "graph.hpp"
 #include <array>
+#include <optional>
 
 namespace nnc {
 struct Box {
@@ -50,7 +51,7 @@ struct Route {
   Pt at(float fraction) const;
 };
 inline constexpr float kSocketLead = 20;
-Route route(Pt from, Pt to, const std::vector<Bend>& bends = {}, bool axis = false, bool loose = false);
+Route route(Pt from, Pt to, const std::vector<Bend>& bends = {}, bool axis = false, std::optional<Side> loose = {});
 Route path(const Graph&, const Edge&);
 struct Spot {
   Pt point;

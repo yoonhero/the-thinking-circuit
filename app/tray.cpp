@@ -15,7 +15,7 @@ struct TrayArt {
 
 TrayArt artwork(Draw& d, const Node& n, Pt axis, float amount) {
   const bool chip = n.kind == Kind::Circuit;
-  float scale = (chip ? .42f : 61.f / (135 * kPrimitiveScale)) * (1 + .075f * amount);
+  float scale = (chip ? .42f : Editor::tray_gate_scale) * (1 + .075f * amount);
   if (chip) {
     auto name = d.fitted_text(n.name, Font::Small, 72);
     axis.x -= (d.text_width(name, Font::Small) + 14) / 2;
@@ -157,6 +157,8 @@ void Editor::draw_tray_piece(Draw& d, const Control& c, const Node& n, int limit
   }
   if (picked && !key_drop && pickup_slot == c.box)
     opacity *= smooth(std::hypot(mouse.x - start.x, mouse.y - start.y) / 48);
+  if (n.kind == Kind::Sub && board_entry && board_entry->carries_minus() && tray_frame < guide_started)
+    opacity = 0;
   if (opacity > 0) draw_gate(d, n, art.center, art.scale, false, opacity, GateView::Tray);
   stock(d, p, limit, limit - used, reserved, tray_frame, times);
 }
@@ -234,6 +236,7 @@ Box Editor::draw_pickup(Draw& d, Pt cursor, Pt target, PiecePose pose) {
 // Only explicit cancellation returns the last visible image. Clearing the editor for a
 // commit, a focus change or a modal should never manufacture a second piece.
 void Editor::put_back() {
+  if (armed || draft || (gesture == Gesture::Move && moved)) sound("cancel");
   std::optional<TrayReturn> back;
   if (armed && displayed_pickup && !s.settings.reduced) {
     const Pt p = pickup_slot.value_or(tray_box()).center();

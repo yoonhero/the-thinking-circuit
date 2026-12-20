@@ -5,6 +5,7 @@
 #include <charconv>
 #include <cmath>
 #include <cstdio>
+#include <utility>
 namespace nnc {
 namespace {
 
@@ -24,19 +25,23 @@ Edge& get_edge(Graph& g, EdgeId id) {
   return *std::find_if(g.edges.begin(), g.edges.end(), [&](auto& e) { return e.id == id; });
 }
 float dist(Pt a, Pt b) { return std::hypot(a.x - b.x, a.y - b.y); }
-std::optional<PortRef> pin_at(const Graph& g, Pt p, float distance, bool nearest = false) {
+std::optional<PortRef> pin_at(const Graph& g, Pt p, float distance, std::optional<Side> target = {}) {
   std::optional<PortRef> result;
+  float nearest = distance;
   for (auto it = g.nodes.rbegin(); it != g.nodes.rend(); ++it)
     for (auto side : {Side::In, Side::Out}) {
-      if (nearest && side == Side::Out)
+      if (target && side != *target)
         continue;
       for (int i = 0; i < (side == Side::In ? input_count(*it) : output_count(*it)); ++i) {
         Pt q = port(*it, side, i);
-        float d = nearest ? dist(q, p) : std::max(std::abs(q.x - p.x), std::abs(q.y - p.y));
+        // A square hit area is easy to press. Rank overlaps by real distance,
+        // so pressing and dragging choose the same terminal at small zoom.
+        const float d = dist(q, p);
+        if ((target ? d : std::max(std::abs(q.x - p.x), std::abs(q.y - p.y))) > distance) continue;
         // Reverse draw order breaks exact distance ties in favour of the visible pin.
-        if (d < distance || (!result && d == distance)) {
+        if (!result || d < nearest) {
           result = PortRef{it->id, side, i};
-          distance = d;
+          nearest = d;
         }
       }
     }
@@ -75,15 +80,97 @@ std::optional<double> parse_number(std::string s) {
   return value;
 }
 }  // namespace
-std::optional<PortRef> Editor::snap_input(Pt world_pt) const {
+Edge Draft::connection(PortRef tip, bool shift) const {
+  auto [from, to] = pins(tip);
+  Edge e{replace, from, to, bends, new_source(tip) ? axis : shift};
+  if (fixed.side == Side::In) {
+    // A bend stores the constraint on its incoming span. Shift must stay
+    // on the same physical span after ordering the wire by signal flow.
+    std::reverse(e.bends.begin(), e.bends.end());
+    for (auto& b : e.bends) std::swap(b.axis, e.axis);
+  }
+  return e;
+}
+std::optional<PortRef> Editor::wire_handle(Pt q) const {
   const auto& g = graph();
-  if (auto pin = pin_at(g, world_pt, 25 / s.camera.z, true)) return pin;
-  // A visible result field has just one socket. Dropping on the number uses that same socket.
+  if (auto pin = pin_at(g, q, 14 / s.camera.z)) return pin;
+  // In One Wire the entire number and result can stand in for their small terminals.
+  if (s.guide && !definition_edit && s.puzzle.id == "1-1" && g.edges.empty() && !shift)
+    for (const auto& n : g.nodes)
+      if (body_hit(n, q)) return PortRef{n.id, n.kind == Kind::Input ? Side::Out : Side::In, 0};
+  return {};
+}
+void Editor::start_wire(PortRef pin) {
+  reset_selection();
+  if (cascade) clear_signal();
+  snap_target.reset();
+  const auto* edge = pin.side == Side::In ? graph().edge_into(pin) : nullptr;
+  if (edge) {
+    draft.emplace(*edge);
+    if (s.guide && !definition_edit && (showing_hint || s.puzzle.introductory() || current_result())) {
+      const auto cue = tutorial_cue(evaluate(graph(), s.puzzle.cases[s.sample].inputs));
+      if (cue.change == edge && cue.from)
+        draft->suggested_source = PortRef{cue.from->id, Side::Out, cue.output};
+    }
+    // On a full circuit, a wire with no second square to move to should
+    // leave the socket in the player's hand from the start of the drag.
+    size_t sockets = 0;
+    for (const auto& n : graph().nodes) sockets += input_count(n);
+    const bool can_move = sockets > graph().edges.size() || swap_partner({pin.node, Side::In, 1 - pin.index});
+    draft->keep_socket = draft->suggested_source || !can_move;
+  } else draft.emplace(pin);
+  if (!can_restore) notice.clear();
+  prime_cable_motion();
+  sound("plug");
+}
+std::optional<PortRef> Editor::snap_port(Pt world_pt) const {
+  const auto& g = graph();
+  if (!draft) return {};
+  const auto side = draft->seeking();
+  auto distance = [&](PortRef p) {
+    return dist(world_pt, port(*g.find(p.node), p.side, p.index)) * s.camera.z;
+  };
+  auto pin = pin_at(g, world_pt, 25 / s.camera.z, side);
+  // When replugging a filled square either side is possible. Keep the
+  // nearer target reachable on dense boards, even over a guide highlight.
+  if (draft->replace) {
+    const auto opposite = side == Side::In ? Side::Out : Side::In;
+    const auto other = pin_at(g, world_pt, 25 / s.camera.z, opposite);
+    if (other && (!pin || distance(*other) < distance(*pin))) pin = other;
+  }
+  if (pin) {
+    // Resist trackpad jitter between close neighbours. A direct hit always wins.
+    if (snap_target && *pin != *snap_target && distance(*pin) > 9 &&
+        distance(*snap_target) < distance(*pin) + 4 && !wire_rejection(*snap_target))
+      return snap_target;
+    return pin;
+  }
+  // Only extend a target to the body if there is a single possible choice.
+  // Never guess between two empty inputs, or hide a hit on the wrong pin.
+  if (pin_at(g, world_pt, 14 / s.camera.z)) return {};
   for (auto it = g.nodes.rbegin(); it != g.nodes.rend(); ++it) {
     if (!body_hit(*it, world_pt)) continue;
-    if (it->kind == Kind::Output) return PortRef{it->id, Side::In, 0};
-    break;
+    if (it->kind == (side == Side::In ? Kind::Output : Kind::Input)) return PortRef{it->id, side, 0};
+    if (draft->replace && it->kind == Kind::Input) return PortRef{it->id, Side::Out, 0};
+    if (draft->replace && it->kind == Kind::Output) return PortRef{it->id, Side::In, 0};
+    // A wire's own endpoint is a possible choice (cancel). Don't infer
+    // another socket on that part, even if it is the only other one.
+    if (it->id == draft->fixed.node || (draft->replace && it->id == draft->socket.node)) return {};
+    std::optional<PortRef> target;
+    for (auto end : {Side::In, Side::Out}) {
+      if (end != side && !draft->replace) continue;
+      for (int i = 0; i < (end == Side::In ? input_count(*it) : output_count(*it)); ++i) {
+        const PortRef tip{it->id, end, i};
+        if (end == Side::In && g.edge_into(tip)) continue;  // Swaps require an explicit square.
+        if (wire_rejection(tip)) continue;
+        if (target) return {};
+        target = tip;
+      }
+    }
+    return target;
   }
+  // Allow a small drift on release, only after showing a valid snap.
+  if (snap_target && distance(*snap_target) <= 31 && !wire_rejection(*snap_target)) return snap_target;
   return {};
 }
 const Edge* Editor::swap_partner(PortRef to) const {
@@ -96,18 +183,25 @@ const Edge* Editor::swap_partner(PortRef to) const {
   if (!other || !held || held->id != draft->replace || held->from == other->from) return nullptr;
   return other;
 }
-const char* Editor::wire_rejection(PortRef to) const {
+const char* Editor::wire_rejection(PortRef tip) const {
   const Graph& g = s.history.now();
+  const auto [from, to] = draft->pins(tip);
   const Edge* old = nullptr;
   if (draft->replace) {
-    auto it = std::find_if(g.edges.begin(), g.edges.end(), [&](const Edge& e) { return e.id == draft->replace; });
-    if (it == g.edges.end()) return message(Error::UnknownEdge, s.settings.language);
-    old = &*it;
-    if (old->to == to || swap_partner(to)) return nullptr;
+    old = g.edge_into(draft->socket);
+    if (!old || old->id != draft->replace) return message(Error::UnknownEdge, s.settings.language);
+    if (swap_partner(tip)) return nullptr;
   }
-  // Removing an outgoing edge of the source cannot create or remove a path back to the source.
-  if (auto error = check_connect(g, draft->from, to); error != Error::None)
+  if (auto error = check_connect(g, from, to, draft->replace); error != Error::None) {
+    if (error == Error::InputOccupied) {
+      if (keyboard_focus || (!old && !draft->bends.empty()))
+        return s.text("Choose an empty square or press Esc.", "빈 네모를 고르거나 Esc로 취소하세요.");
+      if (!old && (!s.guide || definition_edit || !s.puzzle.in_tutorial()))
+        return s.text("Already wired. Drag this square to another circle.", "선이 꽂힌 네모에서 다른 원으로 끌어 보세요.");
+    }
     return message(error, s.settings.language);
+  }
+  if (old && old->to == to) return nullptr;
   if (!definition_edit) {
     int cost = wire_cost(g) + input_wire_cost(*g.find(to.node), to.index);
     if (old) cost -= input_wire_cost(*g.find(old->to.node), old->to.index);
@@ -165,8 +259,8 @@ void Editor::say(std::string text, bool undo) {
   can_restore = undo;
 }
 void Editor::sound(const std::string& k) {
-  if (s.settings.sound && platform)
-    platform->play(k, s.settings.volume);
+  if (s.settings.sound && s.settings.volume && platform)
+    platform->play(k);
 }
 void Editor::reset_selection() {
   node_id = edge_id = 0;
@@ -201,6 +295,7 @@ void Editor::cancel() {
   picked_from_shelf = false;
   key_drop.reset();
   draft.reset();
+  snap_target.reset();
   moved = false;
 }
 Box Editor::circuit_bounds(const Graph& g) const {
@@ -256,8 +351,7 @@ void Editor::zoom(Pt p, double factor) {
 void Editor::apply(Graph g, bool clear_fold) {
   showing_hint = false;
   close_playback();
-  cascade.reset();
-  last_check.reset();
+  clear_signal();
   plugged = 0;
   // A dropped preview and a connected draft carry their motion into the committed graph.
   if (!preview && !draft) clear_cable_motion();
@@ -270,30 +364,68 @@ void Editor::apply(Graph g, bool clear_fold) {
   preview.reset();
   save();
 }
+void Editor::clear_signal() {
+  cascade.reset();
+  exchange.reset();
+  last_check.reset();
+}
+void Editor::begin_signal(int previous) {
+  const auto& inputs = s.puzzle.cases[s.sample].inputs;
+  const int reached = sounded_layer;
+  cascade.emplace(graph(), inputs);
+  sounded_layer = -1;
+  layer_ms = s.guide && s.puzzle.in_tutorial() ? 640.f : std::min(120.f, 480.f / std::max(1, cascade->last));
+  auto flight = std::exchange(exchange, std::nullopt);
+  if (previous < 0 || previous == s.sample || !s.guide || s.settings.reduced) return;
+  if (s.puzzle.id != "2-1" && !(s.puzzle.id == "2-2" && sorter_start(graph()) >= 0)) return;
+  const auto& before = s.puzzle.cases[previous].inputs;
+  if (before.at("a") != inputs.at("b") || before.at("b") != inputs.at("a") || before == inputs) return;
+  if (flight && flight->remaining > 0) {
+    // Reverse at the last displayed position, including on a quick double tap.
+    const float back = InputExchange::travel - flight->remaining;
+    exchange.emplace(InputExchange{std::move(flight->before), back, back});
+    return;
+  }
+  exchange.emplace(InputExchange{evaluate(graph(), before)});
+  if (flight && reached < cascade->last) {
+    // If Try reverses a wave that already left the inputs, retain the
+    // numbers still printed downstream, including both operands of a sum.
+    for (auto& [id, value] : exchange->before.node)
+      if (cascade->layer.at(id) > reached) value = flight->before.node.at(id);
+    for (auto& [pin, value] : exchange->before.ports)
+      if (cascade->layer.at(pin.first) > reached) value = flight->before.ports.at(pin);
+    for (const auto& edge : graph().edges)
+      if (cascade->layer.at(edge.to.node) > reached && flight->before.wire.contains(edge.id))
+        exchange->before.wire[edge.id] = flight->before.wire.at(edge.id);
+  }
+}
 // Let the player follow a changed input on their own circuit, without grading it.
-void Editor::show_input_flow() {
-  if (s.settings.reduced || !s.guide || graph().edges.empty() || !s.folded.empty()) return;
+void Editor::show_input_flow(int previous) {
+  if (s.settings.reduced || !s.guide || graph().edges.empty() || !s.folded.empty()) return clear_signal();
   last_check.reset();
   guide_started = SDL_GetTicksNS();
-  cascade.emplace(graph(), s.puzzle.cases[s.sample].inputs);
-  layer_ms = 640;
-  sounded_layer = -1;
+  begin_signal(previous);
 }
 void Editor::inspect() {
   showing_hint = false;
   notice.clear();
   can_restore = false;
   close_playback();
+  const int previous = s.sample;
   s.inspect();
   sync_case_focus();
   reset_selection();
   focus_after_pass();
   ++inspection_count;
-  last_check = SDL_GetTicks();
-  connection_times.clear();
-  cascade.emplace(graph(), s.puzzle.cases[s.sample].inputs);
-  sounded_layer = -1;
-  layer_ms = s.guide && s.puzzle.in_tutorial() ? 640.f : std::min(120.f, 480.f / std::max(1, cascade->last));
+  connections.clear();
+  // A check on the case already in flight can use the same wave. The
+  // verdict is new, but neither the inputs nor their sound restart.
+  if (exchange && cascade && sounded_layer < cascade->last && s.guide && !s.settings.reduced && previous == s.sample) {
+    if (!last_check) last_check = guide_started / 1000000;
+  } else {
+    last_check = SDL_GetTicks();
+    begin_signal(previous);
+  }
   if (s.settings.reduced) {
     verdict_sound();
     cascade.reset();
@@ -315,15 +447,16 @@ void Editor::sync_case_focus() {
   focus = "case-" + std::to_string(s.sample);
   mouse_after_focus = false;
 }
-void Editor::sample(int i) {
+void Editor::sample(int i, bool trace_change) {
   if (definition_edit) return;
   int count = s.puzzle.cases.size();
   int next = (i % count + count) % count;
   if (next != s.sample) {
-    cascade.reset();
-    last_check.reset();
+    const int previous = s.sample;
+    if (!trace_change) clear_signal();
     s.sample = next;
     sync_case_focus();
+    if (trace_change) show_input_flow(previous);
     if (playback) {
       // Inputs change, but the layer order, selected path and fractional playhead do not.
       if (playback->playing) playback->toggle(SDL_GetTicksNS());
@@ -341,9 +474,8 @@ void Editor::clear_board_motion() {
   removed.clear();
   piece_motion.clear();
   stock_times.clear();
-  connection_times.clear();
-  last_check.reset();
-  cascade.reset();
+  connections.clear();
+  clear_signal();
 }
 void Editor::animate_node_changes(const Graph& before, const Graph& after, Uint64 now) {
   if (s.settings.reduced || after.nodes.size() == before.nodes.size()) return;
@@ -388,8 +520,7 @@ void Editor::undo(bool redo) {
   bool changed = redo ? s.history.redo() : s.history.undo();
   if (changed) {
     showing_hint = false;
-    cascade.reset();
-    last_check.reset();
+    clear_signal();
     plugged = 0;
     const auto now = SDL_GetTicksNS();
     animate_node_changes(before, graph(), now);
@@ -407,7 +538,7 @@ void Editor::undo(bool redo) {
     for (auto& e : graph().edges)
       if (std::find(before.edges.begin(), before.edges.end(), e) == before.edges.end()) {
         plugged = e.id;
-        connection_times[plugged] = now;
+        connections[plugged] = {now};
         break;
       }
     sound("restore");
@@ -421,7 +552,7 @@ void Editor::undo(bool redo) {
 void Editor::remove() {
   if (draft) {
     if (draft->replace || draft->bends.empty())
-      cancel();
+      put_back();
     else {
       draft->bends.pop_back();
       prime_cable_motion();
@@ -478,7 +609,15 @@ void Editor::arm(int i, bool saved) {
   }
   // 부족해도 집을 수 있다. 부족 종류·개수는 표시하고, 실제 차감은 놓을 때만 한다(§5).
   armed = n;
-  if (keyboard_focus) key_drop = screen(fit_preview(placement_point(drop_point())));
+  if (keyboard_focus) {
+    Pt at = drop_point();
+    if (s.guide && !definition_edit && (s.puzzle.id == "1-2" || s.puzzle.id == "2-2") && n.kind == Kind::Sub) {
+      const auto cue = tutorial_cue(evaluate(graph(), s.puzzle.cases[s.sample].inputs));
+      if (cue.control == "part-0")
+        if (auto target = tutorial_drop(cue.drop)) at = target->center();
+    }
+    key_drop = keyboard_drop(at);
+  }
   pick();
   if (previous && !keyboard_focus && !s.settings.reduced &&
       elapsed_ms(pick_at, previous->start) < previous->duration) {
@@ -718,8 +857,11 @@ void Editor::switch_workspace(std::string id, int slot, OpenMode mode) {
     error = s.text("Choose an empty draft or save a sorter first.", "빈 작업본이나 보관한 정렬기가 필요해요.");
   else {
     if (!s.books.contains(id) || (intro && intro->view == Intro::Map && !s.workspace(id, slot))) {
-      // A carried-over, already sorted pair would hide the crossing in the first example.
-      next.first_example = id == "2-2" ? 0 : (id == "1-3" || id == "2-3") ? 3 : next.sample;
+      next.first_example = id == "1-3" || id == "2-3" ? 3 : next.sample;
+      // The first two cases are a reversed pair. End the demonstration on
+      // the one that actually opens this player's ReLU, in either orientation.
+      if (mode == OpenMode::Extend && next.sample < 2 && !next.settings.reduced)
+        if (int start = sorter_start(next.history.now()); start >= 0) next.first_example = start;
     }
     if (!workspace_writable || !write_session(directory, next, false, error))
       error = s.text("Couldn't save. Your draft is still open. Check permissions and free space.", "저장하지 못해 현재 작업본을 유지했어요. 폴더 권한과 디스크 여유 공간을 확인해 주세요.");
@@ -756,8 +898,13 @@ void Editor::switch_workspace(std::string id, int slot, OpenMode mode) {
   modal_origin = keyboard_focus && index ? "reuse-chip" : "";
   menu(Page::None);
   fit_restored_terminals();
-  if (s.first_example) open_intro(Intro::Example, true);
-  else if (intro) enter_board();
+  if (s.first_example) {
+    open_intro(Intro::Example, true);
+    // Only the first handoff recalls the previous zero. A saved lesson
+    // reopens directly on the input its player chose.
+    if (mode == OpenMode::Extend && s.sample != intro->sample)
+      intro->swap_ms = 1060 + intro->turn_ms();
+  } else if (intro) enter_board();
 }
 void Editor::pick_stage(const std::string& id) {
   const auto& target = puzzle_for(id);
@@ -936,7 +1083,8 @@ void Editor::action(const std::string& k, const std::string& value) {
     menu(Page::Settings);
     return;
   }
-  if (k == "grid" || k == "motion" || k == "sound" || k == "volume" || k == "defaults") {
+  if (k == "grid" || k == "motion" || k == "sound" || k == "volume" || k == "music" ||
+      k == "music-volume" || k == "music-track" || k == "defaults") {
     auto& st = s.settings;
     if (k == "grid")
       st.grid = !st.grid;
@@ -946,12 +1094,22 @@ void Editor::action(const std::string& k, const std::string& value) {
       st.sound = !st.sound;
     else if (k == "volume")
       st.volume = std::clamp(std::stoi(value), 0, 100);
+    else if (k == "music")
+      st.music = !st.music;
+    else if (k == "music-volume")
+      st.music_volume = std::clamp(std::stoi(value), 0, 100);
+    else if (k == "music-track")
+      st.music_track = std::clamp(std::stoi(value), 0, int(songs.size()));
     else if (page == Page::Display) {
       st.grid = true;
       st.reduced = platform->reduce_motion();
     } else {
-      st.sound = false;
-      st.volume = 35;
+      const Settings defaults;
+      st.sound = defaults.sound;
+      st.music = defaults.music;
+      st.volume = defaults.volume;
+      st.music_volume = defaults.music_volume;
+      st.music_track = defaults.music_track;
     }
     if (st.reduced) backdrop_started = 0;
     save(true);
@@ -967,10 +1125,7 @@ void Editor::action(const std::string& k, const std::string& value) {
     if (k == "guide-example") {
       open_intro(s.puzzle.id == "3-1" && s.passed() ? Intro::Review : Intro::Example);
     } else if (k == "guide-compare") {
-      if (auto i = comparison_case(); i >= 0) {
-        sample(i);
-        show_input_flow();
-      }
+      if (auto i = comparison_case(); i >= 0) sample(i, true);
     } else if (k == "guide-hint") {
       showing_hint = !showing_hint;
     } else {
@@ -1300,60 +1455,80 @@ bool Editor::placement_area(Pt p) const {
   return on_board(p) && std::none_of(controls.begin(), controls.end(),
                                      [&](const Control& c) { return c.box.has(p); });
 }
-bool Editor::finish_wire(PortRef to) {
+void Editor::drop_wire(Pt q, bool dragged) {
+  if (auto pin = snap_port(q)) {
+    // A common first attempt is to pull a new wire onto a filled square.
+    // Leave the old wire selected and the pointer free to pick up that end.
+    if (!finish_wire(*pin) && !draft->replace && draft->bends.empty() && pin->side == Side::In) {
+      if (const auto* occupied = graph().edge_into(*pin)) {
+        edge_id = occupied->id;
+        cancel();
+      }
+    }
+    return;
+  }
+  if (draft->replace) return;
+  // Returning to the starting pin cancels. Dropping on another terminal of
+  // the same kind must never hide a waypoint underneath that terminal.
+  if (auto handle = wire_handle(q)) {
+    if (*handle == draft->fixed) put_back();
+    else finish_wire(*handle);
+    return;
+  }
+  if (dragged) return;  // Only a deliberate click adds a waypoint.
+  const auto& g = graph();
+  if (std::any_of(g.nodes.begin(), g.nodes.end(), [&](const auto& n) { return body_hit(n, q); })) return;
+  draft->bends.push_back({std::round(q.x), std::round(q.y), shift});
+  prime_cable_motion();
+}
+Graph Editor::connected_graph(PortRef tip) const {
+  const Graph& original = s.history.now();
+  if (draft->replace) {
+    Graph g = original;
+    auto& held = get_edge(g, draft->replace);
+    if (auto* other = swap_partner(tip))
+      std::swap(held.to, get_edge(g, other->id).to);
+    else if (tip != draft->fixed && tip != draft->socket)
+      held = draft->connection(tip, shift);
+    return g;
+  }
+  auto cable = draft->connection(tip, shift);
+  auto edit = connect(original, cable.from, cable.to);
+  auto& edge = edit.graph.edges.back();
+  edge.bends = std::move(cable.bends);
+  edge.axis = cable.axis;
+  return std::move(edit.graph);
+}
+bool Editor::finish_wire(PortRef tip) {
   if (!draft)
     return false;
-  if (const char* reason = wire_rejection(to)) {
-    rejected = port(*graph().find(to.node), Side::In, to.index);
+  if (const char* reason = wire_rejection(tip)) {
+    rejected = port(*graph().find(tip.node), tip.side, tip.index);
     rejected_at = SDL_GetTicksNS();
     sound("reject");
     say(reason);
     return false;
   }
-  Graph g = s.history.now();
-  auto old = draft->replace;
-  if (auto* other = swap_partner(to)) {
-    // Both wires still feed the same subtraction. Keep their IDs, routes and source pins.
-    const auto partner = other->id;
-    std::swap(get_edge(g, old).to, get_edge(g, partner).to);
-    apply(std::move(g));
-    cancel();
-    reset_selection();
-    plugged = old;
-    connection_times[old] = connection_times[partner] = SDL_GetTicksNS();
-    sound("connect");
+  if (draft->replace && (tip == draft->fixed || tip == draft->socket)) {
+    put_back();
     return true;
   }
-  Edge old_edge;
-  if (old) {
-    old_edge = get_edge(g, old);
-    g = disconnect(g, old).graph;
-  }
-  auto edit = connect(g, draft->from, to);
-  if (!edit.ok()) {
-    say(nnc::message(edit.error, s.settings.language));
-    return false;
-  }
-  auto& e = edit.graph.edges.back();
-  e.bends = draft->bends;
-  e.axis = shift;
-  if (old) {
-    e.id = old;
-    if (old_edge.to == to) {
-      cancel();
-      return true;
-    }
-    edit.graph.next_edge = g.next_edge;
-  }
-  const EdgeId connected = e.id;
-  apply(std::move(edit.graph));
+  auto g = connected_graph(tip);
+  const auto* other = swap_partner(tip);
+  const EdgeId partner = other ? other->id : 0;
+  const EdgeId connected = draft->replace ? draft->replace : g.edges.back().id;
+  if (partner || tip.side != draft->seeking()) moving_draft.reset();
+  apply(std::move(g));
   attach_draft_motion(connected);
+  if (partner) moving_cables.erase(partner);
   draft.reset();
+  snap_target.reset();
   gesture = Gesture::None;
   reset_selection();
   plugged = connected;
-  connection_times[connected] = SDL_GetTicksNS();
-  sound("connect");
+  connections[connected] = {SDL_GetTicksNS(), tip.side};
+  if (partner) connections[partner] = connections[connected];
+  sound(partner ? "swap" : "connect");
   return true;
 }
 void Editor::down(Pt p, int clicks, SDL_Keymod mod) {
@@ -1480,38 +1655,18 @@ void Editor::down(Pt p, int clicks, SDL_Keymod mod) {
     return;
   }
   if (draft) {
-    if (auto pin = snap_input(q)) {
-      finish_wire(*pin);
-      placed_on_down = true;
-      return;
-    }
-    if (std::any_of(g.nodes.begin(), g.nodes.end(), [&](auto& n) { return body_hit(n, q); }))
-      return;
-    draft->bends.push_back({std::round(q.x), std::round(q.y), shift});
-    prime_cable_motion();
+    drop_wire(q, false);
+    placed_on_down = true;
     return;
   }
-  auto pin = pin_at(g, q, 14 / s.camera.z);
-  // On the very first drag the large number is a forgiving handle for its single port.
-  if (!pin && s.guide && !definition_edit && s.puzzle.id == "1-1" && g.edges.empty() && !shift) {
-    for (const auto& n : g.nodes)
-      if (body_hit(n, q)) pin = PortRef{n.id, n.kind == Kind::Input ? Side::Out : Side::In, 0};
-  }
-  if (pin) {
-    reset_selection();
-    if (pin->side == Side::Out) {
-      draft = Draft{*pin, 0, {}};
-      gesture = Gesture::Draft;
-    } else if (auto e = g.edge_into(*pin)) {
-      draft = Draft{e->from, e->id, e->bends};
+  if (auto pin = wire_handle(q)) {
+    if (pin->side == Side::In && g.edge_into(*pin)) {
+      // A click reads the cable. Only a deliberate pull unplugs it.
+      pressed_socket = *pin;
       gesture = Gesture::Reconnect;
-    } else if (s.guide && !definition_edit && s.puzzle.id == "1-1") {
-      say(s.text("Start at the small circle beside the number.", "숫자 옆의 작은 원에서 시작하세요."));
-    }
-    if (draft) {
-      if (!can_restore) notice.clear();
-      prime_cable_motion();
-      sound("plug");
+    } else {
+      start_wire(*pin);
+      gesture = Gesture::Draft;
     }
     return;
   }
@@ -1646,7 +1801,9 @@ void Editor::move(Pt p, Uint64 at) {
     return;
   }
   // A slight wobble on the source is still a click. Once a drag starts, returning cancels it.
-  if (!moved && dist(p, start) <= (gesture == Gesture::Place ? 6.f : 3.f)) return;
+  const bool wire = gesture == Gesture::Reconnect || gesture == Gesture::Draft;
+  const float threshold = gesture == Gesture::Place ? 6.f : wire ? 5.f : 3.f;
+  if (!moved && dist(p, start) <= threshold) return;
   moved = true;
   auto q = world(p);
   if (gesture == Gesture::Pan) {
@@ -1655,6 +1812,7 @@ void Editor::move(Pt p, Uint64 at) {
     return;
   }
   const Graph& g = s.history.now();
+  if (holding_socket()) start_wire(pressed_socket);
   float dx = q.x - grab_world.x, dy = q.y - grab_world.y;
   if (gesture == Gesture::Marquee) {
     marquee = Box{std::min(original.x, q.x), std::min(original.y, q.y), std::abs(q.x - original.x),
@@ -1809,23 +1967,24 @@ void Editor::up(Pt p, Uint64 at) {
       playback->select(graph(), 0);
     return;
   }
-  if (!draft || (kind != Gesture::Draft && kind != Gesture::Reconnect))
+  if (kind == Gesture::Reconnect && !moved) {
+    reset_selection();
+    if (const auto* old = graph().edge_into(pressed_socket)) edge_id = old->id;
     return;
-  if (moved && on_board(p)) {
-    auto q = world(p);
-    if (auto pin = snap_input(q)) {
-      if (finish_wire(*pin))
-        return;
-    } else if (!draft->replace && !std::any_of(graph().nodes.begin(), graph().nodes.end(),
-                                               [&](auto& n) { return body_hit(n, q); })) {
-      draft->bends.push_back({std::round(q.x), std::round(q.y), shift});
-      prime_cable_motion();
-      return;
-    }
   }
-  if (kind == Gesture::Reconnect) {
-    auto old = draft->replace;
-    cancel();
+  // At close spacing two distinct pins can be inside the 5 pt drag threshold.
+  // Accept a direct landing on the other pin, never a nearby snap or a tap.
+  if (kind == Gesture::Draft && draft && !moved && dist(start, p) > 3 && on_board(p)) {
+    auto hit = pin_at(graph(), world(p), 2 / s.camera.z);
+    if (hit && hit->side == draft->seeking() && !wire_rejection(*hit)) finish_wire(*hit);
+    return;
+  }
+  if (!draft || !moved || (kind != Gesture::Draft && kind != Gesture::Reconnect)) return;
+  if (on_board(p)) drop_wire(world(p), true);
+  if (draft) {
+    const auto old = draft->replace;
+    if (rejected_at) cancel();  // The refusal already sounded.
+    else put_back();
     edge_id = old;
   }
 }

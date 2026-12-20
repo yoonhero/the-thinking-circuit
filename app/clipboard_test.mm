@@ -33,7 +33,7 @@ class ClipboardHost final : public Platform {
   void blur_field() override {}
   void dismiss() override {}
   void export_png(const std::string&) override {}
-  void play(const std::string&, int) override {}
+  void play(const std::string&) override {}
   bool reduce_motion() override { return true; }
   void accessibility(const std::vector<Control>&) override {}
 };
@@ -214,11 +214,13 @@ int main(int argc, char** argv) {
         const auto* row=static_cast<const Uint8*>(rgba->pixels)+py*rgba->pitch;
         for(int px=int(2*at.x)-170;px<std::min(int(2*at.x)+170,rgba->w);++px) {
           auto* pixel=row+px*4;
-          if(pixel[0]>145 && pixel[1]<125 && pixel[2]<115) {
-            float dx=std::abs(px/2.f-at.x)/a.s.camera.z;
-            if(dx<24) ++inside;
-            if(dx>30) ++outside;
+          // Unchecked digits use the same ink as the brackets and incoming lead.
+          if(pixel[0]<100 && pixel[1]<100 && pixel[2]<100) {
+            float dx=(px/2.f-at.x)/a.s.camera.z;
+            if(std::abs(dx)<24) ++inside;
+            if(dx>30 || (dx < -30 && dx > -39 && std::abs(py/2.f-at.y)>2*a.s.camera.z)) ++outside;
           }
+          expect(!(pixel[0]>145 && pixel[1]<125 && pixel[2]<115), "Unchecked fraction looked like a failure");
         }
       }
       expect(inside>20 && !outside,"Fractional output crossed its brackets");

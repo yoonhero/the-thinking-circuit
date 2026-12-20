@@ -62,7 +62,8 @@ void Session::inspect() {
   checked = history.now();
   verdict = check(*checked, puzzle);
   if (verdict->pass) books[puzzle.id].cleared = true;
-  if (verdict->first_counterexample)
+  // Keep the input the player was trying when it already shows the error.
+  if (verdict->first_counterexample && verdict->cases[sample].pass)
     sample = *verdict->first_counterexample;
 }
 void Session::start(Puzzle p, double w, double h) {
@@ -318,6 +319,9 @@ bool write_session(const std::filesystem::path& dir, const Session& s, bool pref
            {"reduced", s.settings.reduced},
            {"sound", s.settings.sound},
            {"volume", s.settings.volume},
+           {"music", s.settings.music},
+           {"musicVolume", s.settings.music_volume},
+           {"musicTrack", s.settings.music_track},
            {"language", s.text("en", "ko")}};
     else {
       J lib = J::array();
@@ -358,8 +362,16 @@ bool read_session(const std::filesystem::path& dir, Session& s, bool prefs, std:
     std::ifstream f(path);
     J j = J::parse(f);
     if (prefs) {
-      Settings settings{j.at("grid"), j.at("reduced"), j.at("sound"), j.at("volume")};
-      settings.volume = std::clamp(settings.volume, 0, 100);
+      Settings settings;
+      settings.grid = j.at("grid");
+      settings.reduced = j.at("reduced");
+      settings.sound = j.at("sound");
+      settings.volume = std::clamp(j.at("volume").get<int>(), 0, 100);
+      settings.music = j.value("music", settings.music);
+      settings.music_volume = std::clamp(j.value("musicVolume", settings.music_volume), 0, 100);
+      settings.music_track = j.value("musicTrack", 0);
+      if (settings.music_track < 0 || settings.music_track > int(songs.size()))
+        throw std::runtime_error("Unknown soundtrack");
       auto language = j.value("language", "en");
       if (language != "en" && language != "ko") throw std::runtime_error("Unknown interface language");
       settings.language = language == "ko" ? Language::Korean : Language::English;

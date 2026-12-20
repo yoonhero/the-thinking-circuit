@@ -6,8 +6,8 @@
 
 namespace nnc {
 
-// Pins bound the flexible runs, starting at the end of the rigid output lead.
-// The final pin is the input lead's start, or the held tip of a loose cable.
+// Pins bound the flexible runs in signal order. A held tip replaces its
+// socket lead until it snaps, whichever end the player picked up first.
 // Positions, velocities and returned geometry are in board units.
 class CableMotion {
  public:

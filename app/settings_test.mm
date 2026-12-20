@@ -164,27 +164,71 @@ int main(int argc, char** argv) {
       press(control(host, @"back"));
       check(a.page == Page::Settings, "Display back");
       press(control(host, @"sound-page"));
-      auto toggle = control(host, @"sound");
+      auto music = control(host, @"music"), effects = control(host, @"sound");
+      auto musicLevel = (NSSlider*)control(host, @"music-volume");
+      auto tracks = (NSPopUpButton*)control(host, @"music-track");
+      auto effectsLevel = (NSSlider*)control(host, @"volume");
       auto sample = control(host, @"sample");
-      check(!sample.enabled, "Muted test control");
-      press(toggle);
-      check(a.s.settings.sound && sample.enabled && control(host, @"sample") == sample, "Sound toggle");
-      auto slider = (NSSlider*)control(host, @"volume");
-      check(slider.continuous, "Slider must update while tracking");
-      slider.integerValue = 70;
-      press(slider);
-      check(a.s.settings.volume == 70 && control(host, @"volume") == slider, "Slider lost tracking identity");
+      check(music.integerValue && effects.integerValue && sample.enabled &&
+                musicLevel.integerValue == 30 && effectsLevel.integerValue == 70 &&
+                musicLevel.continuous && effectsLevel.continuous, "Live audio defaults");
+      check([music.accessibilityLabel isEqual:@"배경 음악"] && [effects.accessibilityLabel isEqual:@"효과음"] &&
+                [musicLevel.accessibilityLabel isEqual:@"배경 음악 음량"] &&
+                [effectsLevel.accessibilityLabel isEqual:@"효과음 음량"], "Korean channel labels");
+      check(NSMaxY(music.frame) <= NSMinY(musicLevel.frame) && NSMaxY(musicLevel.frame) < NSMinY(effects.frame) &&
+                NSMaxY(effects.frame) <= NSMinY(effectsLevel.frame) && NSMaxY(effectsLevel.frame) < NSMinY(sample.frame) &&
+                NSContainsRect(sample.superview.bounds, sample.frame), "Audio controls overlap");
+      capture(a, host, *draw, shots, "sound-ko");
+      check(tracks.selectedTag == 0 && [tracks.titleOfSelectedItem isEqual:@"과제에 맞춰 재생"] &&
+                NSMinY(tracks.frame) >= NSMaxY(musicLevel.frame) && NSMaxY(tracks.frame) <= NSMinY(effects.frame),
+            "Track picker placement or default");
+      for (size_t i = 0; i < songs.size(); ++i) {
+        check([tracks selectItemWithTag:i + 1] && [tracks.titleOfSelectedItem isEqual:@(songs[i].title)],
+              "Missing track");
+        press(tracks);
+        check(a.s.settings.music_track == int(i + 1) && control(host, @"music-track") == tracks,
+              "Music selection replaced the live controls");
+      }
+      capture(a, host, *draw, shots, "sound-fixed-ko");
+      auto adjust = [](NSSlider* slider, int level) {
+        slider.integerValue = level;
+        press(slider);
+      };
+      adjust(musicLevel, 100);
+      adjust(effectsLevel, 0);
+      check(!sample.enabled && a.s.settings.music_volume == 100 && !a.s.settings.volume,
+            "Channel endpoints did not reach full volume and silence");
+      capture(a, host, *draw, shots, "sound-limits-ko");
+      adjust(effectsLevel, 70);
+      adjust(musicLevel, 45);
+      press(effects);
+      check(!a.s.settings.sound && !sample.enabled && a.s.settings.music && a.s.settings.music_volume == 45 &&
+                !effects.integerValue && [effectsLevel.accessibilityValueDescription containsString:@"음소거"],
+            "Muting effects also muted music or left an audible test");
+      capture(a, host, *draw, shots, "sound-music-only-ko");
+      adjust(effectsLevel, 0);
+      press(effects);
+      check(a.s.settings.sound && !a.s.settings.volume && !sample.enabled, "Zero effects allowed a sound test");
+      adjust(effectsLevel, 85);
+      press(music);
+      check(!a.s.settings.music && !tracks.enabled && a.s.settings.music_volume == 45 && a.s.settings.volume == 85 &&
+                sample.enabled && control(host, @"sample") == sample && control(host, @"music-volume") == musicLevel &&
+                control(host, @"volume") == effectsLevel && [music.accessibilityValue isEqual:@"꺼짐"] &&
+                [effectsLevel.accessibilityValueDescription isEqual:@"85%"], "Live channel independence or focus");
       press(sample);
       check(samples == 1, "Sound audition action");
-      capture(a, host, *draw, shots, "sound-ko");
       Session reopened;
       std::string error;
       check(read_session(tmp, reopened, true, error) && reopened.settings.reduced &&
-                !reopened.settings.grid && reopened.settings.volume == 70 && reopened.settings.sound &&
+                !reopened.settings.grid && reopened.settings.volume == 85 && reopened.settings.sound &&
+                !reopened.settings.music && reopened.settings.music_volume == 45 && reopened.settings.music_track == 8 &&
                 reopened.settings.language == Language::Korean,
             "Live settings disk readback");
       press(control(host, @"defaults"));
-      check(!a.s.settings.sound && a.s.settings.volume == 35 && !a.s.settings.grid && a.s.settings.reduced,
+      check(!a.s.settings.music_track && tracks.selectedTag == 0 && tracks.enabled &&
+                a.s.settings.sound && a.s.settings.volume == 70 && a.s.settings.music && a.s.settings.music_volume == 30 &&
+                !a.s.settings.grid && a.s.settings.reduced && a.s.settings.language == Language::Korean &&
+                music.integerValue && musicLevel.integerValue == 30 && effectsLevel.integerValue == 70,
             "Sound reset scope");
       press(control(host, @"back"));
       press(control(host, @"display"));
@@ -209,8 +253,21 @@ int main(int argc, char** argv) {
       capture(a, host, *draw, shots, "display");
       press(control(host, @"back"));
       press(control(host, @"sound-page"));
-      check([control(host, @"sound").accessibilityLabel isEqual:@"Sound effects"], "Sound label not translated");
+      check([control(host, @"music").accessibilityLabel isEqual:@"Music"] &&
+                [control(host, @"music-volume").accessibilityLabel isEqual:@"Music volume"] &&
+                [control(host, @"sound").accessibilityLabel isEqual:@"Sound effects"] &&
+                [control(host, @"volume").accessibilityLabel isEqual:@"Sound effects volume"] &&
+                [control(host, @"sample").accessibilityLabel isEqual:@"Test sound effects"],
+            "English channel labels");
       capture(a, host, *draw, shots, "sound");
+      press(control(host, @"sound"));
+      press(control(host, @"back"));
+      check([[control(host, @"sound-page") valueForKey:@"volume"] integerValue] == a.s.settings.music_volume,
+            "Music-only summary appears muted");
+      press(control(host, @"sound-page"));
+      check(!control(host, @"sample").enabled && [control(host, @"sound").accessibilityValue isEqual:@"Off"],
+            "Effects mute lost on re-entry");
+      press(control(host, @"defaults"));
       press(control(host, @"close"));
       check(a.page == Page::None && a.focus == "settings" && host.subviews.count == 0,
             "Close and restore origin");

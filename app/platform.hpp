@@ -4,6 +4,7 @@
 #include <functional>
 struct SDL_Window;
 namespace nnc {
+struct AudioScene;
 inline constexpr int kHeaderHeight = 64;
 inline constexpr float kHeaderCenter = kHeaderHeight / 2.f;
 
@@ -55,7 +56,8 @@ class Platform {
   virtual void blur_field() = 0;
   virtual void dismiss() = 0;
   virtual void export_png(const std::string&) = 0;
-  virtual void play(const std::string&, int volume) = 0;
+  virtual void update_audio(const AudioScene&) {}
+  virtual void play(const std::string&) = 0;
   virtual void stop_sounds() {}
   virtual bool reduce_motion() = 0;
   virtual void accessibility(const std::vector<Control>&) = 0;

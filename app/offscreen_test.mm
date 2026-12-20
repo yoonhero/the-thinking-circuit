@@ -1,6 +1,7 @@
 // Exercise the public CLI, observe activation, then compare its actual GPU pixels.
 #import <AppKit/AppKit.h>
 #include <SDL3/SDL.h>
+#include "audio.hpp"
 #include "platform_cocoa.hpp"
 #include <cstdio>
 #include <cstring>
@@ -82,9 +83,11 @@ static void check_sound() {
             SDL_SetHintWithPriority(SDL_HINT_AUDIO_DRIVER, "dummy", SDL_HINT_OVERRIDE),
         "Cannot isolate the sound test");
   std::unique_ptr<nnc::Platform> platform(nnc::create_cocoa_platform(nil, [](auto, auto) {}));
-  platform->play("pass", 0);
+  platform->update_audio({});
+  platform->play("pass");
   check(!SDL_WasInit(SDL_INIT_AUDIO), "Muted pass opened an audio device");
-  platform->play("pass", 95);
+  platform->update_audio({.effects = 95});
+  platform->play("pass");
   SDL_AudioSpec spec{};
   int frames = 0;
   check(SDL_GetCurrentAudioDriver() && !std::strcmp(SDL_GetCurrentAudioDriver(), "dummy") &&
@@ -92,7 +95,7 @@ static void check_sound() {
             frames > 0 && frames * 120 < spec.freq,
         "The mixer block exceeds a 120 Hz frame");
   platform.reset();
-  SDL_QuitSubSystem(SDL_INIT_AUDIO);
+  check(!SDL_WasInit(SDL_INIT_AUDIO), "Audio subsystem survived the window");
 }
 static void check_controls() {
   NSView* host = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 1440, 900)];

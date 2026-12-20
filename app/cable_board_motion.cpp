@@ -2,18 +2,18 @@
 
 namespace nnc {
 namespace {
-std::vector<Pt> supports(Pt from, Pt to, const std::vector<Bend>& bends, bool loose) {
+std::vector<Pt> supports(Pt from, Pt to, const std::vector<Bend>& bends, std::optional<Side> loose = {}) {
   std::vector<Pt> pins;
   pins.reserve(bends.size() + 2);
-  pins.push_back({from.x + kSocketLead, from.y});
+  pins.push_back({from.x + (loose == Side::Out ? 0.f : kSocketLead), from.y});
   for (const auto& bend : bends) pins.push_back({float(bend.x), float(bend.y)});
-  pins.push_back({to.x - (loose ? 0.f : kSocketLead), to.y});
+  pins.push_back({to.x - (loose == Side::In ? 0.f : kSocketLead), to.y});
   return pins;
 }
 Route sample_edge(CableMotion& motion, const Graph& g, const Edge& edge, Uint64 now) {
   const Pt from = port(*g.find(edge.from.node), Side::Out, edge.from.index);
   const Pt to = port(*g.find(edge.to.node), Side::In, edge.to.index);
-  return motion.sample(route(from, to, edge.bends, edge.axis), supports(from, to, edge.bends, false), now);
+  return motion.sample(route(from, to, edge.bends, edge.axis), supports(from, to, edge.bends), now);
 }
 bool held(const Editor& e, const Edge& edge) {
   if (e.gesture == Gesture::Bend || e.gesture == Gesture::WireShape) return e.edge_id == edge.id;
@@ -34,7 +34,7 @@ void Editor::prime_cable_motion() {
   const Uint64 now = cable_frame_ns ? cable_frame_ns : SDL_GetTicksNS();
   if (draft) {
     moving_draft.emplace();
-    if (draft->replace) {
+    if (draft->replace && !draft->keep_socket) {
       for (const auto& e : g.edges) {
         if (e.id != draft->replace) continue;
         if (auto it = moving_cables.find(e.id); it != moving_cables.end())
@@ -44,9 +44,8 @@ void Editor::prime_cable_motion() {
         return;
       }
     }
-    const Pt from = port(*g.find(draft->from.node), Side::Out, draft->from.index);
-    const Pt tip = world(mouse);
-    moving_draft->sample(route(from, tip, draft->bends, shift, true), supports(from, tip, draft->bends, true), now);
+    const auto fixed = draft->grip();
+    draft_cable(port(*g.find(fixed.node), fixed.side, fixed.index), world(mouse), true);
     return;
   }
   for (const auto& e : g.edges) {
@@ -79,15 +78,18 @@ Route Editor::displayed_cable(const Graph& g, const Edge& edge) const {
   return path(g, edge);
 }
 
-Route Editor::draft_cable(Pt from, Pt end, bool loose) {
-  Route rest = route(from, end, draft->bends, shift, loose);
+Route Editor::draft_cable(Pt from, Pt end, bool held_tip) {
+  auto edge = draft->connection({0, draft->seeking()}, shift);
+  if (draft->grip().side == Side::In) std::swap(from, end);
+  const std::optional<Side> loose = held_tip ? std::optional(draft->seeking()) : std::nullopt;
+  Route rest = route(from, end, edge.bends, edge.axis, loose);
   // Keyboard jumps between sockets and Shift previews an exact orthogonal route.
   if (keyboard_focus || shift || s.settings.reduced || crop) {
     moving_draft.reset();
     return rest;
   }
   if (!moving_draft) moving_draft.emplace();
-  return moving_draft->sample(rest, supports(from, end, draft->bends, loose), cable_frame_ns);
+  return moving_draft->sample(rest, supports(from, end, edge.bends, loose), cable_frame_ns ? cable_frame_ns : SDL_GetTicksNS());
 }
 
 void Editor::attach_draft_motion(EdgeId id) {

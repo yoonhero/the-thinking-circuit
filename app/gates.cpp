@@ -259,7 +259,7 @@ Pt Route::at(float fraction) const {
   return mix(it->a, it->b, (target - start) / (it->end_distance - start));
 }
 
-Route route(Pt a, Pt b, const std::vector<Bend>& bends, bool axis, bool loose) {
+Route route(Pt a, Pt b, const std::vector<Bend>& bends, bool axis, std::optional<Side> loose) {
   enum class Corner { Fixed, Elbow, Outlet, Inlet };
   struct Knot { Pt p; size_t bend; Corner corner; };
   std::vector<Knot> knots{{a, 0, Corner::Fixed}};
@@ -271,15 +271,15 @@ Route route(Pt a, Pt b, const std::vector<Bend>& bends, bool axis, bool loose) {
     }
     knots.push_back({p, bend, corner});
   };
-  add({a.x + kSocketLead, a.y}, 0, Corner::Outlet);
+  if (loose != Side::Out) add({a.x + kSocketLead, a.y}, 0, Corner::Outlet);
   for (size_t i = 0; i <= bends.size(); ++i) {
     bool last = i == bends.size();
-    Pt p = last ? Pt{b.x - (loose ? 0 : kSocketLead), b.y} : Pt{float(bends[i].x), float(bends[i].y)};
+    Pt p = last ? Pt{b.x - (loose == Side::In ? 0 : kSocketLead), b.y} : Pt{float(bends[i].x), float(bends[i].y)};
     Pt prev = knots.back().p;
     if (last ? axis : bends[i].axis)
       add(std::abs(p.x - prev.x) >= std::abs(p.y - prev.y) ? Pt{p.x, prev.y} : Pt{prev.x, p.y}, i,
           Corner::Elbow);
-    add(p, i, last && !loose ? Corner::Inlet : Corner::Fixed);
+    add(p, i, last && loose != Side::In ? Corner::Inlet : Corner::Fixed);
   }
   add(b, bends.size(), Corner::Fixed);
 

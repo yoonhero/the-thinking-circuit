@@ -1,97 +1,156 @@
 #include "cues.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <map>
+#include <numbers>
+#include <string>
+
 namespace nnc {
-void CueMix::add(std::span<const float> cue) {
-  for (size_t i = 0; i < std::min(cue.size(), samples.size()); ++i) {
-    auto& value = samples[(head + i) % samples.size()];
-    value = std::clamp(value + cue[i], -.96f, .96f);
-  }
-}
-void CueMix::read(std::span<float> buffer) {
-  for (float& value : buffer) {
-    value = samples[head];
-    samples[head] = 0;
-    head = (head + 1) % samples.size();
-  }
-}
 namespace {
-// Mono 48 kHz. Short transients and damped partials share a bounded peak.
-std::vector<float> synthesize(const std::string& name, int volume) {
-  if (volume <= 0) return {};
-  std::vector<float> out;
-  auto note = [&](int start, int ms, double hz, double glide, double noise, double gain) {
-    int at = start * 48, count = ms * 48;
-    if (int(out.size()) < at + count) out.resize(at + count);
-    unsigned seed = 153;
-    for (int i = 0; i < count; i++) {
-      double t = i / 48000., x = double(i) / count;
-      double phase = 6.283185307 * (hz * t + glide * t * x * .5);
-      seed = seed * 1664525u + 1013904223u;
-      double tap = (2. * seed / 4294967296. - 1) * noise * exp(-x * 26);
-      double body = sin(phase) + .24 * sin(phase * 2.02) + .1 * sin(phase * 3.07);
-      out[at + i] += float(.23 * gain * std::clamp(volume, 0, 100) / 100. * std::min(1., i / 64.) * (1 - x) *
-                           (tap + body * exp(-4 * x)));
-    }
-  };
-  if (name == "pass") {
-    // A light tap on contact, then let the low notes carry the chord.
-    note(0, 52, 830, -290, .66, .38);
-    note(0, 120, 193, -112, .17, .84);
-    note(7, 154, 114, -23, .06, .38);
-    note(kPassLiftMs, 436, 262, 0, 0, .49);
-    note(kPassLiftMs, 310, 523, 0, .025, .63);
-    note(133, 360, 659, 0, 0, .53);
-    note(208, 392, 784, 0, 0, .47);
-    note(kPassResolveMs, 620, 523, 0, 0, .48);
-    note(kPassResolveMs, 514, 1046, 0, 0, .30);
-  } else if (name == "save") {
-    note(0, 115, 155, -43, 1, .8);
-    note(36, 105, 386, -20, .3, .45);
-  } else if (name == "pick")
-    note(0, 92, 300, 430, .45, .58);
-  else if (name == "place")
-    note(0, 120, 215, -135, .76, 1);
-  else if (name == "plug")
-    note(0, 56, 790, -149, .36, .43);
-  else if (name == "connect") {
-    note(0, 55, 1046, -210, .9, .66);
-    note(13, 104, 493, -28, .24, .8);
-  } else if (name == "reject")
-    note(0, 106, 144, -70, 1.2, .68);
-  else if (name == "remove")
-    note(0, 105, 435, -338, .38, .62);
-  else if (name == "restore")
-    note(0, 122, 395, 310, .13, .66);
-  else if (name == "miss") {
-    note(0, 132, 349, -21, .38, .78);
-    note(116, 217, 233, -19, .28, .86);
-    note(118, 136, 121, -46, .5, .38);
-  } else if (name == "waiting") {
-    // Two short taps, without the falling interval of a wrong answer.
-    note(0, 78, 370, 0, .34, .46);
-    note(94, 82, 370, 0, .24, .31);
-  } else if (name == "blocked")
-    note(0, 94, 190, -66, .24, .43);
-  else if (name == "output")
-    note(0, 151, 784, 0, .1, .58);
-  else if (name.starts_with("layer")) {
-    constexpr int pitches[] = {0, 2, 4, 7, 9, 12, 14, 16};
-    note(0, 110, 330 * exp2(pitches[std::min(7, std::stoi(name.substr(5)))] / 12.), 0, .1, .5);
+constexpr int ms = kSampleRate / 1000;
+constexpr double tau = 2 * std::numbers::pi;
+using Samples = std::vector<float>;
+
+// A short resonating key and a trace of filtered paper friction. The bend dies
+// away first, so the pitched end can settle on the same scale as the music.
+void strike(Samples& dst, int start, int length, double hz, double bend, double grain, double level) {
+  const int offset = start * ms, count = length * ms;
+  if (int(dst.size()) < offset + count) dst.resize(offset + count);
+  std::uint32_t seed = 1729 + offset + int(hz);
+  double low = 0, high = 0;
+  for (int i = 0; i < count; ++i) {
+    const double t = double(i) / kSampleRate, x = double(i) / count;
+    const double phase = tau * (hz * t + bend * .010 * (1 - std::exp(-t * 100)));
+    const double key = std::sin(phase) + .16 * std::sin(phase * 3) + .055 * std::sin(phase * 5);
+    seed = seed * 1664525u + 1013904223u;
+    const double noise = seed / 2147483648. - 1;
+    high += .53 * (noise - high);
+    low += .11 * (high - low);
+    const double tap = grain * (2.6 * (high - low) + .38 * std::sin(phase * 2.71)) * std::exp(-19 * x);
+    const double attack = std::min(1., i / (grain ? 22. : 120.));
+    dst[offset + i] += float(level * attack * (1 - x) * (tap + key * std::exp(-3.6 * x)));
   }
-  return out;
 }
 
-// Prepare the long chord before play. Its first hit shares a frame with the output.
-const auto pass_chord = synthesize("pass", 100);
+// A soft scrape swells between the two edges of a lifted or returned piece.
+void brush(Samples& dst, int start, int length, float gain, bool lifting) {
+  std::uint32_t seed = 59;
+  float band = 0, low = 0;
+  for (int i = 0; i < length * ms; ++i) {
+    const float x = float(i) / (length * ms), rise = lifting ? x : 1 - x;
+    seed = 1664525u * seed + 1013904223u;
+    band += (.11f + .34f * rise) * (float(seed / 2147483648. - 1) - band);
+    low += .092f * (band - low);
+    dst[start * ms + i] += gain * (band - low) * (4 * x * (1 - x)) * (1 - .6f * x);
+  }
+}
+
+// Build once on the main thread. Neither the callback nor a pickup synthesizes a waveform.
+auto build_cues() {
+  std::map<std::string, Samples, std::less<>> bank;
+  auto hit = [&](const char* name, int start, int length, double hz, double bend, double grain, double gain) {
+    strike(bank[name], start, length, hz, bend, grain, gain);
+  };
+
+  // The tray has a hollow key underneath the part. Letting go seats it with a short rebound.
+  hit("pick", 0, 36, 530, 470, 1.04, .087);
+  hit("pick", 7, 90, 535, -355, .12, .082);
+  brush(bank["pick"], 0, 59, .088f, true);
+  hit("place", 0, 43, 415, 440, .84, .130);
+  hit("place", 0, 112, 156, 134, .17, .206);
+  hit("place", 27, 49, 296, 20, .68, .067);
+  hit("cancel", 0, 89, 248, 403, .31, .093);
+  hit("cancel", 52, 46, 176, 37, .77, .050);
+  brush(bank["cancel"], 0, 77, .082f, false);
+  hit("remove", 0, 64, 310, 545, .70, .113);
+  hit("remove", 21, 91, 144, 101, .48, .122);
+  brush(bank["remove"], 5, 93, .116f, false);
+  hit("restore", 0, 65, 221, -42, .60, .112);
+  hit("restore", 39, 109, 436, -94, .13, .099);
+
+  // A cable tip makes one dry tick. A latched socket adds a lower, spring-loaded click.
+  hit("plug", 0, 42, 886, -240, .83, .096);
+  hit("plug", 0, 76, 372, 115, .13, .075);
+  hit("connect", 0, 39, 1284, 410, .92, .119);
+  hit("connect", 8, 102, 285, 180, .37, .155);
+  hit("connect", 14, 91, 647, -76, .21, .096);
+  hit("swap", 0, 47, 704, -89, .71, .128);
+  hit("swap", 38, 42, 1272, 325, .82, .108);
+  hit("swap", 40, 125, 323, 165, .37, .169);
+  hit("reject", 0, 92, 173, 80, .92, .140);
+  hit("reject", 19, 70, 124, 23, .53, .092);
+  hit("save", 0, 73, 204, 338, .83, .186);
+  hit("save", 44, 66, 441, 31, .55, .132);
+  hit("save", 78, 186, 659.26, 0, .05, .095);
+  brush(bank["save"], 0, 75, .130f, true);
+  hit("page", 0, 112, 313, 47, .35, .053);
+  brush(bank["page"], 0, 103, .104f, true);
+
+  // A whole layer speaks once. A closed ReLU damps the key instead of playing a wrong note.
+  constexpr double hz[] = {329.63, 392, 440, 523.25, 659.26, 784, 880, 1046.50};
+  for (int i = 0; i < 8; ++i) {
+    auto& tone = bank["layer" + std::to_string(i)];
+    strike(tone, 0, 144, hz[i], 0, .06, .133 - i * .005);
+    strike(tone, 0, 38, hz[i] / 2, 114, .40, .061);
+  }
+  hit("blocked", 0, 79, 196, 35, .44, .107);
+  hit("output", 0, 166, 783.99, 0, .12, .116);
+  hit("output", 0, 83, 392, 0, .13, .095);
+  hit("waiting", 0, 85, 391, 50, .55, .116);
+  hit("waiting", 106, 76, 391, 50, .37, .089);
+  hit("miss", 0, 153, 392, 10, .22, .154);
+  hit("miss", 123, 240, 293.66, 16, .12, .164);
+  hit("miss", 123, 106, 147, 42, .38, .086);
+
+  // The output lands before the three notes. C, E, G answer on a lower C as the ink settles.
+  hit("pass", 0, 42, 790, 397, .75, .099);
+  hit("pass", 0, 105, 158, 119, .12, .195);
+  hit("pass", kPassLiftMs, 149, 523.25, 0, .055, .166);
+  hit("pass", 139, 151, 659.26, 0, .025, .147);
+  hit("pass", 212, 153, 783.99, 0, .025, .131);
+  hit("pass", kPassResolveMs, 487, 523.25, 0, 0, .158);
+  hit("pass", kPassResolveMs, 352, 261.63, 0, 0, .091);
+  return bank;
+}
+
+const auto bank = build_cues();
+std::span<const float> samples(std::string_view name) {
+  auto it = bank.find(name);
+  if (it == bank.end()) return {};
+  return it->second;
+}
 }  // namespace
 
-std::vector<float> cue_samples(const std::string& name, int volume) {
-  if (name != "pass") return synthesize(name, volume);
+void CueVoice::stop() {
+  if (!current.empty()) {
+    releasing = current;
+    release = 1;
+    current = {};
+  }
+}
+void CueVoice::play(std::string_view name) {
+  stop();
+  current = samples(name);
+}
+float CueVoice::next() {
+  float y = 0;
+  if (!current.empty()) {
+    y = current.front();
+    current = current.subspan(1);
+  }
+  if (!releasing.empty() && release > 0) {
+    y += release * releasing.front();
+    releasing = releasing.subspan(1);
+    release -= 1.f / (4 * ms);
+  }
+  return y;
+}
+std::vector<float> cue_samples(std::string_view name, int volume) {
   if (volume <= 0) return {};
-  auto samples = pass_chord;
-  if (volume < 100)
-    for (auto& sample : samples) sample *= volume / 100.f;
-  return samples;
+  const auto pcm = samples(name);
+  std::vector<float> result(pcm.begin(), pcm.end());
+  for (auto& v : result) v *= std::min(volume, 100) / 100.f;
+  return result;
 }
 }  // namespace nnc

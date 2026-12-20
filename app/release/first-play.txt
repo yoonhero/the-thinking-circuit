@@ -13,8 +13,17 @@ the warning said and which version of macOS you use.
 Your first circuit
 
   Choose Start tutorial, then One Wire on the left. Watch the example and
-  choose Build circuit. Drag from the small circle to the square. Press Space
-  to check your circuit.
+  choose Build circuit. Drag between the small circle and the square.
+  You can start at either end. The dashed brackets preview one input.
+  Release to connect. A drop on empty paper cancels the drag. For a bend,
+  click a terminal, click the paper, then click the other terminal.
+  Press Space to check every input. If only some pass,
+  look above the dots to see which input is on the board.
+
+  Click a wire to find its square. Drag that square to another circle to
+  change the source. On Subtract, drag one square onto the other to swap.
+  When a repair is marked, W selects the square. Enter previews the change.
+  Press Enter again to connect or Esc to put the wire back.
 
   Drag parts out of the tray. Esc cancels a pickup, ⌘Z undoes an edit and F
   fits the whole circuit in the window. Open Example or Hint at the top right
@@ -26,14 +35,16 @@ Your first circuit
   menu. You can also choose Main menu from Settings.
 
   Follow the five main stages to XOR. The two branches are optional.
-  Settings lets you change the language, enable sound or reduce motion.
+  Settings → Sound has separate controls for music and effects. Follow stage
+  lets the puzzle choose the tune. Pick a song there to keep it playing.
+  Press Space on the board and listen as the signal takes over the melody.
 
 Next time
 
   Continue opens your last draft. To try another approach, open the draft
   menu at the top left and choose an empty slot. Your drafts, saved parts
-  and settings stay on this Mac, in the same folder as previous demo builds.
-  ~/Library/Application Support/The Thinking Circuit/Demo/
+  and settings stay on this Mac. This playtest has its own save folder.
+  ~/Library/Application Support/The Thinking Circuit/Demo Review 29/
 
   Where did you first hesitate? What did you expect to happen?
   Tell the sender the stage number and what you tried. Check screenshots
@@ -55,8 +66,17 @@ macOS가 실행을 차단하면 보안 설정을 바꾸지 말고 여기서 멈�
 처음이라면
 
   ‘튜토리얼 시작’을 누르고 지도 왼쪽의 ‘전선 한 가닥’을 여세요.
-  예시를 본 뒤 ‘작업대로’를 누르세요. 작은 원에서 네모까지 선을
-  끌어 놓고 Space를 누르면 첫 회로를 검사할 수 있습니다.
+  예시를 본 뒤 ‘작업대로’를 누르세요. 작은 원과 네모를 이을 때는
+  어느 쪽을 먼저 잡아도 됩니다. 점선 괄호 안에는 지금 입력의 값만 보입니다.
+  단자에 놓으면 연결되고 빈 곳에 놓으면 취소됩니다. 선을 꺾으려면
+  첫 단자와 꺾을 지점, 마지막 단자를 차례로 클릭하세요.
+  Space로 모든 입력을 검사하세요. 일부만 통과했다면
+  오른쪽 아래 점들 위에서 지금 보고 있는 입력을 확인할 수 있습니다.
+
+  선을 클릭하면 어느 네모에 꽂혀 있는지 보입니다. 그 네모를 다른 원으로 끌면
+  선의 출발점이 바뀝니다. 빼기는 한 네모에서 다른 네모로 끌어 맞바꿀 수 있습니다.
+  검사 후 고칠 곳이 표시되면 W로 그 네모를 고르고 Enter로 미리 보세요.
+  Enter를 한 번 더 누르면 연결되고 Esc를 누르면 원래대로 돌아갑니다.
 
   다음부터는 아래에서 조각을 끌어 올려 보세요. Esc로 집기를 취소하고,
   ⌘Z로 마지막 작업을 되돌립니다. F를 누르면 회로 전체가 화면에 들어옵니다.
@@ -68,14 +88,16 @@ macOS가 실행을 차단하면 보안 설정을 바꾸지 말고 여기서 멈�
   설정에서도 ‘시작 화면’을 선택할 수 있습니다.
 
   가로로 이어진 다섯 과제의 마지막은 XOR입니다. 아래로 갈라진 두 과제는
-  원할 때 풀 수 있습니다. 설정에서 효과음과 모션 줄이기를 바꿀 수 있습니다.
+  원할 때 풀 수 있습니다. 설정 → 소리에서 배경 음악과 효과음을 따로
+  조절하세요. ‘과제에 맞춰 재생’을 눌러 한 곡을 골라 두어도 됩니다.
+  작업대에서 Space를 누르면 신호가 가락을 이어받습니다.
 
 다음에 다시 열면
 
   진행은 이 Mac의 사용자 계정에 자동으로 저장됩니다. ‘이어하기’를 누르세요.
   다른 풀이를 시도하려면 왼쪽 위 작업본 메뉴에서 빈 칸을 골라 주세요.
-  예전 데모와 같은 저장 폴더를 사용합니다. 별도의 클라우드 저장은 없습니다.
-  ~/Library/Application Support/The Thinking Circuit/Demo/
+  이번 검토본은 진행 상황과 설정을 아래 폴더에 따로 보관합니다.
+  ~/Library/Application Support/The Thinking Circuit/Demo Review 29/
 
 플레이하고 나서
 

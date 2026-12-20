@@ -73,9 +73,18 @@ void Editor::draw_celebration(Draw& d, float finish) const {
   }
 }
 
-// This fraction describes the whole row. A single terminal can be right on the first counterexample.
+// Name the input currently on the board when only some of the cases pass.
+// The count below the dots always describes the whole row.
 void Editor::draw_case_total(Draw& d, Pt center) const {
   const auto& v = *s.verdict;
+  if (s.guide && s.puzzle.in_tutorial() && v.passed && v.first_counterexample && v.limit_errors.empty()) {
+    const auto input = input_label(s.sample);
+    const auto label = v.cases[s.sample].pass ? s.text("Passes on ", "") + input + s.text("", " 통과")
+                                               : s.text("Fails on ", "") + input + s.text("", " 실패");
+    const float width = d.text_width(label, Font::Small);
+    d.rect(center.x - width / 2 - 4, center.y - 69, width + 8, 18, kBoard);
+    d.centered(label, {center.x, center.y - 60}, Font::Small, kInk);
+  }
   std::string text;
   Color ink = v.pass ? kTeal : kRed;
   if (!v.limit_errors.empty()) {
