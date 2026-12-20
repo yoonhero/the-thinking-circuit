@@ -232,9 +232,20 @@ static void test_sort3_reuse() {
   wire(partial, lo, x1);
   wire(partial, middle, x2);
   auto attempt = check(partial, p);
-  CHECK(!attempt.pass && attempt.passed == 2 && attempt.first_counterexample == 2);
+  CHECK(!attempt.pass && attempt.passed == 3 && attempt.first_counterexample == 2);
   CHECK(near(attempt.cases.at(2).outputs.at("x1").actual, 2));
   CHECK(near(attempt.cases.at(2).outputs.at("x2").actual, 1));
+  // Skipping the last comparison must fail no matter which pair goes first.
+  auto other = partial;
+  auto b = io_node(other, "b"), c = io_node(other, "c");
+  for (auto& edge : other.edges) {
+    if (edge.from.node == b) edge.from.node = c;
+    else if (edge.from.node == c) edge.from.node = b;
+  }
+  const auto missed = check(other, p);
+  CHECK(!missed.pass && missed.passed == 5 && missed.first_counterexample == 4);
+  CHECK(near(missed.cases.at(4).outputs.at("x1").actual, 2));
+  CHECK(missed.cases.at(4).outputs.at("x1").target == 1);
 
   auto [smallest, second] = compare(lo, middle);
   wire(g, smallest, x1);
@@ -334,7 +345,15 @@ static void test_constants() {
   edited.nodes[3].constant = -2;
   CHECK(!same_circuit(g, edited));
   CHECK(check(edited, p).pass);
-  CHECK(check(edited, p).passed == 4);
+  CHECK(check(edited, p).passed == 5);
+  auto shifted = remove_node(edited, mul).graph;
+  wire(shifted, out(1), in(add));
+  for (Node& n : shifted.nodes)
+    if (n.id == add) n.constant = -1;
+  const auto missed = check(shifted, p);
+  CHECK(!missed.pass && missed.passed == 4 && missed.first_counterexample == 4);
+  CHECK(near(missed.cases.at(4).outputs.at("y").actual, 2));
+  CHECK(missed.cases.at(4).outputs.at("y").target == 2.5);
 }
 
 int main() {

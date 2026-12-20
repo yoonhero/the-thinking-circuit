@@ -243,7 +243,9 @@ Puzzle sort3() {
   p.sorters = kSort3Comparators;
   p.input_names = {"a", "b", "c"};
   p.output_names = {"x1", "x2", "x3"};
-  const double inputs[][3] = {{1, 2, 3}, {1, 3, 2}, {3, 2, 1}, {2, 3, 1}, {2, 2, 1}, {-1, .5, -4}};
+  // Keep a tie, but also let b be the unique minimum. Otherwise comparing
+  // a with c first and sending their minimum straight to x1 passes every case.
+  const double inputs[][3] = {{1, 2, 3}, {1, 3, 2}, {3, 2, 1}, {2, 3, 1}, {2, 1, 2}, {-1, .5, -4}};
   for (const auto& row : inputs) {
     std::array<double, 3> sorted{row[0], row[1], row[2]};
     std::sort(sorted.begin(), sorted.end());
@@ -266,7 +268,8 @@ Puzzle neuron() {
   p.tray = {Kind::MulConst, Kind::AddConst, Kind::Relu};
   p.input_names = {"x"};
   p.output_names = {"y"};
-  for (double x : {-1., 0., 1., 2.})
+  // Two points above the cutoff distinguish the slope from a shifted ReLU.
+  for (double x : {-1., 0., 1., 2., 3.})
     p.cases.push_back({{{"x", x}}, {{"y", std::max(0., 1.5 * x - 2.)}}});
   p.part_limit = {{Kind::MulConst, 1}, {Kind::AddConst, 1}, {Kind::Relu, 1}};
   p.max_edges = 4;
