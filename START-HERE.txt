@@ -1,0 +1,39 @@
+The Thinking Circuit Demo
+0.1.22 · Build 29 · Mac playtest
+macOS 13 or later · Metal · Apple silicon or Intel
+
+Open The Thinking Circuit Demo.app from the extracted folder.
+This build has an ad hoc signature. It has no Developer ID signature or
+Apple notarization. macOS may block it. Keep your security settings in place.
+
+Start tutorial → One Wire → Build circuit
+
+Drag from the little circle to the square. You can also start at the square.
+The number that appears is a preview. Release to connect, then press Space
+to check all the inputs. Click a failed case and choose Inspect to step
+through it. To fix a wire, drag its square end to another circle.
+
+When your sorter passes, save it. Look for its name in the next puzzle.
+
+This playtest keeps a separate set of drafts and settings on this Mac.
+The first launch starts in English. Choose Settings to switch languages.
+
+한국어
+
+압축을 푼 폴더에서 The Thinking Circuit Demo.app을 엽니다.
+임시 서명한 테스트판입니다. Developer ID 서명과 Apple 공증이 없어
+macOS가 실행을 차단할 수 있습니다. 이 경우 보안 설정을 그대로 두세요.
+
+Settings → 한국어로 전환
+튜토리얼 시작 → 전선 한 가닥 → 작업대로
+
+작은 원과 네모 사이에 선을 그어 보세요. 어느 쪽에서 시작해도 됩니다.
+선이 닿으면 값이 미리 보입니다. 손을 놓아 연결한 뒤 Space로 전체를 검사하세요.
+틀린 입력을 고르고 ‘계산 보기’를 누르면 한 단계씩 따라갈 수 있습니다.
+선을 고치려면 네모 쪽 끝을 다른 원으로 끌어 보세요.
+
+정렬기가 통과하면 이름을 붙여 저장하세요. 다음 과제의 아래쪽에서 다시 만납니다.
+이 검토본의 진행 상황과 설정은 이전 데모와 별도로 저장됩니다.
+
+Release & source · 릴리스와 소스
+https://github.com/yoonhero/the-thinking-circuit/releases/tag/demo-v0.1.22-build.29
