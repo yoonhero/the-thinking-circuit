@@ -132,7 +132,7 @@ Edit connect(const Graph& g, PortRef from, PortRef to);
 Edit disconnect(const Graph& g, EdgeId id);
 Edit move_node(const Graph& g, NodeId id, double x, double y);
 
-Error check_connect(const Graph& g, PortRef from, PortRef to);
+Error check_connect(const Graph& g, PortRef from, PortRef to, EdgeId moving = 0);
 bool reaches(const Graph& g, NodeId from, NodeId to);  // from의 출력을 따라 to에 닿는가
 // 입력에서 출력 쪽으로의 순서. 순환이 있으면 nullopt(편집 규칙상 생기지 않는다).
 std::optional<std::vector<NodeId>> topo_order(const Graph& g);

@@ -42,6 +42,10 @@ static void test_connect_rules() {
   auto e = connect(g, out(s.a), in(sub, 1));
   CHECK(e.error == Error::InputOccupied);
   CHECK(e.graph == g);  // 실패해도 그래프는 그대로
+  const auto moving = g.edge_into(in(sub, 1))->id;
+  CHECK(check_connect(g, out(s.a), in(sub, 1), moving) == Error::None);
+  CHECK(check_connect(g, out(s.b), in(sub, 0), moving) == Error::InputOccupied);
+  CHECK(check_connect(g, out(relu), in(sub, 1), moving) == Error::Cycle);
   // 방향
   CHECK(connect(g, in(relu), out(sub)).error == Error::Direction);
   CHECK(connect(g, out(relu), out(sub)).error == Error::Direction);
@@ -256,7 +260,74 @@ static void test_history() {
   CHECK(h.now() != before);
 }
 
+static void test_topo_order() {
+  Graph g;
+  CHECK(topo_order(g) == std::vector<NodeId>{});
+  // Ready inputs follow node order. Newly ready gates follow the wire that
+  // satisfied their last input, even when two pins share a source.
+  constexpr NodeId far = 1'000'000'000;
+  g.nodes = {{29, Kind::Input, "x"}, {1, Kind::Input, "y"}, {8, Kind::Add, ""},
+             {12, Kind::Relu, ""}, {far, Kind::Relu, ""}, {4, Kind::Add, ""}};
+  g.edges = {{1, out(29), in(far)}, {2, out(29), in(8)}, {3, out(29), in(12)},
+             {4, out(29), in(8, 1)}, {5, out(far), in(4)}, {6, out(8), in(4, 1)}};
+  const std::vector<NodeId> expected{29, 1, far, 12, 8, 4};
+  CHECK(topo_order(g) == expected);
+
+  // Both a self-loop and a cycle confined to one branch invalidate the order.
+  for (NodeId source : {far, NodeId{4}}) {
+    auto broken = g;
+    broken.edges[0].from.node = source;
+    CHECK(!topo_order(broken));
+  }
+  // Dangling endpoints must fail before indexing the node arrays.
+  g.edges.front().from.node = 999;
+  CHECK(!topo_order(g));
+  g.edges.front().from.node = 29;
+  g.edges.front().to.node = 999;
+  CHECK(!topo_order(g));
+  g.edges.front().to.node = far;
+  g.nodes.push_back(g.nodes.front());
+  CHECK(!topo_order(g));
+}
+
+static void test_topo_workspace_limits() {
+  for (NodeId count : {31u, 32u, 33u, 257u}) {
+    Graph g;
+    std::vector<NodeId> order;
+    for (NodeId id = 1; id <= count; ++id) {
+      g.nodes.push_back({id, id == 1 ? Kind::Input : Kind::Relu, ""});
+      if (id > 1) g.edges.push_back({id - 1, out(id - 1), in(id)});
+      order.push_back(id);
+    }
+    CHECK(topo_order(g) == order);
+    g.edges.front().from.node = 0;
+    CHECK(!topo_order(g));
+    g.edges.front().from.node = 1;
+    g.edges.back().to.node = count + 1;
+    CHECK(!topo_order(g));
+    g.edges.back().to.node = count;
+    std::swap(g.nodes[0], g.nodes[1]);
+    CHECK(topo_order(g) == order);
+    g.nodes.push_back(g.nodes.front());
+    CHECK(!topo_order(g));
+  }
+
+  // A saved chip can exceed the wire buffer even on a two-node board.
+  Graph g;
+  g.nodes = {{1, Kind::Input, "x"}, {2, Kind::Circuit, "fan-in"}};
+  auto child = std::make_shared<Graph>();
+  g.nodes.back().circuit = child;
+  const std::vector<NodeId> expected{1, 2};
+  for (int i = 0; i < 65; ++i) {
+    child->nodes.push_back({child->next_node++, Kind::Input, std::to_string(i)});
+    g.edges.push_back({g.next_edge++, out(1), in(2, i)});
+    if (i >= 62) CHECK(topo_order(g) == expected);
+  }
+}
+
 int main() {
+  test_topo_order();
+  test_topo_workspace_limits();
   test_connect_rules();
   test_remove_and_ids();
   test_sort2_wiring();

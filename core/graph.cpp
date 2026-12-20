@@ -1,8 +1,10 @@
 #include "graph.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <set>
+#include <span>
 #include <unordered_map>
 
 namespace nnc {
@@ -413,9 +415,9 @@ const char* message(Error e, Language language) {
     case Error::BadPort:
       return localized(language, "This part has no such pin.", "이 부품에는 그런 단자가 없어요.");
     case Error::Direction:
-      return localized(language, "Connect an output ○ to an input □.", "선은 출력 ○에서 시작해 입력 □로 이어야 해요.");
+      return localized(language, "Connect a circle to a square.", "원과 네모를 서로 이으세요.");
     case Error::InputOccupied:
-      return localized(language, "This input □ is taken. Pick another or remove its wire.", "이 입력 □에는 이미 선이 있어요. 다른 입력을 쓰거나 기존 선을 지워 주세요.");
+      return localized(language, "This square already has a wire.", "이미 선이 꽂힌 네모예요.");
     case Error::Cycle:
       return localized(language, "That wire would loop back to its source.", "이 선을 이으면 신호가 제자리로 돌아와요. 순환은 만들 수 없어요.");
     case Error::Protected:
@@ -487,7 +489,7 @@ bool reaches(const Graph& g, NodeId from, NodeId to) {
   return false;
 }
 
-Error check_connect(const Graph& g, PortRef from, PortRef to) {
+Error check_connect(const Graph& g, PortRef from, PortRef to, EdgeId moving) {
   if (from.side != Side::Out || to.side != Side::In)
     return Error::Direction;
   const Node* a = g.find(from.node);
@@ -498,8 +500,10 @@ Error check_connect(const Graph& g, PortRef from, PortRef to) {
     return Error::BadPort;
   if (to.index < 0 || to.index >= input_count(*b))
     return Error::BadPort;
-  if (g.edge_into(to))
+  if (const auto* occupied = g.edge_into(to); occupied && occupied->id != moving)
     return Error::InputOccupied;
+  // The old edge enters 'to' or leaves 'from'. Neither can be an
+  // intermediate step on a simple path from 'to' back to 'from'.
   if (reaches(g, to.node, from.node))
     return Error::Cycle;  // 자기 자신에게 잇는 경우 포함
   return Error::None;
@@ -536,31 +540,77 @@ Edit move_node(const Graph& g, NodeId id, double x, double y) {
 }
 
 std::optional<std::vector<NodeId>> topo_order(const Graph& g) {
-  std::vector<NodeId> order;
-  std::vector<int> indegree(g.nodes.size(), 0);
-  auto index_of = [&](NodeId id) {
-    for (std::size_t i = 0; i < g.nodes.size(); ++i)
-      if (g.nodes[i].id == id)
-        return i;
-    return g.nodes.size();
+  const auto count = g.nodes.size(), end = g.edges.size();
+  struct State { std::size_t pending, first; };
+  struct Link { std::size_t to, next; };
+
+  // A single FIFO rule for every board. Prepending in reverse preserves the
+  // original wire order when a gate releases several successors at once.
+  auto sort = [&](auto position, std::span<State> nodes, std::span<Link> links,
+                  std::span<std::size_t> ready) -> std::optional<std::vector<NodeId>> {
+    std::fill_n(nodes.begin(), count, State{0, end});
+    for (std::size_t i = end; i > 0; --i) {
+      const auto& edge = g.edges[i - 1];
+      const auto from = position(edge.from.node), to = position(edge.to.node);
+      if (from == count || to == count) return std::nullopt;
+      ++nodes[to].pending;
+      links[i - 1] = {to, nodes[from].first};
+      nodes[from].first = i - 1;
+    }
+    std::size_t tail = 0;
+    for (std::size_t i = 0; i < count; ++i)
+      if (!nodes[i].pending) ready[tail++] = i;
+    std::vector<NodeId> order;
+    order.reserve(count);
+    for (std::size_t head = 0; head < tail; ++head) {
+      const auto i = ready[head];
+      order.push_back(g.nodes[i].id);
+      for (auto j = nodes[i].first; j != end; j = links[j].next)
+        if (--nodes[links[j].to].pending == 0) ready[tail++] = links[j].to;
+    }
+    if (order.size() != count) return std::nullopt;
+    return order;
   };
-  for (const auto& e : g.edges)
-    ++indegree[index_of(e.to.node)];
-  std::vector<std::size_t> ready;
-  for (std::size_t i = 0; i < g.nodes.size(); ++i)
-    if (indegree[i] == 0)
-      ready.push_back(i);
-  while (!ready.empty()) {
-    std::size_t i = ready.front();
-    ready.erase(ready.begin());
-    order.push_back(g.nodes[i].id);
-    for (const auto& e : g.edges)
-      if (e.from.node == g.nodes[i].id && --indegree[index_of(e.to.node)] == 0)
-        ready.push_back(index_of(e.to.node));
+
+  // Tutorial boards fit in a short ID list even after many deletes. Only
+  // the returned order needs heap storage. Chips can have more than two pins.
+  constexpr std::size_t small = 32;
+  if (count <= small && end <= small * 2) {
+    std::array<NodeId, small> ids;
+    auto last = ids.begin();
+    for (const auto& n : g.nodes) {
+      if (std::find(ids.begin(), last, n.id) != last) return std::nullopt;
+      *last++ = n.id;
+    }
+    auto position = [&](NodeId id) -> std::size_t {
+      return std::find(ids.begin(), last, id) - ids.begin();
+    };
+    std::array<State, small> nodes;
+    std::array<Link, small * 2> links;
+    std::array<std::size_t, small> ready;
+    return sort(position, nodes, links, ready);
   }
-  if (order.size() != g.nodes.size())
-    return std::nullopt;
-  return order;
+
+  std::vector<State> nodes(count);
+  std::vector<Link> links(end);
+  std::vector<std::size_t> ready(count);
+  // A newly built chain already has an index. Check it before using it.
+  std::size_t prefix = 0;
+  while (prefix < count && g.nodes[prefix].id == prefix + 1) ++prefix;
+  if (prefix == count) {
+    auto position = [&](NodeId id) { return id && id <= count ? id - 1 : count; };
+    return sort(position, nodes, links, ready);
+  }
+
+  std::unordered_map<NodeId, std::size_t> index;
+  index.reserve(count);
+  for (std::size_t i = 0; i < count; ++i)
+    if (!index.emplace(g.nodes[i].id, i).second) return std::nullopt;
+  auto position = [&](NodeId id) {
+    const auto it = index.find(id);
+    return it == index.end() ? count : it->second;
+  };
+  return sort(position, nodes, links, ready);
 }
 
 Error History::apply(const Edit& e) {
