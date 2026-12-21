@@ -63,10 +63,10 @@ cmake --build build-win --target demo --parallel 4
 
 ## Mac에서 시작하기
 
-- [**튜토리얼 데모** · Apple Silicon과 Intel](https://github.com/yoonhero/the-thinking-circuit/releases/tag/demo-v0.1.22-build.29) — 전선 한 가닥부터 시작해 직접 만든 정렬기로 XOR을 풀어 보세요.
+- [**튜토리얼 데모 · 빌드 30** · Apple Silicon과 Intel](https://github.com/yoonhero/the-thinking-circuit/releases/tag/demo-v0.1.22-build.30) — 전선 한 가닥부터 시작해 직접 만든 정렬기로 XOR을 풀어 보세요. 과제에 따라 **Snap Fit 2**의 여덟 곡이 흐릅니다.
 - [**픽셀 쇼케이스** · Apple Silicon](https://github.com/yoonhero/the-thinking-circuit/releases/tag/showcase-v0.1.17-build.20) — H와 8에서 가운데 한 칸을 지우면 무엇이 달라질까요?
 
-두 테스트판은 진행 상황을 따로 저장합니다. 각 릴리스 페이지에 ZIP과 SHA-256, 실행 환경을 적었습니다. 임시 서명한 앱으로 Apple 공증을 받지 않아 macOS가 실행을 차단할 수 있습니다.
+튜토리얼은 빌드 29의 작업본과 소리 설정을 이어 씁니다. 쇼케이스는 진행 상황을 따로 저장합니다. 두 테스트판 모두 임시 서명본으로 Apple 공증이 없습니다. macOS 27.3에서 빌드 30을 명령줄로 검사했을 때 Gatekeeper가 거부했습니다. 보안 설정을 그대로 두세요. [공식 음악이 포함된 태그에서 직접 빌드하기](https://github.com/yoonhero/the-thinking-circuit/blob/demo-v0.1.22-build.30/README.md#build-this-version)
 
 ### 기본 브랜치에서 빌드하기
 

@@ -61,10 +61,10 @@ The game ZIP is in `build-win/`. The Windows executable is unsigned. We cross-co
 
 ## Play on macOS
 
-- [**Tutorial demo** · Apple silicon and Intel](https://github.com/yoonhero/the-thinking-circuit/releases/tag/demo-v0.1.22-build.29) — Start with one wire and build your way to XOR.
+- [**Tutorial demo · Build 30** · Apple silicon and Intel](https://github.com/yoonhero/the-thinking-circuit/releases/tag/demo-v0.1.22-build.30) — Start with one wire and build your way to XOR. The eight pieces of **Snap Fit 2** follow your progress.
 - [**Pixel showcase** · Apple silicon](https://github.com/yoonhero/the-thinking-circuit/releases/tag/showcase-v0.1.17-build.20) — Erase a square from an H or an 8. See which connections and digits change.
 
-Both downloads are Mac prereleases with separate saves. Open the release page for the ZIP, SHA-256 and Mac requirements. The apps are signed ad hoc and have no Apple notarization. macOS may block them.
+The tutorial keeps your build 29 drafts and sound settings. The showcase uses separate saves. Both Mac playtests are signed ad hoc and lack Apple notarization. Gatekeeper rejected build 30 in a command-line check on macOS 27.3. Keep your security settings in place. [Build the soundtrack edition from its tag](https://github.com/yoonhero/the-thinking-circuit/blob/demo-v0.1.22-build.30/README.md#build-this-version).
 
 ### Build from main
 
