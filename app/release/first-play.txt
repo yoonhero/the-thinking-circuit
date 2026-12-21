@@ -5,10 +5,11 @@ The Thinking Circuit Demo
 
 macOS 13 or later · Apple Silicon or Intel · Metal · Mouse or trackpad and keyboard
 
-Open The Thinking Circuit Demo in the extracted folder. This copy is signed
-for private testing only. It has not been notarized by Apple. If macOS blocks
-the app, leave your security settings as they are and tell the sender what
-the warning said and which version of macOS you use.
+Open The Thinking Circuit Demo in the extracted folder. The app is signed
+ad hoc. It has no Developer ID signature or Apple notarization. Gatekeeper
+rejected this build in a command-line check on macOS 27.3. If macOS blocks
+the app, keep your security settings in place. For source build instructions,
+see https://github.com/yoonhero/the-thinking-circuit/tree/demo-v0.1.22-build.30
 
 Your first circuit
 
@@ -35,20 +36,22 @@ Your first circuit
   menu. You can also choose Main menu from Settings.
 
   Follow the five main stages to XOR. The two branches are optional.
-  Settings → Sound has separate controls for music and effects. Follow stage
-  lets the puzzle choose the tune. Pick a song there to keep it playing.
+  Snap Fit 2 is the official soundtrack. Under Settings → Sound, choose
+  Follow stage to hear the theme change with each puzzle or pin one track.
+  You can set separate volumes for music and effects.
   Press Space on the board and listen as the signal takes over the melody.
 
 Next time
 
   Continue opens your last draft. To try another approach, open the draft
   menu at the top left and choose an empty slot. Your drafts, saved parts
-  and settings stay on this Mac. This playtest has its own save folder.
+  and settings use the same local folder as the build 29 playtest.
   ~/Library/Application Support/The Thinking Circuit/Demo Review 29/
 
   Where did you first hesitate? What did you expect to happen?
-  Tell the sender the stage number and what you tried. Check screenshots
-  for any personal information before sharing them.
+  To report a problem, include the stage number and what you tried.
+  Check screenshots for personal information before sharing them.
+  https://github.com/yoonhero/the-thinking-circuit/issues
 
 
 The Thinking Circuit Demo
@@ -59,9 +62,10 @@ macOS 13 이상 · Apple Silicon 또는 Intel · Metal · 마우스나 트랙패
 ‘한국어로 전환’을 누르세요. 다음 실행 때도 이 설정을 기억합니다.
 
 압축을 푼 폴더에서 The Thinking Circuit Demo 앱을 열어 주세요.
-이 파일은 소규모 테스트용 임시 서명본으로 Apple 공증을 받지 않았습니다.
-macOS가 실행을 차단하면 보안 설정을 바꾸지 말고 여기서 멈춰 주세요.
-경고 문구와 macOS 버전을 이 파일을 보내 준 분에게 알려 주시면 됩니다.
+이 테스트판은 임시 서명본입니다. Developer ID 서명과 Apple 공증이 없습니다.
+macOS 27.3에서 명령줄로 실행 정책을 검사했을 때 Gatekeeper가 거부했습니다.
+실행이 차단되면 보안 설정을 그대로 두세요. 직접 빌드하는 방법은 아래에 있습니다.
+https://github.com/yoonhero/the-thinking-circuit/tree/demo-v0.1.22-build.30
 
 처음이라면
 
@@ -88,19 +92,21 @@ macOS가 실행을 차단하면 보안 설정을 바꾸지 말고 여기서 멈�
   설정에서도 ‘시작 화면’을 선택할 수 있습니다.
 
   가로로 이어진 다섯 과제의 마지막은 XOR입니다. 아래로 갈라진 두 과제는
-  원할 때 풀 수 있습니다. 설정 → 소리에서 배경 음악과 효과음을 따로
-  조절하세요. ‘과제에 맞춰 재생’을 눌러 한 곡을 골라 두어도 됩니다.
+  원할 때 풀 수 있습니다. 공식 사운드트랙은 Snap Fit 2입니다.
+  설정 → 소리에서 ‘과제에 맞춰 재생’을 선택하거나 원하는 곡 하나를 고르세요.
+  배경 음악과 효과음의 음량을 따로 조절할 수 있습니다.
   작업대에서 Space를 누르면 신호가 가락을 이어받습니다.
 
 다음에 다시 열면
 
   진행은 이 Mac의 사용자 계정에 자동으로 저장됩니다. ‘이어하기’를 누르세요.
   다른 풀이를 시도하려면 왼쪽 위 작업본 메뉴에서 빈 칸을 골라 주세요.
-  이번 검토본은 진행 상황과 설정을 아래 폴더에 따로 보관합니다.
+  빌드 29와 같은 폴더에 진행 상황과 설정을 보관합니다.
   ~/Library/Application Support/The Thinking Circuit/Demo Review 29/
 
 플레이하고 나서
 
   어디서 처음 손이 멈췄나요? 무슨 일이 일어날 거라고 생각했나요?
-  그때의 과제 번호와 직전에 한 동작을 파일을 보내 준 분에게 알려 주세요.
+  문제를 신고할 때는 과제 번호와 직전에 한 동작을 적어 주세요.
   화면을 함께 보낼 때는 이름 등 개인 정보가 보이지 않는지 확인해 주세요.
+  https://github.com/yoonhero/the-thinking-circuit/issues

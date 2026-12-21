@@ -10,7 +10,7 @@
   <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleLocalizations</key><array><string>en</string><string>ko</string></array>
   <key>CFBundleShortVersionString</key><string>0.1.22</string>
-  <key>CFBundleVersion</key><string>29</string>
+  <key>CFBundleVersion</key><string>30</string>
   <key>CFBundleIconFile</key><string>Trace.icns</string>
   <key>LSMinimumSystemVersion</key><string>${CMAKE_OSX_DEPLOYMENT_TARGET}</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.puzzle-games</string>

@@ -182,9 +182,15 @@ int main(int argc, char** argv) {
       check(tracks.selectedTag == 0 && [tracks.titleOfSelectedItem isEqual:@"과제에 맞춰 재생"] &&
                 NSMinY(tracks.frame) >= NSMaxY(musicLevel.frame) && NSMaxY(tracks.frame) <= NSMinY(effects.frame),
             "Track picker placement or default");
-      for (size_t i = 0; i < songs.size(); ++i) {
-        check([tracks selectItemWithTag:i + 1] && [tracks.titleOfSelectedItem isEqual:@(songs[i].title)],
-              "Missing track");
+      // The stored value is the one-based position. Verify those positions against
+      // the approved track order independently of the menu's source array.
+      NSArray* titles = @[@"Snap Fit", @"Plus One", @"Cut Here", @"On or Off",
+                          @"Shift Key", @"Stretch Test", @"Crossbar", @"Either Side"];
+      check(songs.size() == titles.count, "Unexpected soundtrack size");
+      for (size_t i = 0; i < titles.count; ++i) {
+        check([tracks selectItemWithTag:i + 1] && [tracks.titleOfSelectedItem isEqual:titles[i]],
+              "Wrong soundtrack or saved track order");
+        if (i == 0) capture(a, host, *draw, shots, "sound-theme-ko");
         press(tracks);
         check(a.s.settings.music_track == int(i + 1) && control(host, @"music-track") == tracks,
               "Music selection replaced the live controls");

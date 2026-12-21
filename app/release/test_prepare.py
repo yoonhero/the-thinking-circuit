@@ -1,4 +1,5 @@
 from pathlib import Path
+import hashlib
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -40,6 +41,21 @@ class ReleaseTests(unittest.TestCase):
             (c/"Resources").symlink_to(Path(tmp), target_is_directory=True)
             with self.assertRaisesRegex(ValueError, "Unexpected file"):
                 prepare.check_bundle(app, True)
+
+    def test_unapproved_recording_with_the_right_name(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(prepare, "HERE", Path(tmp)):
+            music = Path(tmp)/"music"
+            music.mkdir()
+            tracks = [music/(name + ".flac") for name in prepare.TRACKS]
+            for track in tracks:
+                track.write_bytes(b"approved")
+            digest = hashlib.sha256(b"approved").hexdigest()
+            (Path(tmp)/"soundtrack.sha256").write_text(
+                "".join(f"{digest}  {track.name}\n" for track in tracks), encoding="ascii")
+            prepare.check_soundtrack(music)
+            tracks[0].write_bytes(b"approveD")
+            with self.assertRaisesRegex(ValueError, "Snap Fit 2"):
+                prepare.check_soundtrack(music)
 
     def test_stapled_ticket_is_not_the_signature(self):
         with tempfile.TemporaryDirectory() as tmp:

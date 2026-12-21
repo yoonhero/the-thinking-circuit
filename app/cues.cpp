@@ -91,10 +91,12 @@ auto build_cues() {
   constexpr double hz[] = {329.63, 392, 440, 523.25, 659.26, 784, 880, 1046.50};
   for (int i = 0; i < 8; ++i) {
     auto& tone = bank["layer" + std::to_string(i)];
-    strike(tone, 0, 144, hz[i], 0, .06, .133 - i * .005);
+    strike(tone, 0, 144, hz[i], 0, .06, .156 - i * .005);
     strike(tone, 0, 38, hz[i] / 2, 114, .40, .061);
   }
-  hit("blocked", 0, 79, 196, 35, .44, .107);
+  // A stopped key needs a short wooden edge above the bass.
+  hit("blocked", 0, 79, 196, 35, .35, .175);
+  hit("blocked", 0, 41, 918, -176, .58, .078);
   hit("output", 0, 166, 783.99, 0, .12, .116);
   hit("output", 0, 83, 392, 0, .13, .095);
   hit("waiting", 0, 85, 391, 50, .55, .116);

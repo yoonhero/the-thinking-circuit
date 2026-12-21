@@ -69,6 +69,10 @@ set(demo_art ${gate_art} relu.svg relu-on.svg trace.svg)
 list(TRANSFORM demo_art PREPEND "${CMAKE_CURRENT_BINARY_DIR}/art/")
 set_source_files_properties(${demo_art} PROPERTIES MACOSX_PACKAGE_LOCATION Resources/art)
 file(GLOB music CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/music/*.flac")
+list(LENGTH music track_count)
+if(NOT track_count EQUAL 8)
+  message(FATAL_ERROR "Expected the eight game tracks in app/music")
+endif()
 foreach(song IN LISTS music)
   get_filename_component(track "${song}" NAME)
   configure_file("${song}" "${CMAKE_CURRENT_BINARY_DIR}/music/${track}" COPYONLY)
@@ -81,7 +85,10 @@ target_link_libraries(demo_bundle PRIVATE workbench_runtime)
 set_target_properties(demo_bundle PROPERTIES
   OUTPUT_NAME "The Thinking Circuit Demo"
   MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/DemoInfo.plist.in")
+set(soundtrack "${CMAKE_CURRENT_SOURCE_DIR}/release/soundtrack.sha256")
 add_custom_target(demo
+  COMMAND ${CMAKE_COMMAND} -E chdir "$<TARGET_BUNDLE_DIR:demo_bundle>/Contents/Resources/music"
+    /usr/bin/shasum -a 256 -c "${soundtrack}"
   COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/scripts/package_demo.sh"
     "$<TARGET_BUNDLE_DIR:demo_bundle>" "${sdl3_SOURCE_DIR}" "${sdl3_ttf_SOURCE_DIR}"
   DEPENDS demo_bundle VERBATIM)
@@ -105,6 +112,8 @@ add_test(NAME editor_test COMMAND editor_test)
 add_executable(audio_test audio_test.cpp)
 target_link_libraries(audio_test PRIVATE workbench_native)
 target_compile_options(audio_test PRIVATE -Wall -Wextra)
+add_test(NAME soundtrack_test COMMAND /usr/bin/shasum -a 256 -c "${soundtrack}")
+set_tests_properties(soundtrack_test PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/music")
 add_test(NAME audio_test COMMAND audio_test)
 set_tests_properties(audio_test PROPERTIES TIMEOUT 20 ENVIRONMENT "SDL_VIDEO_DRIVER=no-video-allowed;SDL_AUDIO_DRIVER=disk")
 

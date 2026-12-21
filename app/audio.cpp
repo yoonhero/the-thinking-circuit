@@ -102,7 +102,7 @@ void GameMix::render(std::span<float> stereo) {
       const float gain = level * fade / 32768.f;
       const float space = (1 - duck) * emphasis;
       const auto* at = &pcm[frame * kSongChannels];
-      const float lead = at[2] * (1 - space), bed = 1 - .19f * space;
+      const float lead = at[2] * (1 - space), bed = 1 - .39f * space;
       l += gain * (at[0] * bed + lead);
       r += gain * (at[1] * bed + lead);
       if (++frame == pcm.size() / kSongChannels) {

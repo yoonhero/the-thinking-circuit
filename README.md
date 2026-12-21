@@ -1,6 +1,6 @@
 # The Thinking Circuit · Tutorial demo
 
-[Download for Mac](https://github.com/yoonhero/the-thinking-circuit/releases/download/demo-v0.1.22-build.29/The-Thinking-Circuit-Demo-0.1.22-29-macOS-universal.zip) · [Release notes](https://github.com/yoonhero/the-thinking-circuit/releases/tag/demo-v0.1.22-build.29) · [한국어](README.ko.md)
+[Mac download and Gatekeeper notice](https://github.com/yoonhero/the-thinking-circuit/releases/tag/demo-v0.1.22-build.30) · [한국어](README.ko.md) · [Controls](START-HERE.txt) · [Official soundtrack](#official-soundtrack) · [Previous public build 29](https://github.com/yoonhero/the-thinking-circuit/releases/tag/demo-v0.1.22-build.29)
 
 The last puzzle gives you a minus sign and one other part. You made it a few minutes earlier.
 
@@ -12,17 +12,33 @@ The plus sign needs a 2. Two places on this board can give you one. Will both wo
 
 ## Play on Mac
 
-**0.1.22 · Build 29** runs on Apple silicon and Intel Macs with Metal and macOS 13 or later. Unzip the download and open **The Thinking Circuit Demo.app**. Choose **Start tutorial → One Wire → Build circuit**. Drag between the circle and the square, then press **Space** to check every input.
+**0.1.22 · Build 30** runs on Apple silicon and Intel Macs with Metal and macOS 13 or later. Unzip the Mac test package and open **The Thinking Circuit Demo.app**. Choose **Start tutorial → One Wire → Build circuit**. Drag between the circle and the square, then press **Space** to check every input.
 
-This playtest uses an ad hoc signature. It has no Developer ID signature or Apple notarization. macOS may block it. Keep your security settings in place. The demo starts in English and keeps its own drafts and settings. See [START-HERE.txt](START-HERE.txt) for controls in both languages.
+This playtest uses an ad hoc signature. It has no Developer ID signature or Apple notarization. Gatekeeper rejected the app in a command-line check on macOS 27.3. Keep your security settings in place. The demo starts in English on a fresh profile. It shares drafts, volume and track choices with build 29. See [START-HERE.txt](START-HERE.txt) for controls in both languages.
+
+## Official soundtrack
+
+**The Thinking Circuit — Snap Fit 2** plays by default. Choose **Settings → Sound → Follow stage** to hear the music change as you move through the tutorial. You can also loop a single piece. Press Space after wiring a circuit to hear the calculation take over the melody.
+
+| Board | First piece | Next piece |
+| --- | --- | --- |
+| Main menu and 1-1 | Snap Fit | Snap Fit |
+| 1-2 | Cut Here | Snap Fit |
+| 1-3 | Stretch Test | Shift Key |
+| 2-1 | On or Off | Plus One |
+| 2-2 | Crossbar | Plus One |
+| 2-3 | Crossbar | Snap Fit |
+| 3-1 | Either Side | Crossbar |
+
+The [program](app/audio.cpp) alternates the pair as long as you stay on the board. The [menu](app/music.hpp) keeps the original save slots and internal filenames. The [checksums](app/release/soundtrack.sha256) identify the approved recordings during testing and packaging.
 
 ## Build this version
 
-This tag contains the build inputs for the Mac demo. The [main project](https://github.com/yoonhero/the-thinking-circuit) also has the design notes, films and Windows work. Use Xcode, Git, Python 3, CMake 3.24+ and nlohmann_json 3.10+. The initial configure step fetches SDL3 and SDL3_ttf.
+Use the source for this tag to reproduce the soundtrack edition. The [main project](https://github.com/yoonhero/the-thinking-circuit) also has the design notes, films and Windows work. Use Xcode, Git, Python 3, CMake 3.24+ and nlohmann_json 3.10+. The initial configure step fetches SDL3 and SDL3_ttf.
 
 ```sh
-git clone --depth 1 --branch demo-v0.1.22-build.29 https://github.com/yoonhero/the-thinking-circuit.git ttc-demo
-cd ttc-demo
+git clone --depth 1 --branch demo-v0.1.22-build.30 https://github.com/yoonhero/the-thinking-circuit.git ttc-demo-30
+cd ttc-demo-30
 export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
 cmake -S app -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
 cmake --build build --parallel 6
@@ -30,6 +46,19 @@ cmake --build build --target demo --parallel 6
 ctest --test-dir build --output-on-failure -j 2
 ```
 
-The app is in `build/`. To verify a downloaded copy, open Terminal in the folder containing both release files and run `shasum -a 256 -c The-Thinking-Circuit-Demo-0.1.22-29-macOS-universal.zip.sha256`. [Bundle hashes](bundle.sha256) cover the files inside the published app and its guide. Local builds may have different signatures.
+Open `build/The Thinking Circuit Demo.app`. To create the playtest ZIP, run `python3 app/release/prepare.py mac-test "build/The Thinking Circuit Demo.app" dist-30` on Apple silicon with Rosetta installed. Choose an unused destination. To check the packaged app and guide, run `shasum -a 256 -c /path/to/bundle.sha256` from the folder containing the extracted app and START-HERE.txt. Use the [manifest](bundle.sha256) in this source folder. Local rebuilds can differ in their signatures.
+
+## Reproduce the music
+
+The app already includes the masters. The [score](film/snap_fit_2/score.py) and [synthesizer](film/snap_fit_2/board.py) can also generate the game FLACs, stereo album and MIDI. We used Python 3.12 and FFmpeg 8.0.1. Choose an unused output directory.
+
+```sh
+python3.12 -m venv build/music-env
+build/music-env/bin/python -m pip install -r film/snap_fit_2/requirements.txt
+build/music-env/bin/python film/snap_fit_2/master.py build/ost
+diff -qr build/ost/music app/music
+```
+
+Each game file holds two channels of accompaniment and a centered melody. For ordinary players use the stereo tracks in `build/ost/FLAC/`. Check the FFmpeg version if the encoded bytes differ.
 
 [Try the two pixel exhibits on Apple silicon](https://github.com/yoonhero/the-thinking-circuit/releases/tag/showcase-v0.1.17-build.20)

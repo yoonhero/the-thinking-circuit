@@ -1,4 +1,4 @@
-"""Build a private Mac test ZIP or stage a notarized demo for a local SteamPipe preview."""
+"""Build a Mac playtest ZIP or stage a notarized demo for a local SteamPipe preview."""
 
 import argparse
 import hashlib
@@ -40,6 +40,17 @@ def check_files(app, steam):
         require(path.is_file() and path.stat().st_size > 0, f"Missing {path.name}")
 
 
+def check_soundtrack(music):
+    # The rehearsal scores use the very same resource names and lengths.
+    lines = (HERE/"soundtrack.sha256").read_text(encoding="ascii").splitlines()
+    expected = {name: digest for digest, name in (line.split() for line in lines)}
+    require(len(lines) == len(TRACKS) and set(expected) == {track + ".flac" for track in TRACKS},
+            "Incomplete soundtrack manifest")
+    for name, digest in expected.items():
+        require(hashlib.sha256((music/name).read_bytes()).hexdigest() == digest,
+                f"Expected the approved Snap Fit 2 recording for {name}")
+
+
 def signed_entitlements(app, arch):
     result = subprocess.run(["codesign", "-d", "--arch", arch, "--entitlements", "-", "--xml", app],
                             capture_output=True, check=True)
@@ -50,6 +61,7 @@ def check_bundle(app, steam):
     require(app.name == BUNDLE and not app.is_symlink(), f"Expected {BUNDLE}")
     check_files(app, steam)
     c = app/"Contents"
+    check_soundtrack(c/"Resources/music")
     info = plistlib.loads((c/"Info.plist").read_bytes())
     require(info["CFBundleIdentifier"] == "io.github.yoonhero.the-thinking-circuit.demo"
             and info["CFBundleExecutable"] == NAME and info["LSMinimumSystemVersion"] == "13.0",
@@ -73,8 +85,8 @@ def check_bundle(app, steam):
             require(signed_entitlements(app, arch) == plistlib.loads((HERE/"steam-entitlements.plist").read_bytes()),
                     "Unexpected Steam overlay entitlements")
         else:
-            require("Signature=adhoc" in sig, "Use the local CMake demo for the private test ZIP")
-            require(not signed_entitlements(app, arch), "The private build must not request Steam privileges")
+            require("Signature=adhoc" in sig, "Use the local CMake demo for the playtest ZIP")
+            require(not signed_entitlements(app, arch), "The playtest build must not request Steam privileges")
     if steam:
         subprocess.run(["xcrun", "stapler", "validate", app], check=True)
         subprocess.run(["spctl", "--assess", "--type", "execute", app], check=True)
@@ -109,7 +121,7 @@ def steam_preview(base, demo, depot):
 
 
 def mac_test(app, destination, temp, version, build):
-    name = f"The-Thinking-Circuit-Demo-{version}-macOS-universal-TEST"
+    name = f"The-Thinking-Circuit-Demo-{version}-{build}-macOS-universal"
     folder = temp/name
     folder.mkdir()
     subprocess.run(["ditto", "--norsrc", app, folder/BUNDLE], check=True)

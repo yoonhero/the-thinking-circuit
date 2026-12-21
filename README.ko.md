@@ -1,6 +1,6 @@
 # The Thinking Circuit · 튜토리얼 데모
 
-[Mac용 다운로드](https://github.com/yoonhero/the-thinking-circuit/releases/download/demo-v0.1.22-build.29/The-Thinking-Circuit-Demo-0.1.22-29-macOS-universal.zip) · [릴리스 노트](https://github.com/yoonhero/the-thinking-circuit/releases/tag/demo-v0.1.22-build.29) · [English](README.md)
+[Mac 다운로드와 실행 전 안내](https://github.com/yoonhero/the-thinking-circuit/releases/tag/demo-v0.1.22-build.30) · [English](README.md) · [조작법](START-HERE.txt) · [공식 사운드트랙](#공식-사운드트랙) · [기존 공개판 빌드 29](https://github.com/yoonhero/the-thinking-circuit/releases/tag/demo-v0.1.22-build.29)
 
 마지막 문제에는 빼기 기호와 조각 하나가 더 있습니다. 조금 전에 직접 만들고 이름까지 붙여 둔 정렬기입니다.
 
@@ -10,8 +10,14 @@
 
 ## Mac에서 시작하기
 
-**0.1.22 · 빌드 29**는 macOS 13 이상과 Metal을 지원하는 Apple Silicon 및 Intel Mac용입니다. 압축을 풀고 **The Thinking Circuit Demo.app**을 여세요. 기본 언어는 영어입니다. **Settings → 한국어로 전환**을 누른 뒤 **튜토리얼 시작 → 전선 한 가닥 → 작업대로**를 고르세요. 원과 네모를 잇고 Space를 누르면 모든 입력을 검사합니다.
+사전 배포판 **0.1.22 · 빌드 30**은 macOS 13 이상과 Metal을 지원하는 Apple Silicon 및 Intel Mac용입니다. 압축을 풀고 **The Thinking Circuit Demo.app**을 여세요. 기본 언어는 영어입니다. **Settings → 한국어로 전환**을 누른 뒤 **튜토리얼 시작 → 전선 한 가닥 → 작업대로**를 고르세요. 원과 네모를 잇고 Space를 누르면 모든 입력을 검사합니다.
 
-이전 데모의 진행 상황과 설정은 따로 보관됩니다. 이 테스트판은 임시 서명본입니다. Developer ID 서명과 Apple 공증이 없어 macOS가 실행을 막을 수 있습니다. 이때는 보안 설정을 그대로 두세요.
+빌드 29의 진행 상황, 음량과 고정 곡 번호를 이어 씁니다. 이 테스트판은 임시 서명본입니다. Developer ID 서명과 Apple 공증이 없습니다. macOS 27.3에서 명령줄로 실행 정책을 검사했을 때 Gatekeeper가 거부했습니다. 이때는 보안 설정을 그대로 두세요.
 
-[조작법](START-HERE.txt) · [이 버전의 소스 빌드와 검사](README.md#build-this-version) · [본 프로젝트](https://github.com/yoonhero/the-thinking-circuit) · [픽셀 쇼케이스](https://github.com/yoonhero/the-thinking-circuit/releases/tag/showcase-v0.1.17-build.20)
+## 공식 사운드트랙
+
+**The Thinking Circuit — Snap Fit 2**를 기본 음악으로 사용합니다. **설정 → 소리 → 과제에 맞춰 재생**을 선택하면 첫 전선에서 ‘Snap Fit’, ReLU에서 ‘On or Off’, 정렬기에서 ‘Crossbar’, XOR에서 ‘Either Side’가 먼저 들립니다. 배선을 마치고 Space를 누르면 신호음이 주선율 자리를 이어받습니다. 한 곡을 골라 반복할 수도 있습니다.
+
+[과제별 재생 순서](README.md#official-soundtrack) · [악보](film/snap_fit_2/score.py) · [음원 재현 방법](README.md#reproduce-the-music) · [여덟 곡의 체크섬](app/release/soundtrack.sha256)
+
+[이 버전의 소스 빌드와 검사](README.md#build-this-version) · [본 프로젝트](https://github.com/yoonhero/the-thinking-circuit) · [픽셀 쇼케이스](https://github.com/yoonhero/the-thinking-circuit/releases/tag/showcase-v0.1.17-build.20)
