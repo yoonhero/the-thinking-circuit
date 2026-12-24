@@ -6,7 +6,7 @@
 <p align="center">
   <a href="#trailer">Trailer</a> ·
   <a href="docs/media/README.md#gameplay">Gameplay</a> ·
-  <a href="#play-on-windows">Windows&nbsp;demo</a> ·
+  <a href="#windows-build-from-source">Windows build from source</a> ·
   <a href="#play-on-macos">Mac&nbsp;playtests</a> ·
   <a href="README.ko.md" lang="ko">한국어</a>
 </p>
@@ -46,25 +46,26 @@ https://github.com/user-attachments/assets/2af16a62-0262-4786-8c1e-fe8db3d8d4f8
 
 [Trailer&nbsp;·&nbsp;32s&nbsp;MP4](docs/media/trailer.mp4?raw=1) · [Gameplay&nbsp;·&nbsp;46s](docs/media/README.md#gameplay) · [One&nbsp;move&nbsp;·&nbsp;10s](docs/media/README.md#one-move)
 
-## Play on Windows
+## Windows build from source
 
-**Have `The-Thinking-Circuit-Windows-x64.zip`?** Extract the entire archive and run **The Thinking Circuit Demo.exe** next to the `art` folder. Choose **Start tutorial → One Wire → Build circuit**. Use Ctrl + Z to undo and Ctrl + G to keep a circuit in your library for later puzzles. Your drafts and settings are in `%APPDATA%\The Thinking Circuit\Demo`.
-
-**Building from source?** GitHub’s **Code → Download ZIP** contains the source. Open the extracted project folder in [MSYS2 UCRT64](https://www.msys2.org/docs/environments/) with the x86-64 GCC toolchain, CMake 3.24+, Ninja, Git and Python 3. The first configuration downloads libraries and fonts.
+The releases do not include a Windows binary. GitHub’s **Code → Download ZIP** contains the source. Open the extracted project folder in [MSYS2 UCRT64](https://www.msys2.org/docs/environments/) with the x86-64 GCC toolchain, CMake 3.24+, Ninja, Git and Python 3. The first configuration downloads libraries and fonts.
 
 ```sh
 cmake -S app -B build-win -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build-win --target demo --parallel 4
 ```
 
-The game ZIP is in `build-win/`. The Windows executable is unsigned. We cross-compiled it on Linux and tested it under Wine 10. Native Windows builds and hardware tests are still pending. [Build and test notes](docs/development.md#windows-x64-데모) · [Moving saves between Windows and macOS](docs/development.md#저장본-옮기기) · [Porting research](docs/research/windows-port.md) (in Korean)
+Extract `build-win/The-Thinking-Circuit-Windows-x64.zip` and run **The Thinking Circuit Demo.exe** next to the `art` folder. Choose **Start tutorial → One Wire → Build circuit**. Use Ctrl + Z to undo and Ctrl + G to keep a circuit in your library for later puzzles. Your drafts and settings are in `%APPDATA%\The Thinking Circuit\Demo`.
+
+The Windows executable is unsigned. We cross-compiled it on Linux and tested it under Wine 10. Native Windows builds and hardware tests are still pending. [Build and test notes](docs/development.md#windows-x64-데모) · [Moving saves between Windows and macOS](docs/development.md#저장본-옮기기) · [Porting research](docs/research/windows-port.md) (in Korean)
 
 ## Play on macOS
 
 - [**Tutorial demo · Build 30** · Apple silicon and Intel](https://github.com/yoonhero/the-thinking-circuit/releases/tag/demo-v0.1.22-build.30) — Start with one wire and build your way to XOR. The eight pieces of **Snap Fit 2** follow your progress.
+- [**E1 test candidate · Build 31 RC1**](https://github.com/yoonhero/the-thinking-circuit/releases/tag/demo-v0.1.22-build.31-e1.rc1) — Try faster repeated checks on the same circuit. This build starts with a separate save folder and leaves builds 29 and 30 untouched.
 - [**Pixel showcase** · Apple silicon](https://github.com/yoonhero/the-thinking-circuit/releases/tag/showcase-v0.1.17-build.20) — Erase a square from an H or an 8. See which connections and digits change.
 
-The tutorial keeps your build 29 drafts and sound settings. The showcase uses separate saves. Both Mac playtests are signed ad hoc and lack Apple notarization. Gatekeeper rejected build 30 in a command-line check on macOS 27.3. Keep your security settings in place. [Build the soundtrack edition from its tag](https://github.com/yoonhero/the-thinking-circuit/blob/demo-v0.1.22-build.30/README.md#build-this-version).
+Build 30 keeps your build 29 drafts and sound settings. The showcase uses separate saves. All three Mac playtests are signed ad hoc and lack Apple notarization. Gatekeeper rejected builds 30 and 31 RC1 in command-line checks on macOS 27.3. Keep your security settings in place. [Build the soundtrack edition from its tag](https://github.com/yoonhero/the-thinking-circuit/blob/demo-v0.1.22-build.30/README.md#build-this-version).
 
 ### Build from main
 

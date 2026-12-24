@@ -6,7 +6,7 @@
 <p align="center">
   <a href="#예고편">예고편</a> ·
   <a href="docs/media/README.md#gameplay">플레이&nbsp;영상</a> ·
-  <a href="#windows에서-시작하기">Windows&nbsp;데모</a> ·
+  <a href="#windows-소스-빌드">Windows 소스 빌드</a> ·
   <a href="#mac에서-시작하기">Mac&nbsp;테스트판</a> ·
   <a href="README.md" lang="en">English</a>
 </p>
@@ -46,27 +46,28 @@ https://github.com/user-attachments/assets/2af16a62-0262-4786-8c1e-fe8db3d8d4f8
 
 [예고편&nbsp;·&nbsp;32초&nbsp;MP4](docs/media/trailer.mp4?raw=1) · [플레이&nbsp;·&nbsp;46초](docs/media/README.md#gameplay) · [세로판&nbsp;·&nbsp;10초](docs/media/README.md#one-move)
 
-## Windows에서 시작하기
+## Windows 소스 빌드
 
-**실행용 ZIP이 있다면** `The-Thinking-Circuit-Windows-x64.zip`을 모두 풀고 `art` 폴더 옆의 **The Thinking Circuit Demo.exe**를 여세요. **Settings**의 **Language** 항목에서 **한국어로 전환**을 누른 뒤 **튜토리얼 시작 → 전선 한 가닥 → 작업대로**를 선택합니다.
-
-Ctrl + Z로 편집을 취소하고 Ctrl + G로 다음 문제에서도 쓸 회로를 보관함에 넣습니다. 진행 기록과 설정은 `%APPDATA%\The Thinking Circuit\Demo`에 저장됩니다. [Windows 플레이 화면](app/results/windows-0.1.17/sort-ko.png) · [Mac과 Windows 사이에 저장본 옮기기](docs/development.md#저장본-옮기기)
-
-**소스에서 빌드하려면** GitHub의 **Code → Download ZIP**으로 소스를 받아 압축을 푸세요. [MSYS2 UCRT64에서 빌드 도구를 준비](docs/development.md#소스-빌드)한 뒤 `app`과 `core`가 보이는 폴더에서 실행합니다.
+현재 공개 릴리스에 Windows 실행 파일은 없습니다. GitHub의 **Code → Download ZIP**으로 소스를 받아 압축을 푸세요. [MSYS2 UCRT64에서 빌드 도구를 준비](docs/development.md#소스-빌드)한 뒤 `app`과 `core`가 보이는 폴더에서 실행합니다. 처음 구성할 때 라이브러리와 글꼴을 내려받습니다.
 
 ```sh
 cmake -S app -B build-win -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build-win --target demo --parallel 4
 ```
 
-처음 구성할 때 라이브러리와 글꼴을 내려받습니다. 완성된 실행용 ZIP은 `build-win/`에 있습니다. Windows 실행 파일은 서명하지 않았습니다. Linux에서 교차 빌드하고 Wine 10에서 실행했으며 Windows 실기기 빌드와 동작은 아직 확인하지 못했습니다. [빌드와 조작법](docs/development.md#windows-x64-데모) · [이식 조사와 검증 기록](docs/research/windows-port.md)
+빌드가 끝나면 `build-win/`의 `The-Thinking-Circuit-Windows-x64.zip`을 모두 풀고 `art` 폴더 옆의 **The Thinking Circuit Demo.exe**를 여세요. **Settings**의 **Language** 항목에서 **한국어로 전환**을 누른 뒤 **튜토리얼 시작 → 전선 한 가닥 → 작업대로**를 선택합니다.
+
+Ctrl + Z로 편집을 취소하고 Ctrl + G로 다음 문제에서도 쓸 회로를 보관함에 넣습니다. 진행 기록과 설정은 `%APPDATA%\The Thinking Circuit\Demo`에 저장됩니다. [Windows 플레이 화면](app/results/windows-0.1.17/sort-ko.png) · [Mac과 Windows 사이에 저장본 옮기기](docs/development.md#저장본-옮기기)
+
+Windows 실행 파일은 서명하지 않았습니다. Linux에서 교차 빌드하고 Wine 10에서 실행했으며 Windows 실기기 빌드와 동작은 아직 확인하지 못했습니다. [빌드와 조작법](docs/development.md#windows-x64-데모) · [이식 조사와 검증 기록](docs/research/windows-port.md)
 
 ## Mac에서 시작하기
 
 - [**튜토리얼 데모 · 빌드 30** · Apple Silicon과 Intel](https://github.com/yoonhero/the-thinking-circuit/releases/tag/demo-v0.1.22-build.30) — 전선 한 가닥부터 시작해 직접 만든 정렬기로 XOR을 풀어 보세요. 과제에 따라 **Snap Fit 2**의 여덟 곡이 흐릅니다.
+- [**별도 시험판 · E1 빌드 31 RC1**](https://github.com/yoonhero/the-thinking-circuit/releases/tag/demo-v0.1.22-build.31-e1.rc1) — 같은 회로를 여러 입력으로 반복 검사하는 속도를 개선했습니다. 빌드 29·30의 작업본은 그대로 두고 새로 시작합니다.
 - [**픽셀 쇼케이스** · Apple Silicon](https://github.com/yoonhero/the-thinking-circuit/releases/tag/showcase-v0.1.17-build.20) — H와 8에서 가운데 한 칸을 지우면 무엇이 달라질까요?
 
-튜토리얼은 빌드 29의 작업본과 소리 설정을 이어 씁니다. 쇼케이스는 진행 상황을 따로 저장합니다. 두 테스트판 모두 임시 서명본으로 Apple 공증이 없습니다. macOS 27.3에서 빌드 30을 명령줄로 검사했을 때 Gatekeeper가 거부했습니다. 보안 설정을 그대로 두세요. [공식 음악이 포함된 태그에서 직접 빌드하기](https://github.com/yoonhero/the-thinking-circuit/blob/demo-v0.1.22-build.30/README.md#build-this-version)
+빌드 30은 빌드 29의 작업본과 소리 설정을 이어 씁니다. 쇼케이스는 진행 상황을 따로 저장합니다. 세 Mac 테스트판 모두 임시 서명본으로 Apple 공증이 없습니다. macOS 27.3 명령줄 검사에서 Gatekeeper가 빌드 30과 31 RC1을 모두 거부했습니다. 보안 설정을 그대로 두세요. [공식 음악이 포함된 태그에서 직접 빌드하기](https://github.com/yoonhero/the-thinking-circuit/blob/demo-v0.1.22-build.30/README.md#build-this-version)
 
 ### 기본 브랜치에서 빌드하기
 

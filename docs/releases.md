@@ -6,11 +6,14 @@
 
 | Mac 사전 배포판 | 내용 | 소스 |
 | --- | --- | --- |
+| [E1 검수 후보 · 31 RC1](https://github.com/yoonhero/the-thinking-circuit/releases/tag/demo-v0.1.22-build.31-e1.rc1) | 반복 검사 최적화. 전용 저장 폴더 E1 Review 31. Apple Silicon·Intel, 영어 기본 | [`demo-v0.1.22-build.31-e1.rc1`](https://github.com/yoonhero/the-thinking-circuit/tree/demo-v0.1.22-build.31-e1.rc1) |
 | [데모 0.1.22 · 30](https://github.com/yoonhero/the-thinking-circuit/releases/tag/demo-v0.1.22-build.30) | 공식 사운드트랙 Snap Fit 2. Apple Silicon·Intel, 영어 기본 | [`demo-v0.1.22-build.30`](https://github.com/yoonhero/the-thinking-circuit/tree/demo-v0.1.22-build.30) |
 | [데모 0.1.22 · 29](https://github.com/yoonhero/the-thinking-circuit/releases/tag/demo-v0.1.22-build.29) | 선 하나에서 XOR까지. Apple Silicon·Intel, 영어 기본 | [`demo-v0.1.22-build.29`](https://github.com/yoonhero/the-thinking-circuit/tree/demo-v0.1.22-build.29) |
 | [쇼케이스 0.1.17 · 20](https://github.com/yoonhero/the-thinking-circuit/releases/tag/showcase-v0.1.17-build.20) | S-1 마지막 다리, S-2 숫자를 읽는 회로. Apple Silicon, 한국어 기본 | [`showcase-v0.1.17-build.20`](https://github.com/yoonhero/the-thinking-circuit/tree/showcase-v0.1.17-build.20) |
 
-**[문서·소스]** 두 앱은 Metal과 macOS 13 이상이 필요하다. 데모 빌드 29와 30은 진행 기록과 소리 설정을 공유한다. 쇼케이스는 별도로 저장한다. 임시 서명했으며 Developer ID 서명과 Apple 공증은 없다. Gatekeeper가 실행을 차단할 수 있다. [Apple의 안내](https://support.apple.com/en-us/102445)를 참고한다.
+**[문서·소스]** 모든 Mac 빌드는 Metal과 macOS 13 이상이 필요하다. 데모 빌드 29와 30은 진행 기록과 소리 설정을 공유한다. E1 후보와 쇼케이스는 각각 별도로 저장한다. 임시 서명했으며 Developer ID 서명과 Apple 공증은 없다. Gatekeeper가 실행을 차단할 수 있다. [Apple의 안내](https://support.apple.com/en-us/102445)를 참고한다.
+
+**실측(Apple M3 Pro / macOS 27.3)** [빌드 31 RC1 소스](https://github.com/yoonhero/the-thinking-circuit/commit/097603d133fa03370421705bff815d54b5cf09d0)로 재현한 앱은 공개 ZIP의 앱과 일치했다. 회귀 검사 22종을 통과했다. 같은 회로를 다시 검사할 때 CPU 처리 시간의 중앙값 기준으로 빌드 30보다 2-1은 2.56배, 2-2는 2.70배, XOR은 1.53배 빨랐다. 1-2의 첫 검사 p95는 2.5% 늘었다. 과제별로 각 빌드에서 480회씩 측정했다. 입력부터 화면 표시까지의 지연과 실물 Intel Mac은 미확인이다. macOS 명령줄 검사에서 Gatekeeper가 앱을 거부했다.
 
 **실측(Apple M3 Pro / macOS 27.3)** [빌드 30 소스](https://github.com/yoonhero/the-thinking-circuit/commit/26701767518e6636915e2599ca1de5afc156e290)로 재현한 앱이 로그인 없이 받은 ZIP의 앱과 일치했다. 회귀 검사 21종을 통과했다. [악보와 합성기](https://github.com/yoonhero/the-thinking-circuit/tree/demo-v0.1.22-build.30/film/snap_fit_2)로 재생성한 게임 음원 8곡은 모두 원본과 해시가 같다. 공개 ZIP을 풀어 Apple Silicon과 Rosetta에서 로비, 키보드 배선 수정과 신호 추적을 무창으로 실행했다. 서명 무결성은 통과했다. Gatekeeper가 실행 정책 검사에서 거부했고 공증 티켓이 없었다. 보안 설정을 유지한다.
 
