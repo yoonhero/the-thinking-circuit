@@ -60,7 +60,7 @@ bool Saved::is_sorter() const {
 
 void Session::inspect() {
   checked = history.now();
-  verdict = check(*checked, puzzle);
+  verdict = check(*checked, puzzle, &evaluator);
   if (verdict->pass) books[puzzle.id].cleared = true;
   // Keep the input the player was trying when it already shows the error.
   if (verdict->first_counterexample && verdict->cases[sample].pass)

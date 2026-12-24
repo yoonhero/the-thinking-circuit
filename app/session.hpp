@@ -1,5 +1,5 @@
 #pragma once
-#include "judge.hpp"
+#include "batch.hpp"
 #include "music.hpp"
 #include <array>
 #include <filesystem>
@@ -42,6 +42,7 @@ inline constexpr int kSlots = 3;
 enum class OpenMode { Resume, Duplicate, Restart, Extend };
 struct Session : Workspace {
   Settings settings;
+  BatchJudge evaluator;  // Transient. Never stored in a workspace or save file.
   const char* text(const char* english, const char* korean) const {
     return localized(settings.language, english, korean);
   }

@@ -1,4 +1,5 @@
 #include "judge.hpp"
+#include "batch.hpp"
 
 #include <algorithm>
 #include <array>
@@ -136,7 +137,7 @@ bool Puzzle::matches(double actual, double target) const {
   return std::isfinite(actual) && std::fabs(actual - target) <= tolerance;
 }
 
-Verdict check(const Graph& g, const Puzzle& p) {
+Verdict check(const Graph& g, const Puzzle& p, BatchJudge* batch) {
   Verdict v;
   v.edges = wire_cost(g);
   const auto used = part_counts(g);
@@ -152,9 +153,9 @@ Verdict check(const Graph& g, const Puzzle& p) {
   if (auto error = stock(p, g); error != LimitError::None)
     v.limit_errors.push_back({error, Kind::Circuit});
 
-  for (std::size_t i = 0; i < p.cases.size(); ++i) {
+  auto grade = [&](const Trace& t) {
+    const auto i = v.cases.size();
     const Case& c = p.cases[i];
-    Trace t = evaluate(g, c.inputs);
     CaseResult r;
     r.pass = true;
     for (const auto& name : p.output_names) {
@@ -174,7 +175,11 @@ Verdict check(const Graph& g, const Puzzle& p) {
     else if (!r.waiting && !v.first_counterexample)
       v.first_counterexample = static_cast<int>(i);
     v.cases.push_back(std::move(r));
-  }
+  };
+  if (batch && BatchJudge::eligible(p.cases.size()))
+    batch->run(g, p.cases, false, grade);
+  else
+    for (const auto& c : p.cases) grade(evaluate(g, c.inputs));
   v.pass = v.passed == static_cast<int>(p.cases.size()) && v.limit_errors.empty();
   return v;
 }

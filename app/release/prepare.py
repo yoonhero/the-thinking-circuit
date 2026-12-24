@@ -63,7 +63,7 @@ def check_bundle(app, steam):
     c = app/"Contents"
     check_soundtrack(c/"Resources/music")
     info = plistlib.loads((c/"Info.plist").read_bytes())
-    require(info["CFBundleIdentifier"] == "io.github.yoonhero.the-thinking-circuit.demo"
+    require(info["CFBundleIdentifier"] == "io.github.yoonhero.the-thinking-circuit.demo.e1-31"
             and info["CFBundleExecutable"] == NAME and info["LSMinimumSystemVersion"] == "13.0",
             "Wrong demo bundle or deployment target")
     version, build = info["CFBundleShortVersionString"], info["CFBundleVersion"]

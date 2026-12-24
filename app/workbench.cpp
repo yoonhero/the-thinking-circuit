@@ -126,11 +126,11 @@ int main(int argc, char** argv) try {
 #ifdef TTC_DEMO
   constexpr auto name = "The Thinking Circuit Demo";
   constexpr auto org = "The Thinking Circuit";
-  constexpr auto profile = "Demo Review 29";
+  constexpr auto profile = "E1 Review 31";
 #else
   constexpr auto name = "The Thinking Circuit";
   constexpr auto org = "NN Complete";
-  constexpr auto profile = "Workbench";
+  constexpr auto profile = "E1 Workbench 31";
 #endif
   SDL_SetAppMetadata(name, nullptr, nullptr);
   if (!SDL_Init(SDL_INIT_VIDEO) || !TTF_Init())

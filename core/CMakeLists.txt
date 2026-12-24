@@ -6,7 +6,8 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_library(nnc_core graph.cpp judge.cpp)
+add_library(nnc_core graph.cpp judge.cpp batch.cpp)
+set_source_files_properties(batch.cpp PROPERTIES COMPILE_OPTIONS "-fno-fast-math;-ffp-contract=off")
 target_include_directories(nnc_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(nnc_core PRIVATE -Wall -Wextra -Wpedantic -Werror)
 
@@ -26,3 +27,7 @@ add_test(NAME judge_test COMMAND judge_test)
 # 벤치마크: Release로 빌드해 직접 실행한다 (ctest에 넣지 않음)
 add_executable(judge_bench judge_bench.cpp)
 target_link_libraries(judge_bench PRIVATE nnc_core)
+
+add_executable(batch_test batch_test.cpp)
+target_link_libraries(batch_test PRIVATE nnc_core)
+add_test(NAME batch_test COMMAND batch_test)

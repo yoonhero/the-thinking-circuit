@@ -1,6 +1,6 @@
 # The Thinking Circuit · Tutorial demo
 
-[Mac download and Gatekeeper notice](https://github.com/yoonhero/the-thinking-circuit/releases/tag/demo-v0.1.22-build.30) · [한국어](README.ko.md) · [Controls](START-HERE.txt) · [Official soundtrack](#official-soundtrack) · [Previous public build 29](https://github.com/yoonhero/the-thinking-circuit/releases/tag/demo-v0.1.22-build.29)
+[Mac download and Gatekeeper notice](https://github.com/yoonhero/the-thinking-circuit/releases/tag/demo-v0.1.22-build.31-e1.rc1) · [한국어](README.ko.md) · [Controls](START-HERE.txt) · [Official soundtrack](#official-soundtrack) · [Build 30](https://github.com/yoonhero/the-thinking-circuit/releases/tag/demo-v0.1.22-build.30)
 
 The last puzzle gives you a minus sign and one other part. You made it a few minutes earlier.
 
@@ -12,9 +12,15 @@ The plus sign needs a 2. Two places on this board can give you one. Will both wo
 
 ## Play on Mac
 
-**0.1.22 · Build 30** runs on Apple silicon and Intel Macs with Metal and macOS 13 or later. Unzip the Mac test package and open **The Thinking Circuit Demo.app**. Choose **Start tutorial → One Wire → Build circuit**. Drag between the circle and the square, then press **Space** to check every input.
+**0.1.22 · Build 31 (E1 RC1)** runs on Apple silicon and Intel Macs with Metal and macOS 13 or later. Unzip the Mac test package and open **The Thinking Circuit Demo.app**. Choose **Start tutorial → One Wire → Build circuit**. Drag between the circle and the square, then press **Space** to check every input.
 
-This playtest uses an ad hoc signature. It has no Developer ID signature or Apple notarization. Gatekeeper rejected the app in a command-line check on macOS 27.3. Keep your security settings in place. The demo starts in English on a fresh profile. It shares drafts, volume and track choices with build 29. See [START-HERE.txt](START-HERE.txt) for controls in both languages.
+This playtest uses an ad hoc signature. It has no Developer ID signature or Apple notarization. Gatekeeper rejected the app in a command-line check on macOS 27.3. Keep your security settings in place. The demo starts in English on a fresh profile. This candidate starts fresh. Your drafts and settings in builds 29 and 30 stay where they are. See [START-HERE.txt](START-HERE.txt) for controls in both languages.
+
+## What to try in E1
+
+Check your sorter, move a wire, then check again. Try Undo and inspect the first input that failed. E1 reuses a circuit’s execution order across checks, while single previews still follow the original evaluator. If a result looks stale, include the stage and the edit that preceded it in your [report](https://github.com/yoonhero/the-thinking-circuit/issues).
+
+This version saves in `~/Library/Application Support/The Thinking Circuit/E1 Review 31/`. To continue an earlier game, open Build 30.
 
 ## Official soundtrack
 
@@ -34,19 +40,19 @@ The [program](app/audio.cpp) alternates the pair as long as you stay on the boar
 
 ## Build this version
 
-Use the source for this tag to reproduce the soundtrack edition. The [main project](https://github.com/yoonhero/the-thinking-circuit) also has the design notes, films and Windows work. Use Xcode, Git, Python 3, CMake 3.24+ and nlohmann_json 3.10+. The initial configure step fetches SDL3 and SDL3_ttf.
+Use the source for this tag to reproduce the E1 candidate. The [main project](https://github.com/yoonhero/the-thinking-circuit) also has the design notes, films and Windows work. Use Xcode, Git, Python 3, CMake 3.24+ and nlohmann_json 3.10+. The initial configure step fetches SDL3 and SDL3_ttf.
 
 ```sh
-git clone --depth 1 --branch demo-v0.1.22-build.30 https://github.com/yoonhero/the-thinking-circuit.git ttc-demo-30
-cd ttc-demo-30
+git clone --depth 1 --branch demo-v0.1.22-build.31-e1.rc1 https://github.com/yoonhero/the-thinking-circuit.git ttc-demo-31-e1
+cd ttc-demo-31-e1
 export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
 cmake -S app -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
 cmake --build build --parallel 6
 cmake --build build --target demo --parallel 6
-ctest --test-dir build --output-on-failure -j 2
+ctest --test-dir build --output-on-failure -j 1
 ```
 
-Open `build/The Thinking Circuit Demo.app`. To create the playtest ZIP, run `python3 app/release/prepare.py mac-test "build/The Thinking Circuit Demo.app" dist-30` on Apple silicon with Rosetta installed. Choose an unused destination. To check the packaged app and guide, run `shasum -a 256 -c /path/to/bundle.sha256` from the folder containing the extracted app and START-HERE.txt. Use the [manifest](bundle.sha256) in this source folder. Local rebuilds can differ in their signatures.
+Open `build/The Thinking Circuit Demo.app`. To create the playtest ZIP, run `python3 app/release/prepare.py mac-test "build/The Thinking Circuit Demo.app" dist-31-e1` on Apple silicon with Rosetta installed. Choose an unused destination. To check the packaged app and guide, run `shasum -a 256 -c /path/to/bundle.sha256` from the folder containing the extracted app and START-HERE.txt. Use the [manifest](bundle.sha256) in this source folder. Local rebuilds can differ in their signatures.
 
 ## Reproduce the music
 

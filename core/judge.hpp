@@ -71,7 +71,8 @@ struct Verdict {
   bool pass = false;
 };
 
-Verdict check(const Graph& g, const Puzzle& p);
+class BatchJudge;
+Verdict check(const Graph& g, const Puzzle& p, BatchJudge* batch = nullptr);
 
 // 퍼즐의 빈 작업대: 입력·출력 노드만 있는 그래프
 Graph make_board(const Puzzle& p);

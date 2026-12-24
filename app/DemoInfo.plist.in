@@ -4,13 +4,13 @@
 <dict>
   <key>CFBundleName</key><string>${MACOSX_BUNDLE_EXECUTABLE_NAME}</string>
   <key>CFBundleExecutable</key><string>${MACOSX_BUNDLE_EXECUTABLE_NAME}</string>
-  <key>CFBundleIdentifier</key><string>io.github.yoonhero.the-thinking-circuit.demo</string>
+  <key>CFBundleIdentifier</key><string>io.github.yoonhero.the-thinking-circuit.demo.e1-31</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleLocalizations</key><array><string>en</string><string>ko</string></array>
   <key>CFBundleShortVersionString</key><string>0.1.22</string>
-  <key>CFBundleVersion</key><string>30</string>
+  <key>CFBundleVersion</key><string>31</string>
   <key>CFBundleIconFile</key><string>Trace.icns</string>
   <key>LSMinimumSystemVersion</key><string>${CMAKE_OSX_DEPLOYMENT_TARGET}</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.puzzle-games</string>
